@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"io"
@@ -102,20 +103,29 @@ func earlierPolicyFile(t *testing.T, stateDir string) {
 // after the agent was upgraded and before its first synchronization: no
 // table in the kernel and only the earlier release's policy file on disk.
 // Nothing is loaded from the file or installed in its place, effective
-// state is UNKNOWN with the reason, the heartbeat reports enforcement
-// absent, and the file stays until a desired state is installed (ADR-0024
-// decision 17).
+// state is UNKNOWN with a reason that says nothing is enforced, as the
+// start's log line does, the heartbeat reports enforcement absent, and
+// the file stays until a desired state is installed (ADR-0024 decision
+// 17).
 func TestStartWithOnlyAnEarlierPolicyFileInstallsNothing(t *testing.T) {
 	dir := t.TempDir()
 	earlierPolicyFile(t, dir)
 	k := &nfttest.Kernel{}
-	e := restoreEnforcement(context.Background(), restoreOptions(dir, k), &collect.Gaps{})
+	var logged bytes.Buffer
+	o := restoreOptions(dir, k)
+	o.log = slog.New(slog.NewTextHandler(&logged, nil))
+	e := restoreEnforcement(context.Background(), o, &collect.Gaps{})
 	if len(k.Applied()) != 0 || k.Snapshot() != nil {
 		t.Fatal("something was installed from the earlier policy file")
 	}
+	const nothing = "no owned table is in the kernel, so nothing is enforced on this host until the first snapshot builds the table"
 	eff := e.rec.Effective(context.Background())
-	if eff.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN || !strings.Contains(eff.GetInbound().GetReason(), "earlier") {
+	if reason := eff.GetInbound().GetReason(); eff.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN ||
+		!strings.Contains(reason, "earlier release") || !strings.Contains(reason, nothing) || strings.Contains(reason, "keeps enforcing") {
 		t.Fatalf("effective state = %v", eff)
+	}
+	if line := logged.String(); !strings.Contains(line, "PERSISTED DESIRED STATE NOT RESTORED") || !strings.Contains(line, nothing) || strings.Contains(line, "keeps enforcing") {
+		t.Fatalf("start log = %s", line)
 	}
 	if st := e.presence.Check(context.Background()); st != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
 		t.Fatalf("presence = %v, want absent", st)

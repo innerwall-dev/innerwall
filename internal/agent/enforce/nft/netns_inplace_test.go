@@ -227,7 +227,7 @@ func runInPlace(t *testing.T) {
 
 	runner := &recordingExec{}
 	agent := newAgentDriver(runner)
-	if _, err := agent.rec.Load(); err != nil {
+	if _, err := agent.rec.Load(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	store := agent.rec
@@ -348,7 +348,7 @@ func runInPlaceRestart(t *testing.T) {
 	before := listing(t, "-a", "list", "table", "inet", tableName)
 	agent := newAgentDriver(nil)
 	store := agent.rec
-	if loaded, err := store.Load(); err != nil || !loaded {
+	if loaded, err := store.Load(context.Background()); err != nil || !loaded {
 		t.Fatalf("no persisted desired state loaded: %v", err)
 	}
 	eff := store.Effective(context.Background())
@@ -463,13 +463,17 @@ func runLegacy(t *testing.T) {
 	runner := &recordingExec{}
 	agent := newAgentDriver(runner)
 	store := agent.rec
-	if err := store.Restore(ctx); err == nil {
-		t.Fatal("restoring onto the earlier policy file reported nothing")
+	// The earlier table is in the kernel, so the reason says it keeps
+	// enforcing, and not that nothing is enforced.
+	const keepsEnforcing = "the table it installed keeps enforcing until the first snapshot"
+	if err := store.Restore(ctx); err == nil || !strings.Contains(err.Error(), keepsEnforcing) || strings.Contains(err.Error(), "nothing is enforced") {
+		t.Fatalf("restoring onto the earlier policy file with its table present = %v", err)
 	}
 	if len(runner.applied()) != 0 || listing(t, "list", "table", "inet", tableName) != earlier {
 		t.Fatal("the start changed the earlier table")
 	}
-	if eff := store.Effective(ctx); eff.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN || !strings.Contains(eff.GetInbound().GetReason(), "earlier release") {
+	if eff := store.Effective(ctx); eff.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN || !strings.Contains(eff.GetInbound().GetReason(), "earlier release") ||
+		!strings.Contains(eff.GetInbound().GetReason(), keepsEnforcing) || strings.Contains(eff.GetInbound().GetReason(), "nothing is enforced") {
 		t.Fatalf("effective state before the first snapshot = %v", eff)
 	}
 	fmt.Println("READY legacy")

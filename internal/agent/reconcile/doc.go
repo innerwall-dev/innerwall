@@ -23,8 +23,9 @@
 //
 // An agent upgraded onto the earlier release's state finds its policy
 // file and no desired state: it loads nothing from the file and leaves
-// the kernel as it is, so the earlier table keeps enforcing and the
-// target reports why; the first snapshot rebuilds the table once, in one
+// the kernel as it is, so the earlier table keeps enforcing, or, on a
+// host rebooted since, nothing does, and the target reports which; the
+// first snapshot rebuilds the table once, in one
 // transaction, and the file is removed once a desired state is installed
 // (ADR-0024 decision 17).
 package reconcile
