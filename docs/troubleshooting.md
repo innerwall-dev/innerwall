@@ -110,7 +110,7 @@ The new certificate chains to the same root, so agents already enrolled keep tru
 
 **Cause.** The quickstart runs the daemon in the foreground, so it ends with the terminal session and nothing starts it at boot. The kernel rules it installed survive a daemon exit (fail static) but not a reboot of the host; on a reboot nothing reinstalls them until the daemon runs.
 
-**Remedy.** Run the agent under the service manager, enabled at boot ([multi-host evaluation](deploy/multi-host-evaluation.md#run-the-agent-as-a-service)). On start it re-applies its persisted policy before it dials.
+**Remedy.** Run the agent under the service manager, enabled at boot ([multi-host evaluation](deploy/multi-host-evaluation.md#run-the-agent-as-a-service)). On start it restores its persisted desired state before it dials.
 
 ### Visibility mode observes no flows on a clean host
 
@@ -141,6 +141,30 @@ Connections opened after that carry byte counts; ones already open stay at zero.
 **Cause.** Fixed in v0.2.0. Earlier agents did not report the table's state, so the kill switch was invisible to the control plane. Since v0.2.0 a running daemon reports it on its next heartbeat, within 30 seconds: the workload reads **Enforcement removed on host**, the fleet's `removed` filter selects it, and the time is recorded as a `table_removed` evidence gap.
 
 **Remedy.** Upgrade the agent. Note that the report needs a running daemon: a host where `down` is followed by stopping the daemon before its next heartbeat reads Offline, not removed ([the kill switch](guides/promotion-and-enforcement.md#the-kill-switch)).
+
+### Degraded with "contract version mismatch" after an upgrade
+
+**Symptom.** After the control plane is upgraded, a workload reads **Degraded** with a refusal naming two contract versions (`innerwall workload status` prints it on the refusal line), the control plane logs `sync stream refused: the agent speaks another contract version`, and the agent's journal repeats `sync stream ended; reconnecting` with the same refusal.
+
+**Cause.** The agent and the control plane are of releases with different wire contracts. v0.7.0 speaks contract version 1; a v0.6 or earlier agent announces none, which reads as version 0. The two ends synchronize only at the same version, so the control plane ends the stream before sending anything. The agent keeps enforcing what it holds and keeps redialing; its flow reports and renewals still arrive, but no policy change reaches the host.
+
+**Remedy.** Upgrade the agent to the control plane's release ([from v0.6 to v0.7](guides/upgrading.md#from-v06-to-v07)). Its next stream is served.
+
+### Enforcement removed on host after a reboot during the upgrade
+
+**Symptom.** A host whose agent was just upgraded to v0.7 was rebooted, and its workload reads **Enforcement removed on host**, or Offline while the control plane is unreachable; `sudo nft list table inet innerwall` finds no table, and the agent logged `PERSISTED DESIRED STATE NOT RESTORED` naming the earlier release's policy file.
+
+**Cause.** The upgraded agent loads nothing from the earlier release's policy file. The earlier table survives the upgrade itself, but not a reboot, and until the agent's first synchronization it has no desired state of its own to rebuild it from. The host is unenforced until then (the log line's words that the earlier table keeps enforcing hold only when no reboot came between).
+
+**Remedy.** Let the agent reach the control plane: its first snapshot builds the table and, on an enforced workload, is followed by a full reconciliation pass. Keep the control plane reachable while agents are upgraded, and reboot a host only once its workload reads synced.
+
+### A session that policy no longer admits is still open
+
+**Symptom.** After a peer was retired, relabeled, or dropped from a rule on an enforced workload, a session that peer already had open to the workload keeps working.
+
+**Cause.** The rule change refuses new connections at once; sessions already open are reached by the agent's reconciliation pass, which is best effort ([connections already open](guides/promotion-and-enforcement.md#connections-already-open)). The pass may not have run yet (the workload's reconciliation reads `pending`), its scan may have been cut short (`incomplete`, with the reason), or the session is one the pass never touches: one the workload itself opened, one whose addresses or ports the kernel rewrites (a published container port, a local port redirect), or one another connection expected. On a workload that is simulated or in visibility no pass runs at all.
+
+**Remedy.** Read the workload's reconciliation (`innerwall workload status`, the **reconciliation** row of the Policy card): its counts say how many connections were revoked and how many were skipped. A revoked session's packets are dropped from then on and its ends time out; nothing resets it. A session the pass skips ends only when its ends close it.
 
 ### The workload's flow count stops while the host keeps receiving traffic
 

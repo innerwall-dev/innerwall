@@ -43,10 +43,12 @@ A set's members change without any revision changing: each change advances the s
 | pending | `pending` | A restrictive change was applied and its pass has not started. Connections already open continue until it runs. |
 | running | `running` | A pass is reviewing the tracked connections. |
 | complete | `complete` | The last pass reviewed every tracked connection it was handed; its counts are shown. |
-| incomplete | `incomplete` | The last pass ended before it had, and says why: the scan was cut short at its limit, a newer installed state superseded it (a pass for that one follows), or the connections could not be read. Its counts cover what it reviewed. |
+| incomplete | `incomplete` | The last pass ended before it had, and says why: the scan was cut short at its limit (1,048,576 connections), a newer installed state superseded it (a pass for that one follows), the connections could not be read (the pass stays pending), or the agent was stopping (a restart resumes it). Its counts cover what it reviewed. The state alone does not tell a pass that reviewed nothing from one cut short; the reason does. |
 | unknown | `unknown` | The report names no state this version knows. |
 
 The counts are the agent's, by name: examined, retained, skipped system, skipped ambiguous, revoked, revocations failed, deletions attempted, deletions succeeded, deletions failed. Every connection examined is counted in exactly one of the others. The pass is best effort: a complete one says that matching connections were targeted, not that the affected sessions have ended. It never changes the sync state: a workload whose rules are applied is **Synced** while its pass is pending, and an incomplete pass is marked in its row but raises no state chip, no alert card and no fleet note.
+
+**Promotion estimate.** While a direction is simulated, its agent also reports how many live connections enforcement would revoke, counted by the same pass with writes off ([the estimate of open sessions](../guides/promotion-and-enforcement.md#the-estimate-of-open-sessions)). It is not a state: nothing derives a sync state from it. The workload read carries it as `sync.inbound.promotion_estimate`, `innerwall workload status` prints it on an `estimate` line, and the promote dialog sums it over the workloads it would move; it is absent outside simulation and until a first count completes.
 
 There is no per-workload policy version any more: the API's `applied_version` and `latest_version` are gone, and the console's Workloads table shows each workload's **Effective** revision (with the desired one beside it, `r4 → r5`, while the two differ) where it showed an applied version.
 

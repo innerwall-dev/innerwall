@@ -31,8 +31,8 @@ Each image puts a screen of the shipped console in its dark theme (left) beside 
 - **East-west traffic is the blind spot.** Perimeter controls say nothing about lateral movement, and most estates cannot even see it.
 - **You cannot safely enforce what you cannot see.** The workflow is visibility, then simulation, then enforcement: visibility is every workload's starting mode, the evidence is shown at each step, and promotion past evidence that does not support it takes an explicit acknowledgment (ADR-0001).
 - **The host already has a firewall.** Innerwall programs the existing packet filter atomically and observably instead of shipping a datapath (ADR-0003).
-- **Central planes fail by being chatty.** Agents hold one persistent stream; policy moves as versioned desired state; nothing polls the control plane (ADR-0002).
-- **Fail static.** Losing the control plane changes nothing on any host. The policy an agent acknowledged is persisted before it is applied and stays enforced from local disk (ADR-0011, ADR-0020).
+- **Central planes fail by being chatty.** Agents hold one persistent stream; policy moves as desired state, shared peer sets that change member by member, and agents report back the effective state their kernels hold; nothing polls the control plane (ADR-0002, ADR-0024).
+- **Fail static.** Losing the control plane changes nothing on any host. Every piece of desired state an agent receives is persisted before anything acts on it, the rules outlive the agent's process, and a restart or a reboot restores them from local disk before the agent dials anything (ADR-0011, ADR-0024).
 
 ## Quickstart
 

@@ -16,7 +16,7 @@ Renewal needs nothing from the operator. The rest of this guide is about what ha
 
 A credential expires when the control plane was unreachable for the whole stretch between the renewal point and expiry (roughly eight to ten hours), or the agent was stopped across it. The agent does not stop for it:
 
-- **Enforcement continues.** The daemon keeps enforcing its persisted policy, at start or while running (fail static, ADR-0011), and logs that the credential has expired.
+- **Enforcement continues.** The daemon keeps enforcing its persisted desired state, at start or while running (fail static, ADR-0011), and logs that the credential has expired.
 - **Renewal keeps trying**: at once, then with jittered backoff, never more than about five minutes between attempts.
 - **Flow reports are refused** while the credential is expired, because each report opens a new connection that must authenticate. The daemon holds the closed windows in its bounded buffer (`--flow-buffer-records`, 50,000 by default) and delivers them once it has renewed; beyond the buffer, the oldest are dropped and recorded as a `buffer_overflow` evidence gap.
 - **A sync stream ends with the credential it opened on** (ADR-0016 as amended). Five minutes before that credential expires, the control plane directs the agent to reconnect: an agent that renewed on schedule redials with its fresh credential, and the swap costs one snapshot and no error. A stream still open at the expiry is ended with `workload credential has expired: it expired at …, and a sync stream ends with the credential it opened on; reconnect with a renewed credential`, and a new stream is refused until the credential is renewed. The host's enforcement is untouched either way.
@@ -54,7 +54,7 @@ Past the grace, the renewal is refused too: `workload credential has expired: it
 Retire a workload when its host is gone for good, when it was re-enrolled as a new workload, or when its key may have been copied: **Retire…** on its page in the console (or **Retire selected…** on the fleet), `innerwall workload retire <workload-id>` on the control-plane host, or `POST /api/v1/workloads/{id}/retire`. Retirement is one way (ADR-0023):
 
 - its credential is refused from then on, at renewal and on every agent call, so a copy of its key renews nothing; a live sync stream is ended at once on the replica holding it, and in any case by its next heartbeat;
-- its addresses leave every rendered peer set, and only the workloads whose policy changed advance a version;
+- its addresses leave every peer set, advancing those sets' generations and no workload's revision; on each enforced workload that admitted it, the agent's reconciliation pass then cuts, best effort, the sessions it already held open there ([connections already open](promotion-and-enforcement.md#connections-already-open));
 - a silence its agent was in is stored as an `agent_silent` evidence gap ending at the retirement;
 - its flows, gaps, and totals stay readable under its id, and the workload reads as retired rather than offline ([states](../reference/states.md#retired)).
 

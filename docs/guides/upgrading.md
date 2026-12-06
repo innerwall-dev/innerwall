@@ -42,7 +42,7 @@ A control plane and an agent of different contract versions do not synchronize. 
 
 ## While it is down
 
-- **Enforcement is unchanged on every host.** Agents keep enforcing their persisted policy (ADR-0011).
+- **Enforcement is unchanged on every host.** Agents keep enforcing their persisted desired state (ADR-0011).
 - **Agents reconnect unaided** when the control plane returns, with full-jitter backoff (at most about five minutes apart), and each new stream begins with a snapshot.
 - **Flow windows are buffered** in each agent's bounded buffer and delivered after it reconnects, stamped with when they happened. A window delivered late covers the time it was held back, so an outage the agents ride out records no evidence gap; only windows that overflowed the buffer are recorded as lost (`buffer_overflow`).
 - **Renewals that came due** during the outage succeed on the agent's next attempt. An outage long enough for credentials to expire still heals by itself within the renewal grace ([credential lifecycle](credential-lifecycle.md#the-renewal-grace)).
