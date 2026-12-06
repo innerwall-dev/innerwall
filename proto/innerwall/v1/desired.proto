@@ -267,6 +267,104 @@ message DirectionEffective {
   repeated SetBehindFloor sets_behind_floor = 8;
   // The segments the desired revision names that the agent does not hold.
   repeated string missing_segment_ids = 9;
+  // The reconciliation pass over tracked connections that follows a
+  // restrictive change while the direction is enforced (ADR-0024 decision
+  // 11). It is reported apart from activation: activation says the rules
+  // are applied, this says what the pass did with connections that were
+  // already open. Unset when the agent has run no pass and has none
+  // pending since it started.
+  Reconciliation reconciliation = 10;
+  // While the installed mode is simulation, how many live connections
+  // enforcement would revoke, counted by the reconciliation pass run with
+  // writes off (ADR-0024 decision 12). Unset when the installed mode is
+  // not simulation, and while no count has completed since the agent
+  // started or the direction entered simulation.
+  PromotionEstimate promotion_estimate = 11;
+}
+
+// The count of a reconciliation pass run with writes off against a
+// simulated direction, judging its installed state as if it were
+// enforced (ADR-0024 decision 12). The agent counts after each activation
+// of the direction and at the inventory interval; nothing asks for it. It
+// is an estimate of sessions already open that promotion to enforced
+// would interrupt: connections the pass skips are not in it, sessions
+// opened after counted_at are not in it, and it says nothing about new
+// connections, which the simulation's would-block evidence describes.
+message PromotionEstimate {
+  // The installed revision the count judged connections against.
+  uint64 revision = 1;
+  // When the count read the tracked connections.
+  google.protobuf.Timestamp counted_at = 2;
+  // Live connections a peer originated that the installed rules, if
+  // enforced, would not admit: what the pass after promotion would
+  // revoke, had nothing opened or ended in between.
+  uint64 revocations = 3;
+  // The scan was cut short by its limit; revocations counts only the
+  // connections it judged.
+  bool incomplete = 4;
+}
+
+// Where a direction's reconciliation pass stands.
+enum ReconciliationState {
+  RECONCILIATION_STATE_UNSPECIFIED = 0;
+  // A restrictive change was applied and its pass has not started. The
+  // pending work is recorded durably before the change is applied, so a
+  // restart resumes it.
+  RECONCILIATION_STATE_PENDING = 1;
+  // A pass is reviewing tracked connections.
+  RECONCILIATION_STATE_RUNNING = 2;
+  // The last pass reviewed every tracked connection it was handed.
+  RECONCILIATION_STATE_COMPLETE = 3;
+  // The last pass ended before it reviewed every tracked connection: the
+  // scan was cut short by a resource limit, or a newer desired state
+  // superseded the one it ran against (a pass for that one follows). The
+  // reason says which.
+  RECONCILIATION_STATE_INCOMPLETE = 4;
+}
+
+// What one reconciliation pass did. A pass is best effort: it guarantees
+// that restrictive rules are installed and that matching tracked
+// connections were targeted, subject to the completeness of its scan,
+// never that every affected session has ended (ADR-0024 decision 11).
+message Reconciliation {
+  ReconciliationState state = 1;
+  // The installed revision the pass judged connections against. A change
+  // of membership alone does not advance it, so two passes may report the
+  // same revision; started_at tells them apart.
+  uint64 revision = 2;
+  // When the pass started; unset while it is pending.
+  google.protobuf.Timestamp started_at = 3;
+  // When the pass ended; unset while it is pending or running. The
+  // pass's duration is finished_at less started_at.
+  google.protobuf.Timestamp finished_at = 4;
+  // Why the pass is incomplete; empty otherwise.
+  string reason = 5;
+  // Tracked connections the pass read and judged. Every one is counted
+  // in exactly one of the counts below, so examined is their sum.
+  uint64 examined = 6;
+  // Connections left as they are: policy still admits them, or the
+  // target originated them, which the inbound direction does not judge.
+  uint64 retained = 7;
+  // Connections carrying the management and system mark value, never
+  // touched.
+  uint64 skipped_system = 8;
+  // Connections whose direction or peer the pass could not establish
+  // (loopback and connections with no local endpoint on the target
+  // included), never touched.
+  uint64 skipped_ambiguous = 9;
+  // Connections a peer originated that policy no longer admits, carrying
+  // the revoked mark value when the pass ended: marked by this pass, or
+  // already. They stay tracked, and the chain refuses their packets.
+  uint64 revoked = 10;
+  // Deletions by connection id: revoked connections policy admits again,
+  // and every revoked connection once the direction leaves enforced mode,
+  // so the session's next packet is judged afresh.
+  uint64 deletions_attempted = 11;
+  uint64 deletions_succeeded = 12;
+  uint64 deletions_failed = 13;
+  // Revoked-mark writes that failed, almost always because the connection
+  // ended between the pass's read and its write.
+  uint64 revocations_failed = 14;
 }
 
 // The generation of one set as the kernel holds it.

@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/innerwall-dev/innerwall/internal/compiler"
@@ -46,6 +47,61 @@ type refusedJSON struct {
 	Revision uint64   `json:"revision"`
 	Features []string `json:"unknown_features"`
 	Reason   string   `json:"reason"`
+}
+
+// reconciliationJSON is a reconciliation pass's report (ADR-0024 decision
+// 11). Instants are RFC 3339 with nanoseconds, absent when unset.
+type reconciliationJSON struct {
+	State              int32      `json:"state"`
+	Revision           uint64     `json:"revision"`
+	StartedAt          *time.Time `json:"started_at,omitempty"`
+	FinishedAt         *time.Time `json:"finished_at,omitempty"`
+	Reason             string     `json:"reason"`
+	Examined           uint64     `json:"examined"`
+	Retained           uint64     `json:"retained"`
+	SkippedSystem      uint64     `json:"skipped_system"`
+	SkippedAmbiguous   uint64     `json:"skipped_ambiguous"`
+	Revoked            uint64     `json:"revoked"`
+	DeletionsAttempted uint64     `json:"deletions_attempted"`
+	DeletionsSucceeded uint64     `json:"deletions_succeeded"`
+	DeletionsFailed    uint64     `json:"deletions_failed"`
+	RevocationsFailed  uint64     `json:"revocations_failed"`
+}
+
+func reconciliationRecord(rc *innerwallv1.Reconciliation) reconciliationJSON {
+	j := reconciliationJSON{
+		State: int32(rc.GetState()), Revision: rc.GetRevision(), Reason: rc.GetReason(),
+		Examined: rc.GetExamined(), Retained: rc.GetRetained(), SkippedSystem: rc.GetSkippedSystem(),
+		SkippedAmbiguous: rc.GetSkippedAmbiguous(), Revoked: rc.GetRevoked(),
+		DeletionsAttempted: rc.GetDeletionsAttempted(), DeletionsSucceeded: rc.GetDeletionsSucceeded(), DeletionsFailed: rc.GetDeletionsFailed(),
+		RevocationsFailed: rc.GetRevocationsFailed(),
+	}
+	if rc.GetStartedAt() != nil {
+		at := rc.GetStartedAt().AsTime()
+		j.StartedAt = &at
+	}
+	if rc.GetFinishedAt() != nil {
+		at := rc.GetFinishedAt().AsTime()
+		j.FinishedAt = &at
+	}
+	return j
+}
+
+func (j reconciliationJSON) proto() *innerwallv1.Reconciliation {
+	rc := &innerwallv1.Reconciliation{
+		State: innerwallv1.ReconciliationState(j.State), Revision: j.Revision, Reason: j.Reason,
+		Examined: j.Examined, Retained: j.Retained, SkippedSystem: j.SkippedSystem,
+		SkippedAmbiguous: j.SkippedAmbiguous, Revoked: j.Revoked,
+		DeletionsAttempted: j.DeletionsAttempted, DeletionsSucceeded: j.DeletionsSucceeded, DeletionsFailed: j.DeletionsFailed,
+		RevocationsFailed: j.RevocationsFailed,
+	}
+	if j.StartedAt != nil {
+		rc.StartedAt = timestamppb.New(*j.StartedAt)
+	}
+	if j.FinishedAt != nil {
+		rc.FinishedAt = timestamppb.New(*j.FinishedAt)
+	}
+	return rc
 }
 
 // effectiveParams is the statement's arguments for one report, apart from
@@ -93,6 +149,18 @@ func effectiveParams(r registry.EffectiveReport) (db.RecordTargetEffectiveStateP
 	}
 	if p.RefusedSetChanges, err = json.Marshal(refusedChanges); err != nil {
 		return p, fmt.Errorf("store: encoding refused set changes: %w", err)
+	}
+	if rc := in.GetReconciliation(); rc != nil {
+		if p.InboundReconciliation, err = json.Marshal(reconciliationRecord(rc)); err != nil {
+			return p, fmt.Errorf("store: encoding reconciliation: %w", err)
+		}
+	}
+	if est := in.GetPromotionEstimate(); est != nil {
+		at := est.GetCountedAt().AsTime()
+		p.InboundEstimateRevision = pgtype.Int8{Int64: int64(est.GetRevision()), Valid: true}       //nolint:gosec // revisions are small
+		p.InboundEstimateRevocations = pgtype.Int8{Int64: int64(est.GetRevocations()), Valid: true} //nolint:gosec // bounded by the scan limit
+		p.InboundEstimateCountedAt = &at
+		p.InboundEstimateIncomplete = pgtype.Bool{Bool: est.GetIncomplete(), Valid: true}
 	}
 	if f := e.GetRefused(); f != nil {
 		if p.Refused, err = json.Marshal(refusedJSON{Revision: f.GetRevision(), Features: nonNil(f.GetUnknownFeatures()), Reason: f.GetReason()}); err != nil {
@@ -146,6 +214,19 @@ func (s *Store) GetEffectiveState(ctx context.Context, id identity.WorkloadID, t
 	}
 	for _, b := range behind {
 		in.SetsBehindFloor = append(in.SetsBehindFloor, &innerwallv1.SetBehindFloor{SetId: b.SetID, Floor: b.Floor, HeldGeneration: b.Held})
+	}
+	if row.InboundReconciliation != nil {
+		var rc reconciliationJSON
+		if err := json.Unmarshal(row.InboundReconciliation, &rc); err != nil {
+			return nil, fmt.Errorf("store: decoding reconciliation: %w", err)
+		}
+		in.Reconciliation = rc.proto()
+	}
+	if row.InboundEstimateRevision.Valid && row.InboundEstimateCountedAt != nil {
+		in.PromotionEstimate = &innerwallv1.PromotionEstimate{
+			Revision: uint64(row.InboundEstimateRevision.Int64), CountedAt: timestamppb.New(*row.InboundEstimateCountedAt), //nolint:gosec // non-negative
+			Revocations: uint64(row.InboundEstimateRevocations.Int64), Incomplete: row.InboundEstimateIncomplete.Bool, //nolint:gosec // non-negative
+		}
 	}
 	e := &innerwallv1.EffectiveState{Target: row.Target, Inbound: in}
 	for _, i := range installed {

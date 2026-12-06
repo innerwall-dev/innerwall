@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
 	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
 )
@@ -61,6 +62,28 @@ func (h *Host) BeginStream() {
 	clear(h.pending)
 	for _, r := range h.order {
 		r.BeginStream()
+	}
+}
+
+// RunPasses runs every target's reconciliation worker (Reconciler.
+// RunPasses) until ctx ends.
+func (h *Host) RunPasses(ctx context.Context) {
+	var wg sync.WaitGroup
+	for _, r := range h.order {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			r.RunPasses(ctx)
+		}()
+	}
+	wg.Wait()
+}
+
+// ScheduleEstimates schedules every simulated target's count of the
+// promotion estimate (Reconciler.ScheduleEstimate). It does not block.
+func (h *Host) ScheduleEstimates() {
+	for _, r := range h.order {
+		r.ScheduleEstimate()
 	}
 }
 
