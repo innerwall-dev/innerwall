@@ -154,7 +154,7 @@ Connections opened after that carry byte counts; ones already open stay at zero.
 
 **Symptom.** A host whose agent was just upgraded to v0.7 was rebooted, and its workload reads **Enforcement removed on host**, or Offline while the control plane is unreachable; `sudo nft list table inet innerwall` finds no table, and the agent logged `PERSISTED DESIRED STATE NOT RESTORED` naming the earlier release's policy file.
 
-**Cause.** The upgraded agent loads nothing from the earlier release's policy file. The earlier table survives the upgrade itself, but not a reboot, and until the agent's first synchronization it has no desired state of its own to rebuild it from. The host is unenforced until then (the log line's words that the earlier table keeps enforcing hold only when no reboot came between).
+**Cause.** The upgraded agent loads nothing from the earlier release's policy file. The earlier table survives the upgrade itself, but not a reboot, and until the agent's first synchronization it has no desired state of its own to rebuild it from. The host is unenforced until then (the log line's words that the earlier table keeps enforcing hold only when no reboot came between, #313).
 
 **Remedy.** Let the agent reach the control plane: its first snapshot builds the table and, on an enforced workload, is followed by a full reconciliation pass. Keep the control plane reachable while agents are upgraded, and reboot a host only once its workload reads synced.
 
