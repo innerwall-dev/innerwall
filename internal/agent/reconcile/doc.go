@@ -17,15 +17,16 @@
 // reference sets with generations, changed in place. Segments and sets
 // from the wire become that model directly; set names in the kernel
 // derive from set ids, and rules keep their connection-mark values
-// through one persistent allocation, the one the earlier release wrote,
-// so a connection names the rule that admitted it across revisions and
-// across the upgrade.
+// through one persistent allocation, so a connection names the rule that
+// admitted it across revisions and restarts.
 //
-// An agent upgraded onto the earlier release's state finds its policy
-// file and no desired state: it loads nothing from the file and leaves
-// the kernel as it is, so the earlier table keeps enforcing, or, on a
-// host rebooted since, nothing does, and the target reports which; the
-// first snapshot rebuilds the table once, in one
-// transaction, and the file is removed once a desired state is installed
-// (ADR-0024 decision 17).
+// Nothing an earlier release left is carried over (ADR-0025 decision 2):
+// its state directory is not read, and a host moved from it starts with
+// no desired state and a new allocation. An earlier release's policy
+// file, found only when the agent is pointed at a state directory that
+// release wrote, is of an earlier format and loads nothing; the kernel is
+// left as it is, the target reports why, and the file is removed once a
+// desired state is installed (ADR-0024 decision 8). The earlier release's
+// table, which is not the owned table, is removed once the owned table is
+// installed (ADR-0025 decision 3).
 package reconcile

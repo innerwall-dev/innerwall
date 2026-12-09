@@ -327,7 +327,7 @@ func (tablesUnreadable) Tables(context.Context) ([]string, error) {
 // earlier release's policy file when the owned table's presence cannot be
 // read: nothing is loaded or installed, and the reason says the table's
 // state could not be read, claiming neither that the earlier table keeps
-// enforcing nor that nothing is enforced (ADR-0024 decision 17).
+// enforcing nor that nothing is enforced (ADR-0024 decision 8).
 func TestEarlierPolicyFileWithTableStateUnreadable(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(EarlierPolicyPath(dir), []byte("innerwall-policy-v1\nwhatever"), 0o600); err != nil {

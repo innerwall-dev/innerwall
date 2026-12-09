@@ -42,8 +42,7 @@
 // table is built whole, in one transaction, in two cases only: when it is
 // absent (a start after a reboot, an apply after the local kill switch),
 // and once when the installed table carries no generation map or another
-// layout marker (the first apply after an upgrade from the earlier
-// layout). A transaction the kernel refuses leaves the ruleset exactly as
+// layout marker (a table of a layout this package does not install). A transaction the kernel refuses leaves the ruleset exactly as
 // it was.
 //
 // The desired-state path also records, in a second map, DirectionMap,
@@ -183,9 +182,9 @@ func (o Options) group() uint16 {
 
 // LayoutMarker is the owned table's comment, which names the layout this
 // package installs: a generation map, sets named from set ids, host
-// addresses in plain sets. A table whose comment is anything else (the
-// earlier layout carried none) is of another layout, and the next apply
-// builds the table whole, once.
+// addresses in plain sets. A table whose comment is anything else, or
+// none, is of another layout, and the next apply builds the table whole,
+// once.
 const LayoutMarker = "nolateral layout 2"
 
 // GenerationMap is the map in the owned table that records the generation

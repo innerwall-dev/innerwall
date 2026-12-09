@@ -21,8 +21,9 @@ import (
 // The daemon's desired-state path, over the model of the owned table:
 // every stream starts from a snapshot, every piece of desired state is
 // answered with effective state read back from the kernel, and an agent
-// upgraded onto the earlier release's state keeps the earlier table
-// enforcing until its first snapshot rebuilds it.
+// started onto an earlier-format policy file and a table of another
+// layout, staged under this release's names, keeps that table enforcing
+// until its first snapshot rebuilds it.
 
 var quietLog = slog.New(slog.NewTextHandler(io.Discard, nil))
 
@@ -210,15 +211,18 @@ const earlierLayout = `table inet nolateral {
 // in the kernel.
 const keepsEnforcing = "the table it installed keeps enforcing until the first snapshot"
 
-// TestEarlierPolicyFileThroughTheDaemon is an agent upgraded onto the
-// earlier release's state: its policy file and the table it installed.
+// TestEarlierPolicyFileThroughTheDaemon is an agent started onto an
+// earlier release's policy file and a table of the earlier layout.
 // Nothing is loaded from the file and the kernel is left as it is: the
 // earlier table keeps enforcing, effective state on the stream is
 // UNKNOWN with the reason until the first snapshot, and the heartbeat
 // reports the table present. The first snapshot rebuilds the table in the
 // current layout in one transaction, numbering the rule with the value the
 // earlier allocation gave it, and only then is the earlier file removed
-// (ADR-0024 decision 17).
+// (ADR-0024 decisions 8, 9). The state is staged under this release's
+// table name and allocation format; since nothing of an earlier install
+// is read (ADR-0025 decision 2), only the policy file can be met outside
+// a test, by an agent pointed at an earlier state directory.
 func TestEarlierPolicyFileThroughTheDaemon(t *testing.T) {
 	srv, dial := startServer(t)
 	a := newAgent(t)

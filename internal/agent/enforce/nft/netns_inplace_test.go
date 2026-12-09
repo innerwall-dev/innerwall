@@ -4,10 +4,10 @@ package nft_test
 
 // The in-place suite: activation changes the owned table without
 // replacing it, a refused transaction changes nothing, generations read
-// back from the kernel across a daemon restart, and an agent upgraded onto
-// a table of the earlier layout and the earlier release's policy file
-// keeps that table enforcing until its first snapshot, then rebuilds it
-// once. It runs in the same topology, and the same way, as the rest of
+// back from the kernel across a daemon restart, and an agent started onto
+// a table of another layout and an earlier-format policy file, staged
+// under this release's names, keeps that table enforcing until its first
+// snapshot, then rebuilds it once. It runs in the same topology, and the same way, as the rest of
 // the network-namespace suite.
 
 import (
@@ -121,8 +121,12 @@ func TestInPlaceActivationInNamespace(t *testing.T) {
 	restart.wait()
 }
 
-// TestEarlierLayoutInNamespace is the parent of the upgrade test (ADR-0024
-// decision 17). The target starts with a table in the earlier layout,
+// TestEarlierLayoutInNamespace is the parent of the test of the one
+// rebuild of a table of another layout and of an earlier-format policy
+// file loading nothing (ADR-0024 decisions 8, 9). No release reaches this
+// state any more, since nothing of an earlier install is read (ADR-0025
+// decision 2): the test stages it under this release's table name and
+// allocation format. The target starts with a table in the earlier layout,
 // rendered by the earlier script form, the earlier release's policy file
 // and its mark allocation, and an agent of this release started on them,
 // which loads nothing and leaves the table as it is; the peer holds a
@@ -494,8 +498,8 @@ func runLegacy(t *testing.T) {
 	if !strings.Contains(table, nft.LayoutMarker) || !strings.Contains(table, "map "+nft.GenerationMap) || strings.Contains(table, "set r_") {
 		t.Fatalf("the table is not in the current layout:\n%s", table)
 	}
-	// The allocation carried over: rule A keeps the earlier value, and the
-	// connection the earlier table admitted still names rule A.
+	// The staged allocation is kept: rule A keeps the value it held, and
+	// the connection the earlier table admitted still names rule A.
 	if !strings.Contains(table, fmt.Sprintf("nolateral rule %s mark %d", ruleA, legacyMark)) {
 		t.Fatalf("rule A did not keep its earlier value:\n%s", table)
 	}

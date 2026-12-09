@@ -27,17 +27,20 @@ type Config struct {
 	Runner nft.Runner
 	// File is where the target's desired state persists.
 	File File
-	// Earlier is the policy file an agent of the earlier release persisted
-	// for the target, recognized and never read (ADR-0024 decision 17):
-	// while it is on disk and no desired state is, the target loads
-	// nothing, leaves the kernel as it is, so the earlier table keeps
-	// enforcing (or, after a reboot, nothing does), and reports which; it
-	// is removed once a desired state has been activated. Empty for a
-	// target that has none.
+	// Earlier is where, in a state directory, an agent of an earlier
+	// release kept its per-workload policy file. Such a file is of an
+	// earlier format, recognized and never read (ADR-0024 decision 8): it
+	// is on disk only when the agent is pointed at a state directory an
+	// earlier release wrote, which is not a supported move (ADR-0025
+	// decision 2). While it is on disk and no desired state is, the target
+	// loads nothing, leaves the kernel as it is, and reports what the
+	// owned table's presence says; the file is removed once a desired
+	// state has been activated. Empty for a target that has none.
 	Earlier string
-	// MarksPath is the target's mark allocation. The earlier release wrote
-	// the same allocation in the same format, so connections admitted
-	// before an upgrade keep their attribution (ADR-0024 decision 17).
+	// MarksPath is the target's mark allocation, saved before the kernel
+	// sees a rule (ADR-0024 decision 8). An earlier release's allocation
+	// is not read, so a host moved from it starts a new one (ADR-0025
+	// decision 2).
 	MarksPath string
 	// Table and NflogGroup parameterize the rendering.
 	Table      string
@@ -234,12 +237,11 @@ func (r *Reconciler) Restore(ctx context.Context) error {
 // earlier one loads nothing, and neither does state naming a required
 // feature this agent does not know (ADR-0024 decisions 8, 14): the error
 // is returned, and effective state says UNKNOWN with the reason until a
-// snapshot arrives. With no desired state on disk, the earlier release's
-// policy file is recognized and loads nothing the same way: the table the
-// earlier agent installed keeps enforcing until the first snapshot
-// rebuilds it, and a host rebooted since has no table and enforces
-// nothing until then (ADR-0024 decision 17). The reason says which, from
-// the owned table's presence in the kernel (earlierReason).
+// snapshot arrives. With no desired state on disk, an earlier release's
+// policy file, on disk only when the agent is pointed at a state
+// directory that release wrote, is recognized and loads nothing the same
+// way (ADR-0024 decision 8, ADR-0025 decision 2). The reason says what
+// the owned table's presence in the kernel implies (earlierReason).
 func (r *Reconciler) Load(ctx context.Context) (bool, error) {
 	r.loadMarks()
 	if r.cfg.Connections != nil {
@@ -750,7 +752,7 @@ func (r *Reconciler) attempt(ctx context.Context) error {
 	if removeEarlier {
 		// The earlier release's policy file goes only once a desired state
 		// is installed, so a crash before that still finds it and reports
-		// why nothing was loaded (ADR-0024 decision 17).
+		// why nothing was loaded (ADR-0024 decision 8).
 		if err := (File{Path: r.cfg.Earlier}).Remove(); err != nil {
 			r.log.Warn("removing the earlier release's policy file failed; it is retried at the next activation", "error", err)
 		} else {
@@ -812,8 +814,8 @@ func (r *Reconciler) removeEarlierTable(ctx context.Context) {
 // nothing since.
 //
 // A start runs no pass for what it restores: a table absent at start was
-// removed by a reboot, and one of another layout is the upgrade's one
-// rebuild (ADR-0024 decisions 11, 17). Any other first transaction of a
+// removed by a reboot, and one of another layout is rebuilt once
+// (ADR-0024 decisions 9, 11). Any other first transaction of a
 // process changes what the kernel enforced without saying member for
 // member what that was: onto a table of this layout it is a change the
 // process found pending (a revision to activate, a set whose generation

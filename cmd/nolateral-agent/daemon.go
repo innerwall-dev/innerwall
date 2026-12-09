@@ -202,11 +202,11 @@ type enforcement struct {
 // state that cannot be loaded (corrupt, of a newer format or of an
 // earlier one) loads nothing, leaves the kernel as it is and is reported;
 // with no table in the kernel the heartbeat then reports the owned table
-// absent, and nothing is installed in its place (ADR-0024 decision 8). The
-// earlier release's policy file is of an earlier format and is handled
-// the same way: the table the earlier agent installed keeps enforcing
-// until the first snapshot rebuilds it, and a host rebooted before that
-// reports enforcement absent (ADR-0024 decision 17).
+// absent, and nothing is installed in its place (ADR-0024 decision 8). An
+// earlier release's policy file, on disk only when the agent is pointed
+// at a state directory that release wrote, is of an earlier format and is
+// handled the same way; nothing else of an earlier release is read
+// (ADR-0025 decision 2).
 func restoreEnforcement(ctx context.Context, o daemonOptions, gaps *collect.Gaps) *enforcement {
 	log := o.log
 	runner := o.runner
