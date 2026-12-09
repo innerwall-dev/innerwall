@@ -119,20 +119,6 @@ func (f File) Load() (*Held, error) {
 	return &h, nil
 }
 
-// Remove deletes the file; a missing file is not an error. The directory
-// is synced, so the removal survives a crash.
-func (f File) Remove() error {
-	if err := os.Remove(f.Path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("reconcile: removing %s: %w", f.Path, err)
-	}
-	d, err := os.Open(filepath.Dir(f.Path))
-	if err != nil {
-		return nil //nolint:nilerr // no directory, nothing to sync
-	}
-	defer func() { _ = d.Close() }()
-	return d.Sync()
-}
-
 // check validates a loaded state as strictly as one received from the
 // wire, so nothing malformed reaches the applier from disk either.
 func (h *Held) check() error {
