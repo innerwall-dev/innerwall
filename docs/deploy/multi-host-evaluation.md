@@ -94,7 +94,7 @@ sudo systemctl enable --now innerwall-agent
 journalctl -u innerwall-agent -f
 ```
 
-The daemon runs as root (connection-tracking events are a privileged subscription). It exits non-zero when it must not go on as it is, for example when the state directory was enrolled again underneath it, and `Restart=on-failure` then starts it as the new workload. On every start it re-applies its persisted policy before it dials. To stop enforcement on the host for good, `systemctl disable --now innerwall-agent` and then `innerwall-agent down` ([the kill switch](../guides/promotion-and-enforcement.md#the-kill-switch)).
+The daemon runs as root (connection-tracking events are a privileged subscription). It exits non-zero when it must not go on as it is, for example when the state directory was enrolled again underneath it, and `Restart=on-failure` then starts it as the new workload. On every start it restores its persisted desired state before it dials. To stop enforcement on the host for good, `systemctl disable --now innerwall-agent` and then `innerwall-agent down` ([the kill switch](../guides/promotion-and-enforcement.md#the-kill-switch)).
 
 ## One agent per host
 

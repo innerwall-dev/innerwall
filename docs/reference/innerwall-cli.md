@@ -247,8 +247,8 @@ innerwall policy render
 innerwall policy show <workload-id>
 ```
 
-- **`render`** forces a render of every workload and prints which changed and to what version. Every write already renders; this is for recovery after a render failed, and for inspection.
-- **`show`** prints a workload's persisted rendered policy as JSON: its version, mode, and rules with their resolved peers and provenance.
+- **`render`** forces a render of every workload and prints how many it rendered, how many changed and how many sets changed, then each changed workload with its new desired revision. Every write already renders; this is for recovery after a render failed, and for inspection.
+- **`show`** prints a workload's persisted desired state joined with its sets as JSON: its desired revision (`version`), mode, and rules with their resolved peers and provenance. It does not name the sets; the rendered-policy read (`GET /api/v1/workloads/{id}/rendered-policy`) does.
 
 ## flows
 

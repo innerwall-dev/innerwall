@@ -38,7 +38,6 @@ Each of these is a decision or a named gap in the record; none is implied to exi
 - Notifications, saved views, definitions screens, and a findings collection.
 
 **Scale**
-- An inverted label index that narrows each render to the workloads a change can affect (ADR-0018).
 - Time-partitioned flow tables with retention by partition drop (ADR-0009, ADR-0019).
 
 **1.0 gate (unchanged):** M1 to M5 complete (shipped, above), an upgrade path documented, and a security review of the enrollment and agent paths.

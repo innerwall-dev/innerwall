@@ -1,6 +1,6 @@
 # Policy
 
-How Innerwall policy is shaped, what a workload ends up holding, and how to author it without surprises. The decisions behind it are ADR-0010 (inbound only), ADR-0018 (rendering and versions), ADR-0020 (what the kernel holds), and ADR-0022 (the label grammar).
+How Innerwall policy is shaped, what a workload ends up holding, and how to author it without surprises. The decisions behind it are ADR-0010 (inbound only), ADR-0018 and ADR-0024 (rendering, revisions and set generations), ADR-0020 and ADR-0024 (what the kernel holds), and ADR-0022 (the label grammar).
 
 ## Read this first: the scope is the destination
 
@@ -26,7 +26,7 @@ How Innerwall policy is shaped, what a workload ends up holding, and how to auth
 
 There is no deny rule. A rule only admits; what decides the rest is the workload's mode.
 
-**What a workload holds.** A workload's rendered policy is the union of the enabled rules of every enabled ruleset whose scope matches it, with peers resolved to addresses. Its version advances only when that rendered output changes (ADR-0018). Loopback and established connections are accepted before any rule. A new inbound connection the rules do not admit meets the mode's terminal verdict (ADR-0020):
+**What a workload holds.** A workload's rendered policy is the union of the enabled rules of every enabled ruleset whose scope matches it, with peers resolved to addresses. Each authored rule renders one resolved rule per protocol it admits, and a workload may hold at most 65,532 resolved rules: a desired state with more is refused by the agent at activation, the workload reads degraded with the reason, and the state it enforced before stays in place; nothing refuses it when it is authored. The workload's desired revision advances only when its rules or its mode change; a peer whose addresses change advances the generation of the sets that hold it and no revision (ADR-0024). Loopback and established connections are accepted before any rule, except that on an enforced workload a connection the agent revoked is refused ([connections already open](guides/promotion-and-enforcement.md#connections-already-open)). A new inbound connection the rules do not admit meets the mode's terminal verdict (ADR-0020):
 
 | Mode | Terminal verdict | Recorded as |
 |---|---|---|
