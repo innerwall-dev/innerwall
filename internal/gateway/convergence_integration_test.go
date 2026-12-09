@@ -57,7 +57,7 @@ import (
 //
 // The sequence of operations is reproducible from its seed; the
 // interleaving of the streams with it is not, which is what the property
-// is about. INNERWALL_CONVERGENCE_SEEDS and INNERWALL_CONVERGENCE_STEPS
+// is about. NOLATERAL_CONVERGENCE_SEEDS and NOLATERAL_CONVERGENCE_STEPS
 // run it longer.
 
 const (
@@ -274,8 +274,8 @@ type convergence struct {
 var convergenceRoles = []string{"db", "web", "cache"}
 
 func TestEndToEndConvergenceProperty(t *testing.T) {
-	seeds := envInt("INNERWALL_CONVERGENCE_SEEDS", convergenceSeeds)
-	steps := envInt("INNERWALL_CONVERGENCE_STEPS", convergenceSteps)
+	seeds := envInt("NOLATERAL_CONVERGENCE_SEEDS", convergenceSeeds)
+	steps := envInt("NOLATERAL_CONVERGENCE_STEPS", convergenceSteps)
 	for seed := range uint64(seeds) { //nolint:gosec // small
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			start := time.Now()

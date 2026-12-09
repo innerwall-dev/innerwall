@@ -65,7 +65,7 @@ var fileBackend = authorityBackend{
 	},
 }
 
-const caUsage = "usage: innerwall ca init [flags] | innerwall ca issue-server --hosts HOSTS [flags]"
+const caUsage = "usage: nolateral ca init [flags] | nolateral ca issue-server --hosts HOSTS [flags]"
 
 func runCA(ctx context.Context, args []string) error {
 	if len(args) == 0 {
@@ -82,7 +82,7 @@ func runCA(ctx context.Context, args []string) error {
 }
 
 func runCAInit(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall ca init", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral ca init", flag.ContinueOnError)
 	caDir := fs.String("ca-dir", envOr(envCADir, defaultCADir), "directory to create the authority in")
 	hosts := fs.String("hosts", "localhost,127.0.0.1", "comma-separated DNS names and IPs for the server certificate")
 	rootTTL := fs.Duration("root-ttl", fileca.DefaultRootTTL, "lifetime of the root certificate")
@@ -94,7 +94,7 @@ func runCAInit(ctx context.Context, args []string) error {
 }
 
 func runCAIssueServer(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall ca issue-server", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral ca issue-server", flag.ContinueOnError)
 	caDir := fs.String("ca-dir", envOr(envCADir, defaultCADir), "directory holding the signing authority to issue from")
 	hosts := fs.String("hosts", "", "comma-separated DNS names and IPs for the server certificate (required)")
 	ttl := fs.Duration("ttl", defaultServerTTL, "lifetime of the server certificate")
@@ -132,7 +132,7 @@ func issueServer(ctx context.Context, backend authorityBackend, dir string, host
 	}
 	authority, err := backend.Open(dir)
 	if errors.Is(err, fileca.ErrNotFound) {
-		return fmt.Errorf("no signing authority in %s: issue-server issues from an existing authority; `innerwall ca init` creates one", dir)
+		return fmt.Errorf("no signing authority in %s: issue-server issues from an existing authority; `nolateral ca init` creates one", dir)
 	}
 	if err != nil {
 		return err

@@ -10,7 +10,7 @@ import (
 )
 
 func runMigrate(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall migrate", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral migrate", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 0); err != nil {
 		return err

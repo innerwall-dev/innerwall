@@ -1,15 +1,15 @@
-table inet innerwall {}
-delete table inet innerwall
-table inet innerwall {
-	comment "innerwall layout 2"
+table inet nolateral {}
+delete table inet nolateral
+table inet nolateral {
+	comment "nolateral layout 2"
 	map generations {
 		type mark . mark . mark . mark : mark . mark
 	}
 	chain inbound {
 		type filter hook input priority filter + 10; policy accept;
 		iif "lo" accept
-		ct mark & 0xffff0000 == 0xfffd0000 log prefix "innerwall " group 200 drop comment "innerwall revoked"
+		ct mark & 0xffff0000 == 0xfffd0000 log prefix "nolateral " group 200 drop comment "nolateral revoked"
 		ct state established,related accept
-		log prefix "innerwall " group 200 drop comment "innerwall terminal enforced"
+		log prefix "nolateral " group 200 drop comment "nolateral terminal enforced"
 	}
 }

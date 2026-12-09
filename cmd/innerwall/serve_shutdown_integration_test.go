@@ -40,7 +40,7 @@ func (l *logBuffer) String() string {
 }
 
 // TestServeShutdownMarksStreamsOffline stops the control plane, as
-// `innerwall serve` builds it, while agents hold their sync streams. Every
+// `nolateral serve` builds it, while agents hold their sync streams. Every
 // stream's end must be recorded before the process lets go of the
 // database: by the time serve returns, each workload reads offline with
 // a last-seen instant from the shutdown, and the log carries no failed

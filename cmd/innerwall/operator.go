@@ -27,7 +27,7 @@ import (
 
 func runOperator(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return usageError("usage: innerwall operator set-password|token [flags]")
+		return usageError("usage: nolateral operator set-password|token [flags]")
 	}
 	switch args[0] {
 	case "set-password":
@@ -40,7 +40,7 @@ func runOperator(ctx context.Context, args []string) error {
 }
 
 func runOperatorSetPassword(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall operator set-password", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral operator set-password", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	name := fs.String("name", "", "display name shown by the console (empty clears it)")
 	if err := cli.Parse(fs, args, 0); err != nil {
@@ -103,7 +103,7 @@ func readPassword(in *os.File, prompt io.Writer) (string, error) {
 
 func runOperatorToken(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return usageError("usage: innerwall operator token mint|list|revoke [flags]")
+		return usageError("usage: nolateral operator token mint|list|revoke [flags]")
 	}
 	switch args[0] {
 	case "mint":
@@ -118,7 +118,7 @@ func runOperatorToken(ctx context.Context, args []string) error {
 }
 
 func runOperatorTokenMint(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall operator token mint", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral operator token mint", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	name := fs.String("name", "", "operator-facing name for the token")
 	ttl := fs.Duration("ttl", 0, "token lifetime (0 means it does not expire)")
@@ -152,7 +152,7 @@ func expiryString(t *time.Time) string {
 }
 
 func runOperatorTokenList(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall operator token list", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral operator token list", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 0); err != nil {
 		return err
@@ -189,13 +189,13 @@ func runOperatorTokenList(ctx context.Context, args []string) error {
 }
 
 func runOperatorTokenRevoke(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall operator token revoke", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral operator token revoke", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall operator token revoke <token-id>")
+		return usageError("usage: nolateral operator token revoke <token-id>")
 	}
 	id, err := uuid.Parse(fs.Arg(0))
 	if err != nil {

@@ -11,7 +11,7 @@ import (
 	"github.com/nolateral/nolateral/internal/readmodel/readmodeltest"
 )
 
-// TestWorkloadStatusSpeaksTheReadModelsWords checks `innerwall workload
+// TestWorkloadStatusSpeaksTheReadModelsWords checks `nolateral workload
 // status` over the same workloads the operator surface's test reads
 // (TestWorkloadSyncStates in internal/api): the sync state and the
 // activation state are printed in the read model's names, which are the

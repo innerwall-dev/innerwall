@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	envToken    = "INNERWALL_TOKEN"
-	envStateDir = "INNERWALL_AGENT_STATE_DIR"
+	envToken    = "NOLATERAL_TOKEN"
+	envStateDir = "NOLATERAL_AGENT_STATE_DIR"
 
 	defaultStateDir = "/var/lib/nolateral-agent"
 	callTimeout     = 30 * time.Second

@@ -555,7 +555,7 @@ func runRevoke(t *testing.T) {
 	}
 	listing, err := (nft.ExecRunner{}).List(ctx, tableName)
 	must(err)
-	if !strings.Contains(listing, "innerwall revoked") {
+	if !strings.Contains(listing, "nolateral revoked") {
 		t.Fatalf("no revoked refusal in the enforced chain:\n%s", listing)
 	}
 	fmt.Println("READY revoked")

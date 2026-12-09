@@ -113,7 +113,7 @@ func TestSimulationDiffersInTwoLines(t *testing.T) {
 	// The one line only the enforced rendering holds.
 	extra := -1
 	for i := range simulated {
-		if enforced[i] != simulated[i] && strings.Contains(enforced[i], "innerwall revoked") {
+		if enforced[i] != simulated[i] && strings.Contains(enforced[i], "nolateral revoked") {
 			extra = i
 			break
 		}
@@ -123,7 +123,7 @@ func TestSimulationDiffersInTwoLines(t *testing.T) {
 	}
 	revoked := enforced[extra]
 	if !strings.Contains(revoked, "ct mark & 0xffff0000 == 0xfffd0000") || !strings.Contains(revoked, "drop") ||
-		!strings.Contains(revoked, "log prefix \"innerwall \" group 200") {
+		!strings.Contains(revoked, "log prefix \"nolateral \" group 200") {
 		t.Fatalf("revoked refusal = %q", revoked)
 	}
 	if strings.TrimSpace(enforced[extra-1]) != "iif \"lo\" accept" || strings.TrimSpace(enforced[extra+1]) != "ct state established,related accept" {
@@ -140,14 +140,14 @@ func TestSimulationDiffersInTwoLines(t *testing.T) {
 		t.Fatalf("beside the revoked refusal, differing lines = %v, want exactly one, the terminal rule", differing)
 	}
 	e, s := rest[differing[0]], simulated[differing[0]]
-	if !strings.Contains(e, "drop") || !strings.Contains(e, "innerwall terminal enforced") {
+	if !strings.Contains(e, "drop") || !strings.Contains(e, "nolateral terminal enforced") {
 		t.Fatalf("enforced terminal line = %q", e)
 	}
-	if !strings.Contains(s, "accept") || !strings.Contains(s, "ct mark set (ct mark & 0x0000ffff) | 0xffff0000") || !strings.Contains(s, "innerwall terminal simulation") {
+	if !strings.Contains(s, "accept") || !strings.Contains(s, "ct mark set (ct mark & 0x0000ffff) | 0xffff0000") || !strings.Contains(s, "nolateral terminal simulation") {
 		t.Fatalf("simulation terminal line = %q", s)
 	}
 	// Both log to the same group before their verdict.
-	if !strings.Contains(e, "log prefix \"innerwall \" group 200") || !strings.Contains(s, "log prefix \"innerwall \" group 200") {
+	if !strings.Contains(e, "log prefix \"nolateral \" group 200") || !strings.Contains(s, "log prefix \"nolateral \" group 200") {
 		t.Fatalf("terminal lines do not both log: %q / %q", e, s)
 	}
 }
@@ -170,7 +170,7 @@ func TestVisibilityObservesOnly(t *testing.T) {
 		"\t}\n" +
 		"\tchain " + ObserveChainName + " {\n" +
 		"\t\ttype filter hook input priority " + Priority + "; policy accept;\n" +
-		"\t\tct state new counter accept comment \"innerwall observation visibility\"\n" +
+		"\t\tct state new counter accept comment \"nolateral observation visibility\"\n" +
 		"\t}\n" +
 		"}\n"
 	if script != want {
@@ -206,15 +206,15 @@ func TestRenderStructure(t *testing.T) {
 	}
 	order := []string{
 		`iif "lo" accept`,
-		"ct mark & 0xffff0000 == 0xfffd0000 log prefix \"innerwall \" group 7 drop comment \"innerwall revoked\"",
+		"ct mark & 0xffff0000 == 0xfffd0000 log prefix \"nolateral \" group 7 drop comment \"nolateral revoked\"",
 		"ct state established,related accept",
-		"innerwall rule " + ruleWeb + " untracked",
-		"innerwall rule " + ruleWeb + " mark 1",
-		"innerwall rule " + ruleDNS + " untracked",
-		"innerwall rule " + ruleDNS + " mark 2",
-		"innerwall rule " + rulePng + " untracked",
-		"innerwall rule " + rulePng + " mark 3",
-		"log prefix \"innerwall \" group 7 drop comment \"innerwall terminal enforced\"",
+		"nolateral rule " + ruleWeb + " untracked",
+		"nolateral rule " + ruleWeb + " mark 1",
+		"nolateral rule " + ruleDNS + " untracked",
+		"nolateral rule " + ruleDNS + " mark 2",
+		"nolateral rule " + rulePng + " untracked",
+		"nolateral rule " + rulePng + " mark 3",
+		"log prefix \"nolateral \" group 7 drop comment \"nolateral terminal enforced\"",
 	}
 	last := -1
 	for _, want := range order {
@@ -303,7 +303,7 @@ func TestAdmitVerdictIndependentOfConnectionTracking(t *testing.T) {
 					if strings.Contains(line, "ct mark") || !strings.Contains(line, "ct state untracked accept comment") {
 						t.Fatalf("untracked accept touches connection state or is not a plain accept: %q", line)
 					}
-				case strings.Contains(line, "ct mark set") && !strings.Contains(line, "innerwall terminal"):
+				case strings.Contains(line, "ct mark set") && !strings.Contains(line, "nolateral terminal"):
 					marking++
 					prev := strings.TrimSpace(lines[i-1])
 					match, _, _ := strings.Cut(line, " ct mark set ")
@@ -347,7 +347,7 @@ func TestMarkWriteMask(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, r := range in.Rules {
-		want := fmt.Sprintf("ct mark set (ct mark & 0x0000ffff) | 0x%08x accept comment \"innerwall rule %s mark %d\"", RuleMark(r.Mark), r.ID, r.Mark)
+		want := fmt.Sprintf("ct mark set (ct mark & 0x0000ffff) | 0x%08x accept comment \"nolateral rule %s mark %d\"", RuleMark(r.Mark), r.ID, r.Mark)
 		if strings.Count(script, want) != 2*len(r.Sets) {
 			t.Fatalf("rule %s: want %q once per set and family:\n%s", r.ID, want, script)
 		}

@@ -1,4 +1,4 @@
-// Command innerwall is the control plane: one binary containing the API
+// Command nolateral is the control plane: one binary containing the API
 // service, agent gateway, policy compiler, flow ingestion, and signing
 // authority. All durable state lives in Postgres; replicas are stateless and
 // interchangeable. The signing authority's key is the one exception:
@@ -58,12 +58,12 @@ import (
 var version = buildinfo.Version()
 
 const (
-	envDatabaseURL = "INNERWALL_DATABASE_URL"
-	envCADir       = "INNERWALL_CA_DIR"
-	envSite        = "INNERWALL_SITE"
-	envGateway     = "INNERWALL_GATEWAY_ADVERTISE_ADDRESS"
+	envDatabaseURL = "NOLATERAL_DATABASE_URL"
+	envCADir       = "NOLATERAL_CA_DIR"
+	envSite        = "NOLATERAL_SITE"
+	envGateway     = "NOLATERAL_GATEWAY_ADVERTISE_ADDRESS"
 
-	defaultCADir          = "/var/lib/innerwall/ca"
+	defaultCADir          = "/var/lib/nolateral/ca"
 	defaultListen         = ":8443"
 	defaultOperatorListen = ":8080"
 )
@@ -82,15 +82,15 @@ func exitCode() int {
 	case errors.Is(err, flag.ErrHelp):
 		return 2
 	default:
-		fmt.Fprintln(os.Stderr, "innerwall:", err)
+		fmt.Fprintln(os.Stderr, "nolateral:", err)
 		return 1
 	}
 }
 
 func usage() {
-	fmt.Fprintf(os.Stderr, `innerwall %s — control plane
+	fmt.Fprintf(os.Stderr, `nolateral %s — control plane
 
-usage: innerwall <command> [flags]
+usage: nolateral <command> [flags]
 
 commands:
   serve          run the agent gateway and the operator surface
@@ -109,7 +109,7 @@ commands:
   dev            seed | reset: load the review fleet, or empty the database (builds with -tags dev only)
   version        print the version
 
-Run "innerwall <command> -h" for the flags of a command.
+Run "nolateral <command> -h" for the flags of a command.
 `, version)
 }
 
@@ -145,7 +145,7 @@ func run(ctx context.Context, args []string) error {
 	case "dev":
 		return runDev(ctx, args[1:])
 	case "version":
-		fmt.Println("innerwall", version)
+		fmt.Println("nolateral", version)
 		return nil
 	case "-h", "--help", "help":
 		usage()

@@ -29,7 +29,7 @@ func runDev(ctx context.Context, args []string) error {
 			return runDevReset(ctx, args[1:])
 		}
 	}
-	return fmt.Errorf("usage: innerwall dev seed [--database-url URL] [--estate] [--estate-extra N] | innerwall dev reset [--database-url URL]")
+	return fmt.Errorf("usage: nolateral dev seed [--database-url URL] [--estate] [--estate-extra N] | nolateral dev reset [--database-url URL]")
 }
 
 // runDevReset migrates the database and empties every table, exactly the
@@ -38,7 +38,7 @@ func runDev(ctx context.Context, args []string) error {
 // before the reset holds a credential for a workload that no longer
 // exists, and enrolls again as a new one.
 func runDevReset(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall dev reset", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral dev reset", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 0); err != nil {
 		return err
@@ -51,7 +51,7 @@ func runDevReset(ctx context.Context, args []string) error {
 		return err
 	}
 	fmt.Println("reset the database: every table is empty")
-	fmt.Println("the operator password is not kept; set it with `innerwall operator set-password`")
+	fmt.Println("the operator password is not kept; set it with `nolateral operator set-password`")
 	fmt.Println("the signing authority in --ca-dir is untouched; ca.crt handed to agents stays valid")
 	fmt.Println("a host enrolled before the reset names a workload that no longer exists: stop its daemon, move its state directory aside, and enroll it with a new provisioning token")
 	return nil
@@ -60,7 +60,7 @@ func runDevReset(ctx context.Context, args []string) error {
 // runDevSeed resets the database and loads the review fleet, and with
 // --estate the review estate on top of it.
 func runDevSeed(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall dev seed", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral dev seed", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	estate := fs.Bool("estate", false, "also load the review estate: the flow map's label groups, address groups, and traffic, a few hundred workloads, and one retired workload")
 	extra := fs.Int("estate-extra", 0, "with --estate, this many more app groups of three workloads each, for reviewing the map at estate scale")
@@ -98,6 +98,6 @@ func runDevSeed(ctx context.Context, args []string) error {
 	}
 	fmt.Printf("seeded fleet relative to %s: web-1 %s (enforced, synced), db-1 %s (simulation, degraded), cache-1 %s (visibility, offline); ruleset %q; address group %q\n",
 		now.Format(time.RFC3339), f.Web, f.DB, f.Cache, f.Ruleset.Name, f.Office.Name)
-	fmt.Println("the operator password is not part of the seed; set it with `innerwall operator set-password`")
+	fmt.Println("the operator password is not part of the seed; set it with `nolateral operator set-password`")
 	return nil
 }

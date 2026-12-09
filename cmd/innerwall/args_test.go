@@ -63,7 +63,7 @@ func TestCommandsKeepRefusingExtraPositionals(t *testing.T) {
 	t.Setenv(envDatabaseURL, "")
 	const id = "8d1f4c1e-0000-4000-8000-000000000001"
 	err := runFlowsList(context.Background(), []string{id, "extra", "--decision", "nope"})
-	if err == nil || !strings.HasPrefix(err.Error(), "usage: innerwall flows list") {
+	if err == nil || !strings.HasPrefix(err.Error(), "usage: nolateral flows list") {
 		t.Errorf("flows list with an extra positional: %v, want its usage line", err)
 	}
 }

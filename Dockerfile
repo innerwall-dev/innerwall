@@ -22,13 +22,13 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 COPY --from=ui /src/ui/dist ./ui/dist
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/innerwall ./cmd/innerwall
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/nolateral ./cmd/innerwall
 RUN mkdir -p /out/state
 
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=build /out/innerwall /innerwall
+COPY --from=build /out/nolateral /nolateral
 # State directory (signing authority) owned by the runtime user; a volume
 # mounted here inherits the ownership on first use.
-COPY --from=build --chown=nonroot:nonroot /out/state /var/lib/innerwall
+COPY --from=build --chown=nonroot:nonroot /out/state /var/lib/nolateral
 EXPOSE 8080 8443
-ENTRYPOINT ["/innerwall"]
+ENTRYPOINT ["/nolateral"]

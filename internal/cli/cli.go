@@ -1,4 +1,4 @@
-// Package cli holds what the two command lines, innerwall and
+// Package cli holds what the two command lines, nolateral and
 // nolateral-agent, share in reading their arguments.
 package cli
 

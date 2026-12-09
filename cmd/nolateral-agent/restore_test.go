@@ -71,7 +71,7 @@ func TestStartRestoresPersistedDesiredState(t *testing.T) {
 // decision 8).
 func TestStartWithUnreadableDesiredStateInstallsNothing(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.WriteFile(reconcile.FilePath(dir, reconcile.HostTarget), []byte("innerwall-desired-v99\n{}"), 0o600); err != nil {
+	if err := os.WriteFile(reconcile.FilePath(dir, reconcile.HostTarget), []byte("nolateral-desired-v99\n{}"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	k := &nfttest.Kernel{}

@@ -55,7 +55,7 @@ func (a *Allocator) Allocate(next, installed *nolateralv1.WorkloadPolicy) (map[s
 // AdapterSetID returns the id of the set holding one rule's peers of one
 // element type: the first 128 bits of a SHA-256 over both, in hexadecimal.
 func AdapterSetID(ruleID string, t ElementType) string {
-	sum := sha256.Sum256([]byte("innerwall rule peers\x00" + ruleID + "\x00" + t.String()))
+	sum := sha256.Sum256([]byte("nolateral rule peers\x00" + ruleID + "\x00" + t.String()))
 	return hex.EncodeToString(sum[:16])
 }
 

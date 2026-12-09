@@ -35,7 +35,7 @@ func reservePort(t *testing.T) string {
 	return addr
 }
 
-// startServe runs the control plane exactly as `innerwall serve` does,
+// startServe runs the control plane exactly as `nolateral serve` does,
 // with the given flags, and returns once the agent gateway accepts
 // connections. The returned function stops it and waits for it to return.
 func startServe(t *testing.T, gateway string, args ...string) (stop func()) {
@@ -78,7 +78,7 @@ func startServeLogging(t *testing.T, gateway string, logOut io.Writer, args ...s
 }
 
 // TestServeRefusesExpiredCredentialAfterRestart is the renewal grace
-// (ADR-0016 as amended) through the control plane as `innerwall serve`
+// (ADR-0016 as amended) through the control plane as `nolateral serve`
 // builds it, in the shape an outage takes: a workload renews on a live
 // stream, the control plane goes away until that credential has lapsed,
 // and comes back while the agent's sync daemon is redialing. The sync

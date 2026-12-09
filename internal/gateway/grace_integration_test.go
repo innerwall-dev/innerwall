@@ -87,7 +87,7 @@ func newAgedHarness(t *testing.T, st enroll.Store, opts ...func(*gateway.Deps)) 
 	}
 	created := time.Now().Add(-30 * 24 * time.Hour)
 	tmpl := &x509.Certificate{
-		SerialNumber: serial, Subject: pkix.Name{CommonName: "Innerwall Root"},
+		SerialNumber: serial, Subject: pkix.Name{CommonName: "NoLateral Root"},
 		NotBefore: created, NotAfter: created.Add(fileca.DefaultRootTTL),
 		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign | x509.KeyUsageDigitalSignature,
 		BasicConstraintsValid: true, IsCA: true, MaxPathLenZero: true,

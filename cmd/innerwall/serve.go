@@ -144,14 +144,14 @@ func runServe(ctx context.Context, args []string) error {
 // serve is runServe with the log written to logOut, so a test can read
 // what the control plane logged.
 func serve(ctx context.Context, args []string, logOut io.Writer) error {
-	fs := flag.NewFlagSet("innerwall serve", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral serve", flag.ContinueOnError)
 	listen := fs.String("listen", defaultListen, "address for the agent gateway (gRPC over TLS)")
 	operatorListen := fs.String("operator-listen", defaultOperatorListen, "address for the operator surface (REST/JSON façade and console, TLS only)")
 	operatorTLSCert := fs.String("operator-tls-cert", "", "operator listener certificate PEM (with --operator-tls-key; default: a self-signed certificate persisted in <ca-dir>)")
 	operatorTLSKey := fs.String("operator-tls-key", "", "operator listener key PEM (with --operator-tls-cert)")
 	site := fs.String("site", envOr(envSite, ""), "site label the console header shows (default $"+envSite+")")
 	gatewayAddr := fs.String("gateway-advertise-address", envOr(envGateway, ""), "host:port agents reach the agent gateway at, shown in the console's enroll command; unset leaves the console's placeholder (default $"+envGateway+")")
-	caDir := fs.String("ca-dir", envOr(envCADir, defaultCADir), "directory holding the signing authority (see `innerwall ca init`)")
+	caDir := fs.String("ca-dir", envOr(envCADir, defaultCADir), "directory holding the signing authority (see `nolateral ca init`)")
 	tlsCert := fs.String("tls-cert", "", "server certificate PEM (default <ca-dir>/server.crt)")
 	tlsKey := fs.String("tls-key", "", "server key PEM (default <ca-dir>/server.key)")
 	leafTTL := fs.Duration("leaf-ttl", enroll.DefaultLeafTTL, "lifetime of issued workload credentials")

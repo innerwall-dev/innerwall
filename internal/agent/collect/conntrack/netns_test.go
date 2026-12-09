@@ -31,7 +31,7 @@ import (
 )
 
 const (
-	envInNamespace = "INNERWALL_COLLECT_NETNS"
+	envInNamespace = "NOLATERAL_COLLECT_NETNS"
 	serverIP       = "10.77.0.1"
 	clientIP       = "10.77.0.2"
 )

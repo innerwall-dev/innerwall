@@ -3,7 +3,7 @@
 // UUID; in an issued certificate it is carried as exactly one URI
 // subject alternative name of the form
 //
-//	innerwall://workload/<uuid>
+//	nolateral://workload/<uuid>
 //
 // Every component that formats or parses that URI goes through this package.
 // Nothing else in the repository builds or inspects the string, so the
@@ -20,7 +20,7 @@ import (
 )
 
 // Scheme is the URI scheme of a workload identity.
-const Scheme = "innerwall"
+const Scheme = "nolateral"
 
 // hostWorkload is the URI host that names the workload namespace. The host
 // component is a namespace, not a network location: it lets the same scheme

@@ -129,11 +129,11 @@ func TestInPlaceTouchesOnlyChainSetsAndMap(t *testing.T) {
 	// The removed rule's set goes after the chain stops referencing it,
 	// and the new prefix set comes before any rule references it.
 	gone := SetName(AdapterSetID(ruleDNS, ElementPrefixes), false)
-	if !strings.Contains(script, "delete set inet innerwall "+gone) || strings.Index(script, "delete set inet innerwall "+gone) < strings.LastIndex(script, "add rule") {
+	if !strings.Contains(script, "delete set inet nolateral "+gone) || strings.Index(script, "delete set inet nolateral "+gone) < strings.LastIndex(script, "add rule") {
 		t.Fatalf("removed set not deleted after the chain is refilled:\n%s", script)
 	}
 	chainAt := strings.Index(script, "flush chain")
-	for _, op := range []string{"add set inet innerwall s_", "add element inet innerwall s_", "delete element inet innerwall s_", "flush set inet innerwall s_"} {
+	for _, op := range []string{"add set inet nolateral s_", "add element inet nolateral s_", "delete element inet nolateral s_", "flush set inet nolateral s_"} {
 		if i := strings.LastIndex(script, op); i > chainAt {
 			t.Fatalf("%q after the chain is refilled:\n%s", op, script)
 		}
@@ -149,7 +149,7 @@ func TestPlanBuildsWholeOnlyWhenAbsentOrForeign(t *testing.T) {
 	current := kernelOf(ms[0])
 	noMarker, otherMarker, noMap := current, current, current
 	noMarker.Layout = ""
-	otherMarker.Layout = "innerwall layout 3"
+	otherMarker.Layout = "nolateral layout 3"
 	noMap.HasGenerations, noMap.Generations = false, nil
 	for name, inst := range map[string]Installed{"absent": {}, "no marker": noMarker, "other marker": otherMarker, "no generation map": noMap} {
 		kind, script, err := Plan(ms[1], inst, ms[0], Options{})
@@ -199,11 +199,11 @@ func TestPlanUnchangedAndRestart(t *testing.T) {
 		t.Fatalf("restart: kind = %s, %v", kind, err)
 	}
 	for _, s := range restarted.Sets {
-		if !strings.Contains(script, "flush set inet innerwall "+SetName(s.ID, false)+"\n") {
+		if !strings.Contains(script, "flush set inet nolateral "+SetName(s.ID, false)+"\n") {
 			t.Fatalf("set %s not refilled after a start:\n%s", s.ID, script)
 		}
 	}
-	if strings.Contains(script, "delete element inet innerwall s_") {
+	if strings.Contains(script, "delete element inet nolateral s_") {
 		t.Fatalf("an element delete computed from memory the store does not have:\n%s", script)
 	}
 }
@@ -218,16 +218,16 @@ func TestPlanModeChanges(t *testing.T) {
 	if err != nil || kind != ApplyInPlace {
 		t.Fatalf("to visibility: %s, %v", kind, err)
 	}
-	for _, want := range []string{"flush chain inet innerwall inbound\ndelete chain inet innerwall inbound\n", "add chain inet innerwall observe", "add rule inet innerwall observe ct state new counter accept", "delete set inet innerwall s_", "delete element inet innerwall generations"} {
+	for _, want := range []string{"flush chain inet nolateral inbound\ndelete chain inet nolateral inbound\n", "add chain inet nolateral observe", "add rule inet nolateral observe ct state new counter accept", "delete set inet nolateral s_", "delete element inet nolateral generations"} {
 		if !strings.Contains(script, want) {
 			t.Fatalf("to visibility: %q missing:\n%s", want, script)
 		}
 	}
-	if strings.Contains(script, "add element inet innerwall generations") {
+	if strings.Contains(script, "add element inet nolateral generations") {
 		t.Fatalf("visibility adds generations:\n%s", script)
 	}
 	kind, script, err = Plan(ms[2], kernelOf(ms[1]), ms[1], Options{})
-	if err != nil || kind != ApplyInPlace || !strings.Contains(script, "delete chain inet innerwall observe") || !strings.Contains(script, "add set inet innerwall s_") {
+	if err != nil || kind != ApplyInPlace || !strings.Contains(script, "delete chain inet nolateral observe") || !strings.Contains(script, "add set inet nolateral s_") {
 		t.Fatalf("back to enforced: %s, %v:\n%s", kind, err, script)
 	}
 	// Visibility to visibility with peers changed holds nothing to change.

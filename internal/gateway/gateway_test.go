@@ -28,7 +28,7 @@ import (
 // harness is a control plane on a loopback listener: file CA, enrollment
 // service over the given store, TLS as configured for production. With a
 // Postgres store it also serves the sync stream, ingests flows, and routes
-// render announcements, exactly as `innerwall serve` does.
+// render announcements, exactly as `nolateral serve` does.
 type harness struct {
 	addr      string
 	authority *fileca.Authority
@@ -227,7 +227,7 @@ func TestEnrollRequiresValidToken(t *testing.T) {
 
 	for name, tok := range map[string]string{
 		"empty":     "",
-		"malformed": "iw_short",
+		"malformed": "nl_short",
 		"unknown":   mustToken(t),
 	} {
 		t.Run(name, func(t *testing.T) {

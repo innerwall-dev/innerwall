@@ -39,7 +39,7 @@ func (l *labelFlags) Set(s string) error {
 
 func runToken(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: innerwall token mint|list|revoke [flags]")
+		return fmt.Errorf("usage: nolateral token mint|list|revoke [flags]")
 	}
 	switch args[0] {
 	case "mint":
@@ -62,7 +62,7 @@ func openStore(ctx context.Context, flagURL string) (*store.Store, error) {
 }
 
 func runTokenMint(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall token mint", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral token mint", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	name := fs.String("name", "", "operator-facing name for the token")
 	ttl := fs.Duration("ttl", enroll.DefaultTokenTTL, "token lifetime")
@@ -91,7 +91,7 @@ func runTokenMint(ctx context.Context, args []string) error {
 }
 
 func runTokenList(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall token list", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral token list", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 0); err != nil {
 		return err
@@ -134,13 +134,13 @@ func runTokenList(ctx context.Context, args []string) error {
 }
 
 func runTokenRevoke(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall token revoke", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral token revoke", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return fmt.Errorf("usage: innerwall token revoke <token-id>")
+		return fmt.Errorf("usage: nolateral token revoke <token-id>")
 	}
 	id, err := uuid.Parse(fs.Arg(0))
 	if err != nil {

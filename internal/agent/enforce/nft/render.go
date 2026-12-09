@@ -75,7 +75,7 @@ import (
 )
 
 // DefaultTable is the name of the owned table.
-const DefaultTable = "innerwall"
+const DefaultTable = "nolateral"
 
 // DefaultNflogGroup is the netlink log group the terminal rule logs to.
 const DefaultNflogGroup uint16 = 200
@@ -157,7 +157,7 @@ var ErrTooManyRules = errors.New("nft: policy has more rules than the connection
 var ErrUnallocatedRule = errors.New("nft: rule has no allocated connection-mark value")
 
 // LogPrefix is the prefix on every logged packet.
-const LogPrefix = "innerwall "
+const LogPrefix = "nolateral "
 
 // Options parameterize a rendering.
 type Options struct {
@@ -186,7 +186,7 @@ func (o Options) group() uint16 {
 // addresses in plain sets. A table whose comment is anything else (the
 // earlier layout carried none) is of another layout, and the next apply
 // builds the table whole, once.
-const LayoutMarker = "innerwall layout 2"
+const LayoutMarker = "nolateral layout 2"
 
 // GenerationMap is the map in the owned table that records the generation
 // of every installed set. Its key is the set id's 128 bits as four 32-bit
@@ -290,7 +290,7 @@ func chainRules(in *Inbound, group uint16) []string {
 		// connection tracking, which is what makes the kernel track
 		// connections in this namespace at all; it accepts, and the chain's
 		// policy is accept, so no packet is dropped or altered.
-		return []string{"ct state new counter accept comment \"innerwall observation visibility\""}
+		return []string{"ct state new counter accept comment \"nolateral observation visibility\""}
 	}
 	rules := []string{"iif \"lo\" accept"}
 	if in.Mode == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED {
@@ -318,14 +318,14 @@ func chainRules(in *Inbound, group uint16) []string {
 	}
 	switch in.Mode {
 	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED:
-		rules = append(rules, fmt.Sprintf("log prefix \"%s\" group %d drop comment \"innerwall terminal enforced\"", LogPrefix, group))
+		rules = append(rules, fmt.Sprintf("log prefix \"%s\" group %d drop comment \"nolateral terminal enforced\"", LogPrefix, group))
 	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION:
 		// The log and the counter come before the mark write. A packet
 		// with no connection entry (untracked traffic) ends the rule at
 		// the mark write's read of the connection mark, so it is logged
 		// and counted first, then falls to the chain's policy, which is
 		// accept: the same verdict, and the recording stays complete.
-		rules = append(rules, fmt.Sprintf("log prefix \"%s\" group %d counter ct mark set (ct mark & 0x%08x) | 0x%08x accept comment \"innerwall terminal simulation\"", LogPrefix, group, ForeignMask, WouldBlockMark))
+		rules = append(rules, fmt.Sprintf("log prefix \"%s\" group %d counter ct mark set (ct mark & 0x%08x) | 0x%08x accept comment \"nolateral terminal simulation\"", LogPrefix, group, ForeignMask, WouldBlockMark))
 	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED:
 		// Handled above.
 	}
@@ -334,7 +334,7 @@ func chainRules(in *Inbound, group uint16) []string {
 
 // revokedRule is the enforced chain's refusal of a revoked connection.
 func revokedRule(group uint16) string {
-	return fmt.Sprintf("ct mark & 0x%08x == 0x%08x log prefix \"%s\" group %d drop comment \"innerwall revoked\"", MarkMask, RevokedMark, LogPrefix, group)
+	return fmt.Sprintf("ct mark & 0x%08x == 0x%08x log prefix \"%s\" group %d drop comment \"nolateral revoked\"", MarkMask, RevokedMark, LogPrefix, group)
 }
 
 // admit renders one rule's two accepts for one set and address family.
@@ -352,8 +352,8 @@ func revokedRule(group uint16) string {
 // one writing the rule's one value.
 func admit(family, set, match, ruleID string, index uint32) []string {
 	return []string{
-		fmt.Sprintf("%s saddr @%s %s ct state untracked accept comment \"innerwall rule %s untracked\"", family, set, match, ruleID),
-		fmt.Sprintf("%s saddr @%s %s ct mark set (ct mark & 0x%08x) | 0x%08x accept comment \"innerwall rule %s mark %d\"", family, set, match, ForeignMask, RuleMark(index), ruleID, index),
+		fmt.Sprintf("%s saddr @%s %s ct state untracked accept comment \"nolateral rule %s untracked\"", family, set, match, ruleID),
+		fmt.Sprintf("%s saddr @%s %s ct mark set (ct mark & 0x%08x) | 0x%08x accept comment \"nolateral rule %s mark %d\"", family, set, match, ForeignMask, RuleMark(index), ruleID, index),
 	}
 }
 

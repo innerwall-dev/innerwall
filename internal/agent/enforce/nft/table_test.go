@@ -20,22 +20,22 @@ func (r *tablesRunner) Tables(context.Context) ([]string, error) { return r.tabl
 // table list, by name, among tables the agent does not own.
 func TestTablePresent(t *testing.T) {
 	ctx := context.Background()
-	runner := &tablesRunner{tables: []string{"filter", "innerwall"}}
+	runner := &tablesRunner{tables: []string{"filter", "nolateral"}}
 	if present, err := TablePresent(ctx, runner, ""); err != nil || !present {
 		t.Fatalf("present = %v, %v", present, err)
 	}
-	runner.tables = []string{"filter", "innerwall2"}
+	runner.tables = []string{"filter", "nolateral2"}
 	if present, err := TablePresent(ctx, runner, ""); err != nil || present {
 		t.Fatalf("after removal: present = %v, %v", present, err)
 	}
-	if present, err := TablePresent(ctx, runner, "innerwall2"); err != nil || !present {
+	if present, err := TablePresent(ctx, runner, "nolateral2"); err != nil || !present {
 		t.Fatalf("a table of another name: present = %v, %v", present, err)
 	}
 	runner.err = errors.New("nft: not found")
 	if _, err := TablePresent(ctx, runner, ""); err == nil {
 		t.Fatal("a failed read reported an answer")
 	}
-	if got := parseTables("table inet filter\ntable inet innerwall\n\n"); !slices.Equal(got, []string{"filter", "innerwall"}) {
+	if got := parseTables("table inet filter\ntable inet nolateral\n\n"); !slices.Equal(got, []string{"filter", "nolateral"}) {
 		t.Fatalf("parseTables = %q", got)
 	}
 }

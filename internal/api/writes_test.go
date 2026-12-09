@@ -658,7 +658,7 @@ func TestTokenEndpoints(t *testing.T) {
 	// Operator tokens: symmetric, with a listing prefix, and the minted
 	// secret authenticates.
 	resp, body = s.call(t, http.MethodPost, "/api/v1/operator-tokens", jsonBody(map[string]any{"name": "ci"}), nil)
-	if resp.status != http.StatusCreated || !strings.HasPrefix(body["token"].(string), "iwo_") || body["expires_at"] != nil || body["prefix"] == nil || !strings.HasPrefix(body["token"].(string), body["prefix"].(string)) {
+	if resp.status != http.StatusCreated || !strings.HasPrefix(body["token"].(string), "nlo_") || body["expires_at"] != nil || body["prefix"] == nil || !strings.HasPrefix(body["token"].(string), body["prefix"].(string)) {
 		t.Fatalf("mint operator token: %d %v", resp.status, body)
 	}
 	minted, mintedID := body["token"].(string), body["id"].(string)

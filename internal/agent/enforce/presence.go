@@ -94,7 +94,7 @@ func (p *Presence) Check(ctx context.Context) nolateralv1.OwnedTableState {
 		if since.IsZero() {
 			since = now
 		}
-		p.log().Error("THE OWNED TABLE IS GONE FROM THE KERNEL: nothing on this host is enforced or observed by Innerwall; the next convergence or daemon restart reinstalls it",
+		p.log().Error("THE OWNED TABLE IS GONE FROM THE KERNEL: nothing on this host is enforced or observed by NoLateral; the next convergence or daemon restart reinstalls it",
 			"known_present_at", since)
 		if p.Removed != nil {
 			p.Removed(since)

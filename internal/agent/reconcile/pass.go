@@ -160,7 +160,7 @@ func PendingPath(stateDir, target string) string {
 	return filepath.Join(stateDir, "reconcile-"+target+".bin")
 }
 
-var pendingMagic = []byte("innerwall-reconcile-v1\n")
+var pendingMagic = []byte("nolateral-reconcile-v1\n")
 
 type pendingRecord struct {
 	Target string `json:"target"`

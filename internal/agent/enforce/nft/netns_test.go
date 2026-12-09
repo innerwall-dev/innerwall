@@ -49,8 +49,8 @@ import (
 )
 
 const (
-	envRole     = "INNERWALL_NETNS_ROLE"
-	envStateDir = "INNERWALL_NETNS_STATE_DIR"
+	envRole     = "NOLATERAL_NETNS_ROLE"
+	envStateDir = "NOLATERAL_NETNS_STATE_DIR"
 
 	vethTarget = "iwveth0"
 	vethPeer   = "iwveth1"
@@ -70,7 +70,7 @@ const (
 	ruleEarly = "0191e5c0-0000-7000-8000-000000000001/tcp"
 
 	nflogGroup = 201
-	tableName  = "innerwalltest"
+	tableName  = "nolateraltest"
 
 	// A pre-existing user of the connection mark: another table, at a hook
 	// that runs before ours, writing the low bits of every new
@@ -306,7 +306,7 @@ func TestEnforcementInNamespace(t *testing.T) {
 	// The daemon is gone; enforcement is not. The allowed port has no
 	// listener now, so an accepted connection is refused; a denied one is
 	// still dropped.
-	if out := nftList(); !strings.Contains(out, "innerwall terminal enforced") {
+	if out := nftList(); !strings.Contains(out, "nolateral terminal enforced") {
 		t.Fatalf("table after the daemon exited:\n%s", out)
 	}
 	expectDial(t, peerIP, portAllowed, refused)
@@ -322,7 +322,7 @@ func TestEnforcementInNamespace(t *testing.T) {
 	// Restart restores from disk before anything else happens.
 	restart := newChild(t, inNamespace(os.Args[0], "-test.run=^TestNetnsRole$", "-test.v"), "restart")
 	restart.wait()
-	if out := nftList(); !strings.Contains(out, "innerwall terminal enforced") {
+	if out := nftList(); !strings.Contains(out, "nolateral terminal enforced") {
 		t.Fatalf("table after restart:\n%s", out)
 	}
 	expectDial(t, peerIP, portDenied, timedOut)
@@ -342,7 +342,7 @@ func TestEnforcementInNamespace(t *testing.T) {
 	// A convergence after the kill switch builds the table whole again.
 	reinstall := newChild(t, inNamespace(os.Args[0], "-test.run=^TestNetnsRole$", "-test.v"), "reinstall")
 	reinstall.wait()
-	if out := nftList(); !strings.Contains(out, "innerwall terminal enforced") || !strings.Contains(out, nft.LayoutMarker) {
+	if out := nftList(); !strings.Contains(out, "nolateral terminal enforced") || !strings.Contains(out, nft.LayoutMarker) {
 		t.Fatalf("table after an apply following the kill switch:\n%s", out)
 	}
 	expectDial(t, peerIP, portDenied, timedOut)
@@ -479,7 +479,7 @@ func (c *child) wait() {
 	}
 }
 
-// TestNetnsRole is the in-namespace side, selected by INNERWALL_NETNS_ROLE.
+// TestNetnsRole is the in-namespace side, selected by NOLATERAL_NETNS_ROLE.
 func TestNetnsRole(t *testing.T) {
 	switch os.Getenv(envRole) {
 	case "":
@@ -841,7 +841,7 @@ func runTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	listing, err := (nft.ExecRunner{}).List(ctx, tableName)
-	if err != nil || !strings.Contains(listing, "innerwall terminal enforced") || !strings.Contains(listing, peerSetName(ruleA)) {
+	if err != nil || !strings.Contains(listing, "nolateral terminal enforced") || !strings.Contains(listing, peerSetName(ruleA)) {
 		t.Fatalf("listing = %v\n%s", err, listing)
 	}
 	fmt.Println("READY final")

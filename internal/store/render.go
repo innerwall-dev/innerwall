@@ -22,7 +22,7 @@ var _ compiler.Store = (*Store)(nil)
 // <revision>" (ADR-0024 decision 7). A directive for one workload's
 // stream rides the same channel as "<workload-id> <directive>" (ADR-0018
 // as amended); a listener that does not know a payload's form skips it.
-const PolicyChannel = "innerwall_policy"
+const PolicyChannel = "nolateral_policy"
 
 // The first words of the announcement forms.
 const (

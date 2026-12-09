@@ -13,7 +13,7 @@ import (
 	"github.com/nolateral/nolateral/internal/registry"
 )
 
-// printWorkloadStatus writes one workload as `innerwall workload status`
+// printWorkloadStatus writes one workload as `nolateral workload status`
 // shows it, from the read model's workload: the object the operator
 // surface's workload read encodes. Every state word (the sync state, the
 // activation state, a mode, a refusal's kind) is the read model's name,

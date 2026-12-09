@@ -14,9 +14,9 @@ FROM --platform=$BUILDPLATFORM gcr.io/distroless/static-debian12:debug AS state
 RUN ["/busybox/mkdir", "-p", "/out/state"]
 
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY innerwall /innerwall
+COPY nolateral /nolateral
 # State directory (signing authority) owned by the runtime user; a volume
 # mounted here inherits the ownership on first use.
-COPY --from=state --chown=nonroot:nonroot /out/state /var/lib/innerwall
+COPY --from=state --chown=nonroot:nonroot /out/state /var/lib/nolateral
 EXPOSE 8080 8443
-ENTRYPOINT ["/innerwall"]
+ENTRYPOINT ["/nolateral"]

@@ -28,7 +28,7 @@ import (
 
 func runFlows(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return usageError("usage: innerwall flows list|rollup|totals|gaps [flags]")
+		return usageError("usage: nolateral flows list|rollup|totals|gaps [flags]")
 	}
 	switch args[0] {
 	case "list":
@@ -166,7 +166,7 @@ func timeRange(since, until string, now time.Time) (time.Time, time.Time, error)
 }
 
 func runFlowsList(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall flows list", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral flows list", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	since := fs.String("since", "24h", "start of the range: a duration before now or an RFC 3339 time")
 	until := fs.String("until", "", "end of the range: a duration before now or an RFC 3339 time (default now)")
@@ -176,7 +176,7 @@ func runFlowsList(ctx context.Context, args []string) error {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall flows list [--since 24h] [--until ...] [--decision ...] [--limit 200] <workload-id>")
+		return usageError("usage: nolateral flows list [--since 24h] [--until ...] [--decision ...] [--limit 200] <workload-id>")
 	}
 	id, err := identity.ParseWorkloadID(fs.Arg(0))
 	if err != nil {
@@ -218,7 +218,7 @@ func runFlowsList(ctx context.Context, args []string) error {
 }
 
 func runFlowsRollup(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall flows rollup", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral flows rollup", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	since := fs.String("since", "24h", "start of the range: a duration before now or an RFC 3339 time")
 	until := fs.String("until", "", "end of the range: a duration before now or an RFC 3339 time (default now)")
@@ -235,7 +235,7 @@ func runFlowsRollup(ctx context.Context, args []string) error {
 		return err
 	}
 	if fs.NArg() != 0 {
-		return usageError("usage: innerwall flows rollup [--label key=value ...] [--decision would_block] [--since 24h] [--group-by rule|rule,peer|src,dst|dst,service|peer,service]")
+		return usageError("usage: nolateral flows rollup [--label key=value ...] [--decision would_block] [--since 24h] [--group-by rule|rule,peer|src,dst|dst,service|peer,service]")
 	}
 	dec, err := parseDecision(*decision)
 	if err != nil {
@@ -286,14 +286,14 @@ func runFlowsRollup(ctx context.Context, args []string) error {
 }
 
 func runFlowsTotals(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall flows totals", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral flows totals", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	decision := fs.String("decision", "", "only this decision: observed|allowed|would_block|blocked (default all)")
 	if err := cli.Parse(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall flows totals [--decision ...] <workload-id>")
+		return usageError("usage: nolateral flows totals [--decision ...] <workload-id>")
 	}
 	id, err := identity.ParseWorkloadID(fs.Arg(0))
 	if err != nil {
@@ -462,7 +462,7 @@ func workloadRefString(w *readmodel.WorkloadRef) string {
 // runFlowsGaps lists the evidence gaps of a workload set intersecting a
 // range, through the read model function GET /flows/gaps calls.
 func runFlowsGaps(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall flows gaps", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral flows gaps", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	since := fs.String("since", "24h", "start of the range: a duration before now or an RFC 3339 time")
 	until := fs.String("until", "", "end of the range: a duration before now or an RFC 3339 time (default now)")
@@ -474,7 +474,7 @@ func runFlowsGaps(ctx context.Context, args []string) error {
 		return err
 	}
 	if fs.NArg() != 0 {
-		return usageError("usage: innerwall flows gaps [--label key=value ...] [--workload id] [--since 24h] [--until t]")
+		return usageError("usage: nolateral flows gaps [--label key=value ...] [--workload id] [--since 24h] [--until t]")
 	}
 	from, to, err := timeRange(*since, *until, time.Now())
 	if err != nil {

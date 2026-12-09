@@ -39,7 +39,7 @@ var ErrCorruptMarksFile = errors.New("nft: persisted mark allocation is corrupt"
 // write a value that denies or that the pass never touches.
 var ErrReservedMark = errors.New("nft: persisted mark allocation gives a rule a reserved value")
 
-var marksMagic = []byte("innerwall-marks-v1\n")
+var marksMagic = []byte("nolateral-marks-v1\n")
 
 // Allocator gives every resolved rule a stable value in the mark region
 // (ADR-0020). A rule keeps its value for as long as the allocation

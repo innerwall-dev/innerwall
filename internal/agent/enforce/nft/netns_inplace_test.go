@@ -396,10 +396,10 @@ func legacyScript(peers []string) string {
 	fmt.Fprintf(&b, "\tset %s_v6 {\n\t\ttype ipv6_addr\n\t\tflags interval\n\t}\n", set)
 	fmt.Fprintf(&b, "\tchain inbound {\n\t\ttype filter hook input priority filter + 10; policy accept;\n\t\tiif \"lo\" accept\n\t\tct state established,related accept\n")
 	for _, f := range []struct{ family, suffix string }{{"ip", "_v4"}, {"ip6", "_v6"}} {
-		fmt.Fprintf(&b, "\t\t%s saddr @%s%s %s ct state untracked accept comment \"innerwall rule %s untracked\"\n", f.family, set, f.suffix, match, ruleA)
-		fmt.Fprintf(&b, "\t\t%s saddr @%s%s %s ct mark set (ct mark & 0x0000ffff) | %#08x accept comment \"innerwall rule %s mark %d\"\n", f.family, set, f.suffix, match, nft.RuleMark(legacyMark), ruleA, legacyMark)
+		fmt.Fprintf(&b, "\t\t%s saddr @%s%s %s ct state untracked accept comment \"nolateral rule %s untracked\"\n", f.family, set, f.suffix, match, ruleA)
+		fmt.Fprintf(&b, "\t\t%s saddr @%s%s %s ct mark set (ct mark & 0x0000ffff) | %#08x accept comment \"nolateral rule %s mark %d\"\n", f.family, set, f.suffix, match, nft.RuleMark(legacyMark), ruleA, legacyMark)
 	}
-	fmt.Fprintf(&b, "\t\tlog prefix \"innerwall \" group %d drop comment \"innerwall terminal enforced\"\n\t}\n}\n", nflogGroup)
+	fmt.Fprintf(&b, "\t\tlog prefix \"nolateral \" group %d drop comment \"nolateral terminal enforced\"\n\t}\n}\n", nflogGroup)
 	return b.String()
 }
 
@@ -496,7 +496,7 @@ func runLegacy(t *testing.T) {
 	}
 	// The allocation carried over: rule A keeps the earlier value, and the
 	// connection the earlier table admitted still names rule A.
-	if !strings.Contains(table, fmt.Sprintf("innerwall rule %s mark %d", ruleA, legacyMark)) {
+	if !strings.Contains(table, fmt.Sprintf("nolateral rule %s mark %d", ruleA, legacyMark)) {
 		t.Fatalf("rule A did not keep its earlier value:\n%s", table)
 	}
 	if d, id := store.Classify(liveMarkOn(t, heldIP, portEcho)); d != nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED || id != ruleA {

@@ -16,7 +16,7 @@ import (
 // TokenPrefix marks a provisioning token in transit. A fixed prefix on an
 // otherwise random secret lets secret scanners recognize a leaked token
 // without any knowledge of the deployment that minted it.
-const TokenPrefix = "iw_"
+const TokenPrefix = "nl_"
 
 // tokenEntropyBytes is the random payload of a token: 256 bits.
 const tokenEntropyBytes = 32

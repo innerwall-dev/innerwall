@@ -11,7 +11,7 @@ import (
 	"github.com/nolateral/nolateral/internal/readmodel/readmodeltest"
 )
 
-// TestWorkloadStatusPrintsPromotionEstimate checks that `innerwall
+// TestWorkloadStatusPrintsPromotionEstimate checks that `nolateral
 // workload status` prints a simulated direction's promotion estimate
 // from the same read as the operator surface (ADR-0024 decisions 12, 16),
 // as an approximate count of open sessions with its age and revision,

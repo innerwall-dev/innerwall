@@ -73,7 +73,7 @@ func TestEnrollmentEndToEnd(t *testing.T) {
 	if got, err := identity.FromCertificate(cert); err != nil || got != res.WorkloadID {
 		t.Fatalf("identity = %v, %v; want %v", got, err, res.WorkloadID)
 	}
-	if len(cert.URIs) != 1 || cert.URIs[0].String() != "innerwall://workload/"+res.WorkloadID.String() {
+	if len(cert.URIs) != 1 || cert.URIs[0].String() != "nolateral://workload/"+res.WorkloadID.String() {
 		t.Fatalf("URIs = %v", cert.URIs)
 	}
 	if len(cert.DNSNames)+len(cert.IPAddresses)+len(cert.EmailAddresses) != 0 {

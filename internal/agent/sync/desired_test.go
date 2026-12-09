@@ -191,7 +191,7 @@ func TestPieceBeforeSnapshotEndsTheStream(t *testing.T) {
 
 // earlierLayout is a table in the earlier release's layout: no layout
 // marker, no generation map, one set per rule named from the rule.
-const earlierLayout = `table inet innerwall {
+const earlierLayout = `table inet nolateral {
 	set rule_a_tcp_v4 {
 		type ipv4_addr
 		elements = { 10.0.0.1 }
@@ -285,10 +285,10 @@ func TestEarlierPolicyFileThroughTheDaemon(t *testing.T) {
 		t.Fatalf("effective state after the first snapshot = %v", e)
 	}
 	scripts := a.k.Applied()
-	if len(scripts) != 2 || !strings.Contains(scripts[1], "delete table inet innerwall") || a.rec.LastApply() != nft.ApplyFull {
+	if len(scripts) != 2 || !strings.Contains(scripts[1], "delete table inet nolateral") || a.rec.LastApply() != nft.ApplyFull {
 		t.Fatalf("the first snapshot was not one rebuild: %d transactions, kind %s", len(scripts), a.rec.LastApply())
 	}
-	if !strings.Contains(scripts[1], `"innerwall rule a/tcp mark 5"`) {
+	if !strings.Contains(scripts[1], `"nolateral rule a/tcp mark 5"`) {
 		t.Fatalf("the rebuild did not keep the earlier mark of a/tcp:\n%s", scripts[1])
 	}
 	if tb := a.k.Snapshot(); tb.Comment != nft.LayoutMarker || !tb.HasGens || !tb.HasDirs {

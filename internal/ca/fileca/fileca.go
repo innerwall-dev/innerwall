@@ -77,7 +77,7 @@ func Init(dir string, opts InitOptions) (*Authority, error) {
 		opts.TTL = DefaultRootTTL
 	}
 	if opts.CommonName == "" {
-		opts.CommonName = "Innerwall Root"
+		opts.CommonName = "NoLateral Root"
 	}
 	if err := os.MkdirAll(dir, dirMode); err != nil {
 		return nil, fmt.Errorf("fileca: creating %s: %w", dir, err)

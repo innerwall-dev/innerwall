@@ -49,7 +49,7 @@ func TestActivationIsReadBackFromTheKernel(t *testing.T) {
 	if _, err := os.Stat(g.path()); err != nil {
 		t.Fatalf("desired state not persisted: %v", err)
 	}
-	if !strings.Contains(strings.Join(tb.Chains[nft.ChainName], "\n"), `"innerwall rule a/tcp mark 1"`) {
+	if !strings.Contains(strings.Join(tb.Chains[nft.ChainName], "\n"), `"nolateral rule a/tcp mark 1"`) {
 		t.Fatalf("chain = %v", tb.Chains[nft.ChainName])
 	}
 }
@@ -218,8 +218,8 @@ func TestPersistedStateRefusedLoadsNothing(t *testing.T) {
 		want error
 	}{
 		"checksum": {tampered, ErrCorrupt},
-		"newer":    {append([]byte("innerwall-desired-v3\n"), body...), ErrNewerFormat},
-		"earlier":  {append([]byte("innerwall-desired-v1\n"), body...), ErrEarlierFormat},
+		"newer":    {append([]byte("nolateral-desired-v3\n"), body...), ErrNewerFormat},
+		"earlier":  {append([]byte("nolateral-desired-v1\n"), body...), ErrEarlierFormat},
 		"policy":   {append([]byte("innerwall-policy-v1\n"), body...), ErrEarlierFormat},
 		"foreign":  {[]byte("not a state file"), ErrCorrupt},
 	} {
@@ -294,7 +294,7 @@ func tablesEqual(a, b *nfttest.Table) bool {
 // the heartbeat's presence check reports the owned table absent.
 func TestRestoreFailureWithNoTableReportsAbsent(t *testing.T) {
 	g := newRig(t)
-	if err := os.WriteFile(g.path(), []byte("innerwall-desired-v9\nwhatever"), 0o600); err != nil {
+	if err := os.WriteFile(g.path(), []byte("nolateral-desired-v9\nwhatever"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := g.r.Restore(context.Background()); !errors.Is(err, ErrNewerFormat) {

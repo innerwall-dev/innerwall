@@ -20,7 +20,7 @@ import (
 
 func runWorkload(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return usageError("usage: innerwall workload list|counts|status|set-labels|set-mode|resend-snapshot|retire [flags]")
+		return usageError("usage: nolateral workload list|counts|status|set-labels|set-mode|resend-snapshot|retire [flags]")
 	}
 	switch args[0] {
 	case "list":
@@ -62,7 +62,7 @@ func ago(t *time.Time, now time.Time) string {
 }
 
 func runWorkloadList(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall workload list", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral workload list", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 0); err != nil {
 		return err
@@ -106,7 +106,7 @@ func runWorkloadList(ctx context.Context, args []string) error {
 // counted in removed alone, so the lines above the total sum to it; a
 // retired workload is outside it and counted in retired alone.
 func runWorkloadCounts(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall workload counts", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral workload counts", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 0); err != nil {
 		return err
@@ -137,13 +137,13 @@ func runWorkloadCounts(ctx context.Context, args []string) error {
 }
 
 func runWorkloadStatus(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall workload status", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral workload status", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall workload status <workload-id>")
+		return usageError("usage: nolateral workload status <workload-id>")
 	}
 	id, err := identity.ParseWorkloadID(fs.Arg(0))
 	if err != nil {
@@ -166,7 +166,7 @@ func runWorkloadStatus(ctx context.Context, args []string) error {
 }
 
 func runWorkloadSetLabels(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall workload set-labels", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral workload set-labels", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	var labels labelFlags
 	fs.Var(&labels, "label", "label key=value (repeatable; replaces all labels)")
@@ -174,7 +174,7 @@ func runWorkloadSetLabels(ctx context.Context, args []string) error {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall workload set-labels --label key=value ... <workload-id>")
+		return usageError("usage: nolateral workload set-labels --label key=value ... <workload-id>")
 	}
 	id, err := identity.ParseWorkloadID(fs.Arg(0))
 	if err != nil {
@@ -201,12 +201,12 @@ func runWorkloadSetLabels(ctx context.Context, args []string) error {
 // setModeUsage is set-mode's usage line and what it does not do. The
 // command line stays the operator's unguarded tool by decision, and says
 // so where it is used (ADR-0001 as amended).
-const setModeUsage = "usage: innerwall workload set-mode <workload-id> visibility|simulation|enforced\n" +
+const setModeUsage = "usage: nolateral workload set-mode <workload-id> visibility|simulation|enforced\n" +
 	"A change to enforced is not checked against any evidence and asks for no acknowledgment;\n" +
 	"the simulation review in the console is where the evidence is weighed."
 
 func runWorkloadSetMode(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall workload set-mode", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral workload set-mode", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	fs.Usage = func() {
 		_, _ = fmt.Fprintln(fs.Output(), setModeUsage)
@@ -243,13 +243,13 @@ func runWorkloadSetMode(ctx context.Context, args []string) error {
 }
 
 func runWorkloadResendSnapshot(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall workload resend-snapshot", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral workload resend-snapshot", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall workload resend-snapshot <workload-id>")
+		return usageError("usage: nolateral workload resend-snapshot <workload-id>")
 	}
 	id, err := identity.ParseWorkloadID(fs.Arg(0))
 	if err != nil {
@@ -269,7 +269,7 @@ func runWorkloadResendSnapshot(ctx context.Context, args []string) error {
 		return err
 	}
 	fmt.Printf("workload %s directed to reconnect; last snapshot sent %s\n", id, ago(res.LastSnapshotSentAt, time.Now()))
-	fmt.Println("delivery is not confirmed: the snapshot instant in `innerwall workload status` advances when the agent has reconnected")
+	fmt.Println("delivery is not confirmed: the snapshot instant in `nolateral workload status` advances when the agent has reconnected")
 	return nil
 }
 
@@ -279,13 +279,13 @@ func runWorkloadResendSnapshot(ctx context.Context, args []string) error {
 // holding the workload's stream, and the stream's next heartbeat bounds it
 // if the directive is lost.
 func runWorkloadRetire(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall workload retire", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral workload retire", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall workload retire <workload-id>")
+		return usageError("usage: nolateral workload retire <workload-id>")
 	}
 	id, err := identity.ParseWorkloadID(fs.Arg(0))
 	if err != nil {

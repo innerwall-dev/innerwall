@@ -422,10 +422,10 @@ func (s *Server) createSession(w http.ResponseWriter, r *http.Request) {
 	p, err := s.authenticator.Verify(ctx, authn.Credential{Form: authn.Password, Secret: req.Password})
 	switch {
 	case errors.Is(err, operator.ErrNoOperator):
-		writeProblem(w, Problem{Type: ProblemNoPassword, Title: "No operator password has been set", Status: http.StatusForbidden, Detail: "no operator password has been set; run `innerwall operator set-password` on the control-plane host"})
+		writeProblem(w, Problem{Type: ProblemNoPassword, Title: "No operator password has been set", Status: http.StatusForbidden, Detail: "no operator password has been set; run `nolateral operator set-password` on the control-plane host"})
 		return
 	case errors.Is(err, operator.ErrPasswordMismatch):
-		w.Header().Set("WWW-Authenticate", `Bearer realm="innerwall"`)
+		w.Header().Set("WWW-Authenticate", `Bearer realm="nolateral"`)
 		writeProblem(w, Problem{Type: ProblemInvalidCredentials, Title: "Invalid credentials", Status: http.StatusUnauthorized, Detail: "the password is not correct"})
 		return
 	case err != nil:

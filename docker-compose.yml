@@ -2,14 +2,14 @@
 # (ADR-0017). All durable state lives in Postgres; the control plane is
 # stateless and can be replaced or scaled to N replicas behind a load balancer.
 # The one exception is the signing authority's key, which is operator
-# configuration: here it lives in the innerwall-state volume, and every
+# configuration: here it lives in the nolateral-state volume, and every
 # replica of this stack would mount the same one.
 #
 # The control plane applies migrations, creates its signing authority and a
 # self-signed operator certificate on first start (both persisted in the
-# innerwall-state volume; the certificate's fingerprint is logged), and
+# nolateral-state volume; the certificate's fingerprint is logged), and
 # serves the agent gateway and the operator surface. Set the operator
-# password once with `docker compose exec innerwall /innerwall operator
+# password once with `docker compose exec nolateral /nolateral operator
 # set-password`. The console is served on the operator surface.
 #
 # Compose names the stack after this directory unless COMPOSE_PROJECT_NAME
@@ -20,33 +20,33 @@ services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: innerwall
-      POSTGRES_USER: innerwall
-      POSTGRES_PASSWORD: innerwall
+      POSTGRES_DB: nolateral
+      POSTGRES_USER: nolateral
+      POSTGRES_PASSWORD: nolateral
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U innerwall -d innerwall"]
+      test: ["CMD-SHELL", "pg_isready -U nolateral -d nolateral"]
       interval: 5s
       timeout: 3s
       retries: 10
 
-  innerwall:
-    # The image INNERWALL_IMAGE names, as the quickstart sets it in .env
+  nolateral:
+    # The image NOLATERAL_IMAGE names, as the quickstart sets it in .env
     # (ghcr.io/nolateral/nolateral:<version>): pulled when it is not
     # already present, and run as pulled. This file never builds. Unset, every
     # `docker compose` command stops with the error below and starts nothing.
     # `make dev` builds the image from this checkout instead, through
-    # docker-compose.dev.yml, and names its build innerwall:dev; in such a
-    # checkout, INNERWALL_IMAGE=innerwall:dev in .env lets plain `docker
+    # docker-compose.dev.yml, and names its build nolateral:dev; in such a
+    # checkout, NOLATERAL_IMAGE=nolateral:dev in .env lets plain `docker
     # compose` commands (exec, logs, down) reach that stack.
-    image: ${INNERWALL_IMAGE:?add INNERWALL_IMAGE=ghcr.io/nolateral/nolateral:<version> to .env as the quickstart does, or, in a checkout run with make dev, INNERWALL_IMAGE=innerwall:dev}
+    image: ${NOLATERAL_IMAGE:?add NOLATERAL_IMAGE=ghcr.io/nolateral/nolateral:<version> to .env as the quickstart does, or, in a checkout run with make dev, NOLATERAL_IMAGE=nolateral:dev}
     depends_on:
       postgres:
         condition: service_healthy
-    command: ["serve", "--migrate", "--init-ca", "--tls-hosts", "localhost,127.0.0.1,innerwall"]
+    command: ["serve", "--migrate", "--init-ca", "--tls-hosts", "localhost,127.0.0.1,nolateral"]
     # How long a stop waits before the kill. The control plane gives open
     # agent calls ten seconds to end, then ends them and waits up to five
     # more for each sync stream to record its workload offline; the default
@@ -54,15 +54,15 @@ services:
     stop_grace_period: 20s
     environment:
       # Postgres connection string for the control plane.
-      INNERWALL_DATABASE_URL: postgres://innerwall:innerwall@postgres:5432/innerwall?sslmode=disable
-      INNERWALL_CA_DIR: /var/lib/innerwall/ca
+      NOLATERAL_DATABASE_URL: postgres://nolateral:nolateral@postgres:5432/nolateral?sslmode=disable
+      NOLATERAL_CA_DIR: /var/lib/nolateral/ca
       # The host:port agents reach the agent gateway at, as the console's
       # enroll command prints it. The gateway is published on the host's
       # port 8443 below, and the control plane's certificate names
       # localhost, so an agent on the same host enrolls against this.
-      INNERWALL_GATEWAY_ADVERTISE_ADDRESS: localhost:8443
+      NOLATERAL_GATEWAY_ADVERTISE_ADDRESS: localhost:8443
     volumes:
-      - innerwall-state:/var/lib/innerwall
+      - nolateral-state:/var/lib/nolateral
     ports:
       # Operator surface: REST/JSON façade and console, TLS only.
       - "127.0.0.1:8080:8080"
@@ -71,4 +71,4 @@ services:
 
 volumes:
   pgdata:
-  innerwall-state:
+  nolateral-state:

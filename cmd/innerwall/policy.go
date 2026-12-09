@@ -110,7 +110,7 @@ func writePositionals(verb string) int {
 
 func runService(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return usageError("usage: innerwall service create|update|delete|get|list [flags]")
+		return usageError("usage: nolateral service create|update|delete|get|list [flags]")
 	}
 	switch args[0] {
 	case "create", "update":
@@ -127,7 +127,7 @@ func runService(ctx context.Context, args []string) error {
 }
 
 func runServiceWrite(ctx context.Context, verb string, args []string) error {
-	fs := flag.NewFlagSet("innerwall service "+verb, flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral service "+verb, flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	name := fs.String("name", "", "service name")
 	var entries stringFlags
@@ -155,7 +155,7 @@ func runServiceWrite(ctx context.Context, verb string, args []string) error {
 		return nil
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall service update [flags] <id|name>")
+		return usageError("usage: nolateral service update [flags] <id|name>")
 	}
 	existing, err := a.lookupService(ctx, fs.Arg(0))
 	if err != nil {
@@ -190,13 +190,13 @@ func (a *authoring) lookupService(ctx context.Context, ref string) (*policy.Serv
 }
 
 func runServiceDelete(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall service delete", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral service delete", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall service delete <id|name>")
+		return usageError("usage: nolateral service delete <id|name>")
 	}
 	a, err := openAuthoring(ctx, *dbURL)
 	if err != nil {
@@ -215,13 +215,13 @@ func runServiceDelete(ctx context.Context, args []string) error {
 }
 
 func runServiceGet(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall service get", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral service get", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall service get <id|name>")
+		return usageError("usage: nolateral service get <id|name>")
 	}
 	a, err := openAuthoring(ctx, *dbURL)
 	if err != nil {
@@ -250,7 +250,7 @@ func serviceDoc(s *policy.Service) serviceJSON {
 }
 
 func runServiceList(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall service list", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral service list", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 0); err != nil {
 		return err
@@ -277,7 +277,7 @@ func runServiceList(ctx context.Context, args []string) error {
 
 func runAddressGroup(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return usageError("usage: innerwall address-group create|update|delete|get|list [flags]")
+		return usageError("usage: nolateral address-group create|update|delete|get|list [flags]")
 	}
 	switch args[0] {
 	case "create", "update":
@@ -294,7 +294,7 @@ func runAddressGroup(ctx context.Context, args []string) error {
 }
 
 func runAddressGroupWrite(ctx context.Context, verb string, args []string) error {
-	fs := flag.NewFlagSet("innerwall address-group "+verb, flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral address-group "+verb, flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	name := fs.String("name", "", "address group name")
 	var cidrs stringFlags
@@ -316,7 +316,7 @@ func runAddressGroupWrite(ctx context.Context, verb string, args []string) error
 		return nil
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall address-group update [flags] <id|name>")
+		return usageError("usage: nolateral address-group update [flags] <id|name>")
 	}
 	existing, err := a.lookupAddressGroup(ctx, fs.Arg(0))
 	if err != nil {
@@ -349,13 +349,13 @@ func (a *authoring) lookupAddressGroup(ctx context.Context, ref string) (*policy
 }
 
 func runAddressGroupDelete(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall address-group delete", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral address-group delete", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall address-group delete <id|name>")
+		return usageError("usage: nolateral address-group delete <id|name>")
 	}
 	a, err := openAuthoring(ctx, *dbURL)
 	if err != nil {
@@ -380,13 +380,13 @@ type addressGroupJSON struct {
 }
 
 func runAddressGroupGet(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall address-group get", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral address-group get", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall address-group get <id|name>")
+		return usageError("usage: nolateral address-group get <id|name>")
 	}
 	a, err := openAuthoring(ctx, *dbURL)
 	if err != nil {
@@ -401,7 +401,7 @@ func runAddressGroupGet(ctx context.Context, args []string) error {
 }
 
 func runAddressGroupList(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall address-group list", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral address-group list", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 0); err != nil {
 		return err
@@ -427,7 +427,7 @@ func runAddressGroupList(ctx context.Context, args []string) error {
 
 func runRuleset(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return usageError("usage: innerwall ruleset create|update|delete|get|list [flags]")
+		return usageError("usage: nolateral ruleset create|update|delete|get|list [flags]")
 	}
 	switch args[0] {
 	case "create", "update":
@@ -496,7 +496,7 @@ func quoteAll(args []string) string {
 }
 
 func runRulesetWrite(ctx context.Context, verb string, args []string) error {
-	fs := flag.NewFlagSet("innerwall ruleset "+verb, flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral ruleset "+verb, flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	file := fs.String("f", "", "ruleset document (JSON); - for stdin")
 	if err := cli.Parse(fs, args, writePositionals(verb)); err != nil {
@@ -543,7 +543,7 @@ func runRulesetWrite(ctx context.Context, verb string, args []string) error {
 		rs.ID, expect = existing.ID, policy.FormatVersion(existing.Version)
 	}
 	if rs.ID == uuid.Nil {
-		return usageError("usage: innerwall ruleset update -f <document> <id|name>, or set \"id\" in the document")
+		return usageError("usage: nolateral ruleset update -f <document> <id|name>, or set \"id\" in the document")
 	}
 	if err := a.svc.UpdateRuleset(ctx, rs, expect); err != nil {
 		return err
@@ -569,13 +569,13 @@ func (a *authoring) lookupRuleset(ctx context.Context, ref string) (*policy.Rule
 }
 
 func runRulesetDelete(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall ruleset delete", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral ruleset delete", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall ruleset delete <id|name>")
+		return usageError("usage: nolateral ruleset delete <id|name>")
 	}
 	a, err := openAuthoring(ctx, *dbURL)
 	if err != nil {
@@ -594,13 +594,13 @@ func runRulesetDelete(ctx context.Context, args []string) error {
 }
 
 func runRulesetGet(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall ruleset get", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral ruleset get", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall ruleset get <id|name>")
+		return usageError("usage: nolateral ruleset get <id|name>")
 	}
 	a, err := openAuthoring(ctx, *dbURL)
 	if err != nil {
@@ -619,7 +619,7 @@ func runRulesetGet(ctx context.Context, args []string) error {
 }
 
 func runRulesetList(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall ruleset list", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral ruleset list", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 0); err != nil {
 		return err
@@ -667,7 +667,7 @@ func sortedSelectorKeys(s policy.Selector) []string {
 
 func runPolicy(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return usageError("usage: innerwall policy render|show [flags]")
+		return usageError("usage: nolateral policy render|show [flags]")
 	}
 	switch args[0] {
 	case "render":
@@ -682,7 +682,7 @@ func runPolicy(ctx context.Context, args []string) error {
 // runPolicyRender forces a render. Every mutation already renders; this
 // exists for recovery after a render failed and for inspection.
 func runPolicyRender(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall policy render", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral policy render", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 0); err != nil {
 		return err
@@ -704,13 +704,13 @@ func runPolicyRender(ctx context.Context, args []string) error {
 }
 
 func runPolicyShow(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall policy show", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral policy show", flag.ContinueOnError)
 	dbURL := fs.String("database-url", "", "Postgres connection string (default $"+envDatabaseURL+")")
 	if err := cli.Parse(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
-		return usageError("usage: innerwall policy show <workload-id>")
+		return usageError("usage: nolateral policy show <workload-id>")
 	}
 	id, err := identity.ParseWorkloadID(fs.Arg(0))
 	if err != nil {
