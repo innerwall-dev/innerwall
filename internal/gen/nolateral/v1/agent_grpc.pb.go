@@ -2,9 +2,9 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.2
 // - protoc             (unknown)
-// source: innerwall/v1/agent.proto
+// source: nolateral/v1/agent.proto
 
-package innerwallv1
+package nolateralv1
 
 import (
 	context "context"
@@ -19,7 +19,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	EnrollmentService_Enroll_FullMethodName = "/innerwall.v1.EnrollmentService/Enroll"
+	EnrollmentService_Enroll_FullMethodName = "/nolateral.v1.EnrollmentService/Enroll"
 )
 
 // EnrollmentServiceClient is the client API for EnrollmentService service.
@@ -112,7 +112,7 @@ func _EnrollmentService_Enroll_Handler(srv interface{}, ctx context.Context, dec
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var EnrollmentService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "innerwall.v1.EnrollmentService",
+	ServiceName: "nolateral.v1.EnrollmentService",
 	HandlerType: (*EnrollmentServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -121,13 +121,13 @@ var EnrollmentService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "innerwall/v1/agent.proto",
+	Metadata: "nolateral/v1/agent.proto",
 }
 
 const (
-	AgentService_Sync_FullMethodName            = "/innerwall.v1.AgentService/Sync"
-	AgentService_ReportFlows_FullMethodName     = "/innerwall.v1.AgentService/ReportFlows"
-	AgentService_RenewCredential_FullMethodName = "/innerwall.v1.AgentService/RenewCredential"
+	AgentService_Sync_FullMethodName            = "/nolateral.v1.AgentService/Sync"
+	AgentService_ReportFlows_FullMethodName     = "/nolateral.v1.AgentService/ReportFlows"
+	AgentService_RenewCredential_FullMethodName = "/nolateral.v1.AgentService/RenewCredential"
 )
 
 // AgentServiceClient is the client API for AgentService service.
@@ -322,7 +322,7 @@ func _AgentService_RenewCredential_Handler(srv interface{}, ctx context.Context,
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var AgentService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "innerwall.v1.AgentService",
+	ServiceName: "nolateral.v1.AgentService",
 	HandlerType: (*AgentServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -343,5 +343,5 @@ var AgentService_ServiceDesc = grpc.ServiceDesc{
 			ClientStreams: true,
 		},
 	},
-	Metadata: "innerwall/v1/agent.proto",
+	Metadata: "nolateral/v1/agent.proto",
 }

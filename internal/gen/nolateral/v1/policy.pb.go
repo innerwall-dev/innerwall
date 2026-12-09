@@ -2,9 +2,9 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        (unknown)
-// source: innerwall/v1/policy.proto
+// source: nolateral/v1/policy.proto
 
-package innerwallv1
+package nolateralv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -58,11 +58,11 @@ func (x Direction) String() string {
 }
 
 func (Direction) Descriptor() protoreflect.EnumDescriptor {
-	return file_innerwall_v1_policy_proto_enumTypes[0].Descriptor()
+	return file_nolateral_v1_policy_proto_enumTypes[0].Descriptor()
 }
 
 func (Direction) Type() protoreflect.EnumType {
-	return &file_innerwall_v1_policy_proto_enumTypes[0]
+	return &file_nolateral_v1_policy_proto_enumTypes[0]
 }
 
 func (x Direction) Number() protoreflect.EnumNumber {
@@ -71,7 +71,7 @@ func (x Direction) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Direction.Descriptor instead.
 func (Direction) EnumDescriptor() ([]byte, []int) {
-	return file_innerwall_v1_policy_proto_rawDescGZIP(), []int{0}
+	return file_nolateral_v1_policy_proto_rawDescGZIP(), []int{0}
 }
 
 // Matches workloads by label. Requirements are ANDed across matches; values
@@ -86,7 +86,7 @@ type LabelSelector struct {
 
 func (x *LabelSelector) Reset() {
 	*x = LabelSelector{}
-	mi := &file_innerwall_v1_policy_proto_msgTypes[0]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -98,7 +98,7 @@ func (x *LabelSelector) String() string {
 func (*LabelSelector) ProtoMessage() {}
 
 func (x *LabelSelector) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_policy_proto_msgTypes[0]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -111,7 +111,7 @@ func (x *LabelSelector) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LabelSelector.ProtoReflect.Descriptor instead.
 func (*LabelSelector) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_policy_proto_rawDescGZIP(), []int{0}
+	return file_nolateral_v1_policy_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *LabelSelector) GetMatches() []*LabelMatch {
@@ -132,7 +132,7 @@ type LabelMatch struct {
 
 func (x *LabelMatch) Reset() {
 	*x = LabelMatch{}
-	mi := &file_innerwall_v1_policy_proto_msgTypes[1]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -144,7 +144,7 @@ func (x *LabelMatch) String() string {
 func (*LabelMatch) ProtoMessage() {}
 
 func (x *LabelMatch) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_policy_proto_msgTypes[1]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -157,7 +157,7 @@ func (x *LabelMatch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LabelMatch.ProtoReflect.Descriptor instead.
 func (*LabelMatch) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_policy_proto_rawDescGZIP(), []int{1}
+	return file_nolateral_v1_policy_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *LabelMatch) GetKey() string {
@@ -185,7 +185,7 @@ type PortRange struct {
 
 func (x *PortRange) Reset() {
 	*x = PortRange{}
-	mi := &file_innerwall_v1_policy_proto_msgTypes[2]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -197,7 +197,7 @@ func (x *PortRange) String() string {
 func (*PortRange) ProtoMessage() {}
 
 func (x *PortRange) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_policy_proto_msgTypes[2]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -210,7 +210,7 @@ func (x *PortRange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PortRange.ProtoReflect.Descriptor instead.
 func (*PortRange) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_policy_proto_rawDescGZIP(), []int{2}
+	return file_nolateral_v1_policy_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *PortRange) GetStart() uint32 {
@@ -229,7 +229,7 @@ func (x *PortRange) GetEnd() uint32 {
 
 type ServiceEntry struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
-	Protocol Protocol               `protobuf:"varint,1,opt,name=protocol,proto3,enum=innerwall.v1.Protocol" json:"protocol,omitempty"`
+	Protocol Protocol               `protobuf:"varint,1,opt,name=protocol,proto3,enum=nolateral.v1.Protocol" json:"protocol,omitempty"`
 	// Empty means all ports for the protocol (e.g. ICMP, which has none).
 	Ports         []*PortRange `protobuf:"bytes,2,rep,name=ports,proto3" json:"ports,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -238,7 +238,7 @@ type ServiceEntry struct {
 
 func (x *ServiceEntry) Reset() {
 	*x = ServiceEntry{}
-	mi := &file_innerwall_v1_policy_proto_msgTypes[3]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -250,7 +250,7 @@ func (x *ServiceEntry) String() string {
 func (*ServiceEntry) ProtoMessage() {}
 
 func (x *ServiceEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_policy_proto_msgTypes[3]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -263,7 +263,7 @@ func (x *ServiceEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceEntry.ProtoReflect.Descriptor instead.
 func (*ServiceEntry) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_policy_proto_rawDescGZIP(), []int{3}
+	return file_nolateral_v1_policy_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ServiceEntry) GetProtocol() Protocol {
@@ -292,7 +292,7 @@ type ServiceDefinition struct {
 
 func (x *ServiceDefinition) Reset() {
 	*x = ServiceDefinition{}
-	mi := &file_innerwall_v1_policy_proto_msgTypes[4]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -304,7 +304,7 @@ func (x *ServiceDefinition) String() string {
 func (*ServiceDefinition) ProtoMessage() {}
 
 func (x *ServiceDefinition) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_policy_proto_msgTypes[4]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -317,7 +317,7 @@ func (x *ServiceDefinition) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceDefinition.ProtoReflect.Descriptor instead.
 func (*ServiceDefinition) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_policy_proto_rawDescGZIP(), []int{4}
+	return file_nolateral_v1_policy_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ServiceDefinition) GetId() string {
@@ -356,7 +356,7 @@ type AddressGroup struct {
 
 func (x *AddressGroup) Reset() {
 	*x = AddressGroup{}
-	mi := &file_innerwall_v1_policy_proto_msgTypes[5]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -368,7 +368,7 @@ func (x *AddressGroup) String() string {
 func (*AddressGroup) ProtoMessage() {}
 
 func (x *AddressGroup) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_policy_proto_msgTypes[5]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -381,7 +381,7 @@ func (x *AddressGroup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddressGroup.ProtoReflect.Descriptor instead.
 func (*AddressGroup) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_policy_proto_rawDescGZIP(), []int{5}
+	return file_nolateral_v1_policy_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *AddressGroup) GetId() string {
@@ -421,7 +421,7 @@ type PeerSelector struct {
 
 func (x *PeerSelector) Reset() {
 	*x = PeerSelector{}
-	mi := &file_innerwall_v1_policy_proto_msgTypes[6]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -433,7 +433,7 @@ func (x *PeerSelector) String() string {
 func (*PeerSelector) ProtoMessage() {}
 
 func (x *PeerSelector) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_policy_proto_msgTypes[6]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -446,7 +446,7 @@ func (x *PeerSelector) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PeerSelector.ProtoReflect.Descriptor instead.
 func (*PeerSelector) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_policy_proto_rawDescGZIP(), []int{6}
+	return file_nolateral_v1_policy_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *PeerSelector) GetPeer() isPeerSelector_Peer {
@@ -514,7 +514,7 @@ func (*PeerSelector_Cidr) isPeerSelector_Peer() {}
 type Rule struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Direction Direction              `protobuf:"varint,2,opt,name=direction,proto3,enum=innerwall.v1.Direction" json:"direction,omitempty"`
+	Direction Direction              `protobuf:"varint,2,opt,name=direction,proto3,enum=nolateral.v1.Direction" json:"direction,omitempty"`
 	Peers     []*PeerSelector        `protobuf:"bytes,3,rep,name=peers,proto3" json:"peers,omitempty"`
 	// Services permitted, written inline.
 	Services    []*ServiceEntry `protobuf:"bytes,4,rep,name=services,proto3" json:"services,omitempty"`
@@ -532,7 +532,7 @@ type Rule struct {
 
 func (x *Rule) Reset() {
 	*x = Rule{}
-	mi := &file_innerwall_v1_policy_proto_msgTypes[7]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -544,7 +544,7 @@ func (x *Rule) String() string {
 func (*Rule) ProtoMessage() {}
 
 func (x *Rule) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_policy_proto_msgTypes[7]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -557,7 +557,7 @@ func (x *Rule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Rule.ProtoReflect.Descriptor instead.
 func (*Rule) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_policy_proto_rawDescGZIP(), []int{7}
+	return file_nolateral_v1_policy_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Rule) GetId() string {
@@ -624,7 +624,7 @@ type Ruleset struct {
 
 func (x *Ruleset) Reset() {
 	*x = Ruleset{}
-	mi := &file_innerwall_v1_policy_proto_msgTypes[8]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -636,7 +636,7 @@ func (x *Ruleset) String() string {
 func (*Ruleset) ProtoMessage() {}
 
 func (x *Ruleset) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_policy_proto_msgTypes[8]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -649,7 +649,7 @@ func (x *Ruleset) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Ruleset.ProtoReflect.Descriptor instead.
 func (*Ruleset) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_policy_proto_rawDescGZIP(), []int{8}
+	return file_nolateral_v1_policy_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Ruleset) GetId() string {
@@ -715,7 +715,7 @@ type ResolvedRule struct {
 	// Concrete peer addresses: managed-workload addresses as host routes
 	// (/32 or /128) plus any literal CIDRs from the authored rule.
 	PeerCidrs     []string     `protobuf:"bytes,2,rep,name=peer_cidrs,json=peerCidrs,proto3" json:"peer_cidrs,omitempty"`
-	Protocol      Protocol     `protobuf:"varint,3,opt,name=protocol,proto3,enum=innerwall.v1.Protocol" json:"protocol,omitempty"`
+	Protocol      Protocol     `protobuf:"varint,3,opt,name=protocol,proto3,enum=nolateral.v1.Protocol" json:"protocol,omitempty"`
 	Ports         []*PortRange `protobuf:"bytes,4,rep,name=ports,proto3" json:"ports,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -723,7 +723,7 @@ type ResolvedRule struct {
 
 func (x *ResolvedRule) Reset() {
 	*x = ResolvedRule{}
-	mi := &file_innerwall_v1_policy_proto_msgTypes[9]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -735,7 +735,7 @@ func (x *ResolvedRule) String() string {
 func (*ResolvedRule) ProtoMessage() {}
 
 func (x *ResolvedRule) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_policy_proto_msgTypes[9]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -748,7 +748,7 @@ func (x *ResolvedRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolvedRule.ProtoReflect.Descriptor instead.
 func (*ResolvedRule) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_policy_proto_rawDescGZIP(), []int{9}
+	return file_nolateral_v1_policy_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ResolvedRule) GetRuleId() string {
@@ -791,7 +791,7 @@ func (x *ResolvedRule) GetPorts() []*PortRange {
 type WorkloadPolicy struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Version       uint64                 `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
-	Mode          EnforcementMode        `protobuf:"varint,2,opt,name=mode,proto3,enum=innerwall.v1.EnforcementMode" json:"mode,omitempty"`
+	Mode          EnforcementMode        `protobuf:"varint,2,opt,name=mode,proto3,enum=nolateral.v1.EnforcementMode" json:"mode,omitempty"`
 	InboundRules  []*ResolvedRule        `protobuf:"bytes,3,rep,name=inbound_rules,json=inboundRules,proto3" json:"inbound_rules,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -799,7 +799,7 @@ type WorkloadPolicy struct {
 
 func (x *WorkloadPolicy) Reset() {
 	*x = WorkloadPolicy{}
-	mi := &file_innerwall_v1_policy_proto_msgTypes[10]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -811,7 +811,7 @@ func (x *WorkloadPolicy) String() string {
 func (*WorkloadPolicy) ProtoMessage() {}
 
 func (x *WorkloadPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_policy_proto_msgTypes[10]
+	mi := &file_nolateral_v1_policy_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -824,7 +824,7 @@ func (x *WorkloadPolicy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkloadPolicy.ProtoReflect.Descriptor instead.
 func (*WorkloadPolicy) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_policy_proto_rawDescGZIP(), []int{10}
+	return file_nolateral_v1_policy_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *WorkloadPolicy) GetVersion() uint64 {
@@ -848,13 +848,13 @@ func (x *WorkloadPolicy) GetInboundRules() []*ResolvedRule {
 	return nil
 }
 
-var File_innerwall_v1_policy_proto protoreflect.FileDescriptor
+var File_nolateral_v1_policy_proto protoreflect.FileDescriptor
 
-const file_innerwall_v1_policy_proto_rawDesc = "" +
+const file_nolateral_v1_policy_proto_rawDesc = "" +
 	"\n" +
-	"\x19innerwall/v1/policy.proto\x12\finnerwall.v1\x1a\x1cinnerwall/v1/inventory.proto\"C\n" +
+	"\x19nolateral/v1/policy.proto\x12\fnolateral.v1\x1a\x1cnolateral/v1/inventory.proto\"C\n" +
 	"\rLabelSelector\x122\n" +
-	"\amatches\x18\x01 \x03(\v2\x18.innerwall.v1.LabelMatchR\amatches\"6\n" +
+	"\amatches\x18\x01 \x03(\v2\x18.nolateral.v1.LabelMatchR\amatches\"6\n" +
 	"\n" +
 	"LabelMatch\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x16\n" +
@@ -863,26 +863,26 @@ const file_innerwall_v1_policy_proto_rawDesc = "" +
 	"\x05start\x18\x01 \x01(\rR\x05start\x12\x10\n" +
 	"\x03end\x18\x02 \x01(\rR\x03end\"q\n" +
 	"\fServiceEntry\x122\n" +
-	"\bprotocol\x18\x01 \x01(\x0e2\x16.innerwall.v1.ProtocolR\bprotocol\x12-\n" +
-	"\x05ports\x18\x02 \x03(\v2\x17.innerwall.v1.PortRangeR\x05ports\"m\n" +
+	"\bprotocol\x18\x01 \x01(\x0e2\x16.nolateral.v1.ProtocolR\bprotocol\x12-\n" +
+	"\x05ports\x18\x02 \x03(\v2\x17.nolateral.v1.PortRangeR\x05ports\"m\n" +
 	"\x11ServiceDefinition\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
-	"\aentries\x18\x03 \x03(\v2\x1a.innerwall.v1.ServiceEntryR\aentries\"H\n" +
+	"\aentries\x18\x03 \x03(\v2\x1a.nolateral.v1.ServiceEntryR\aentries\"H\n" +
 	"\fAddressGroup\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
 	"\x05cidrs\x18\x03 \x03(\tR\x05cidrs\"\x95\x01\n" +
 	"\fPeerSelector\x12;\n" +
-	"\tworkloads\x18\x01 \x01(\v2\x1b.innerwall.v1.LabelSelectorH\x00R\tworkloads\x12*\n" +
+	"\tworkloads\x18\x01 \x01(\v2\x1b.nolateral.v1.LabelSelectorH\x00R\tworkloads\x12*\n" +
 	"\x10address_group_id\x18\x02 \x01(\tH\x00R\x0eaddressGroupId\x12\x14\n" +
 	"\x04cidr\x18\x03 \x01(\tH\x00R\x04cidrB\x06\n" +
 	"\x04peer\"\x94\x02\n" +
 	"\x04Rule\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x125\n" +
-	"\tdirection\x18\x02 \x01(\x0e2\x17.innerwall.v1.DirectionR\tdirection\x120\n" +
-	"\x05peers\x18\x03 \x03(\v2\x1a.innerwall.v1.PeerSelectorR\x05peers\x126\n" +
-	"\bservices\x18\x04 \x03(\v2\x1a.innerwall.v1.ServiceEntryR\bservices\x12\x18\n" +
+	"\tdirection\x18\x02 \x01(\x0e2\x17.nolateral.v1.DirectionR\tdirection\x120\n" +
+	"\x05peers\x18\x03 \x03(\v2\x1a.nolateral.v1.PeerSelectorR\x05peers\x126\n" +
+	"\bservices\x18\x04 \x03(\v2\x1a.nolateral.v1.ServiceEntryR\bservices\x12\x18\n" +
 	"\aenabled\x18\x05 \x01(\bR\aenabled\x12 \n" +
 	"\vdescription\x18\x06 \x01(\tR\vdescription\x12\x1f\n" +
 	"\vservice_ids\x18\a \x03(\tR\n" +
@@ -890,70 +890,70 @@ const file_innerwall_v1_policy_proto_rawDesc = "" +
 	"\aRuleset\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x121\n" +
-	"\x05scope\x18\x03 \x01(\v2\x1b.innerwall.v1.LabelSelectorR\x05scope\x12(\n" +
-	"\x05rules\x18\x04 \x03(\v2\x12.innerwall.v1.RuleR\x05rules\x12\x18\n" +
+	"\x05scope\x18\x03 \x01(\v2\x1b.nolateral.v1.LabelSelectorR\x05scope\x12(\n" +
+	"\x05rules\x18\x04 \x03(\v2\x12.nolateral.v1.RuleR\x05rules\x12\x18\n" +
 	"\aenabled\x18\x05 \x01(\bR\aenabled\x12 \n" +
 	"\vdescription\x18\x06 \x01(\tR\vdescription\"\xa9\x01\n" +
 	"\fResolvedRule\x12\x17\n" +
 	"\arule_id\x18\x01 \x01(\tR\x06ruleId\x12\x1d\n" +
 	"\n" +
 	"peer_cidrs\x18\x02 \x03(\tR\tpeerCidrs\x122\n" +
-	"\bprotocol\x18\x03 \x01(\x0e2\x16.innerwall.v1.ProtocolR\bprotocol\x12-\n" +
-	"\x05ports\x18\x04 \x03(\v2\x17.innerwall.v1.PortRangeR\x05ports\"\xaf\x01\n" +
+	"\bprotocol\x18\x03 \x01(\x0e2\x16.nolateral.v1.ProtocolR\bprotocol\x12-\n" +
+	"\x05ports\x18\x04 \x03(\v2\x17.nolateral.v1.PortRangeR\x05ports\"\xaf\x01\n" +
 	"\x0eWorkloadPolicy\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\x04R\aversion\x121\n" +
-	"\x04mode\x18\x02 \x01(\x0e2\x1d.innerwall.v1.EnforcementModeR\x04mode\x12?\n" +
-	"\rinbound_rules\x18\x03 \x03(\v2\x1a.innerwall.v1.ResolvedRuleR\finboundRulesJ\x04\b\x04\x10\x05R\tregion_id*U\n" +
+	"\x04mode\x18\x02 \x01(\x0e2\x1d.nolateral.v1.EnforcementModeR\x04mode\x12?\n" +
+	"\rinbound_rules\x18\x03 \x03(\v2\x1a.nolateral.v1.ResolvedRuleR\finboundRulesJ\x04\b\x04\x10\x05R\tregion_id*U\n" +
 	"\tDirection\x12\x19\n" +
 	"\x15DIRECTION_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11DIRECTION_INBOUND\x10\x01\x12\x16\n" +
-	"\x12DIRECTION_OUTBOUND\x10\x02BJZHgithub.com/innerwall-dev/innerwall/internal/gen/innerwall/v1;innerwallv1b\x06proto3"
+	"\x12DIRECTION_OUTBOUND\x10\x02BFZDgithub.com/nolateral/nolateral/internal/gen/nolateral/v1;nolateralv1b\x06proto3"
 
 var (
-	file_innerwall_v1_policy_proto_rawDescOnce sync.Once
-	file_innerwall_v1_policy_proto_rawDescData []byte
+	file_nolateral_v1_policy_proto_rawDescOnce sync.Once
+	file_nolateral_v1_policy_proto_rawDescData []byte
 )
 
-func file_innerwall_v1_policy_proto_rawDescGZIP() []byte {
-	file_innerwall_v1_policy_proto_rawDescOnce.Do(func() {
-		file_innerwall_v1_policy_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_innerwall_v1_policy_proto_rawDesc), len(file_innerwall_v1_policy_proto_rawDesc)))
+func file_nolateral_v1_policy_proto_rawDescGZIP() []byte {
+	file_nolateral_v1_policy_proto_rawDescOnce.Do(func() {
+		file_nolateral_v1_policy_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_nolateral_v1_policy_proto_rawDesc), len(file_nolateral_v1_policy_proto_rawDesc)))
 	})
-	return file_innerwall_v1_policy_proto_rawDescData
+	return file_nolateral_v1_policy_proto_rawDescData
 }
 
-var file_innerwall_v1_policy_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_innerwall_v1_policy_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
-var file_innerwall_v1_policy_proto_goTypes = []any{
-	(Direction)(0),            // 0: innerwall.v1.Direction
-	(*LabelSelector)(nil),     // 1: innerwall.v1.LabelSelector
-	(*LabelMatch)(nil),        // 2: innerwall.v1.LabelMatch
-	(*PortRange)(nil),         // 3: innerwall.v1.PortRange
-	(*ServiceEntry)(nil),      // 4: innerwall.v1.ServiceEntry
-	(*ServiceDefinition)(nil), // 5: innerwall.v1.ServiceDefinition
-	(*AddressGroup)(nil),      // 6: innerwall.v1.AddressGroup
-	(*PeerSelector)(nil),      // 7: innerwall.v1.PeerSelector
-	(*Rule)(nil),              // 8: innerwall.v1.Rule
-	(*Ruleset)(nil),           // 9: innerwall.v1.Ruleset
-	(*ResolvedRule)(nil),      // 10: innerwall.v1.ResolvedRule
-	(*WorkloadPolicy)(nil),    // 11: innerwall.v1.WorkloadPolicy
-	(Protocol)(0),             // 12: innerwall.v1.Protocol
-	(EnforcementMode)(0),      // 13: innerwall.v1.EnforcementMode
+var file_nolateral_v1_policy_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_nolateral_v1_policy_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_nolateral_v1_policy_proto_goTypes = []any{
+	(Direction)(0),            // 0: nolateral.v1.Direction
+	(*LabelSelector)(nil),     // 1: nolateral.v1.LabelSelector
+	(*LabelMatch)(nil),        // 2: nolateral.v1.LabelMatch
+	(*PortRange)(nil),         // 3: nolateral.v1.PortRange
+	(*ServiceEntry)(nil),      // 4: nolateral.v1.ServiceEntry
+	(*ServiceDefinition)(nil), // 5: nolateral.v1.ServiceDefinition
+	(*AddressGroup)(nil),      // 6: nolateral.v1.AddressGroup
+	(*PeerSelector)(nil),      // 7: nolateral.v1.PeerSelector
+	(*Rule)(nil),              // 8: nolateral.v1.Rule
+	(*Ruleset)(nil),           // 9: nolateral.v1.Ruleset
+	(*ResolvedRule)(nil),      // 10: nolateral.v1.ResolvedRule
+	(*WorkloadPolicy)(nil),    // 11: nolateral.v1.WorkloadPolicy
+	(Protocol)(0),             // 12: nolateral.v1.Protocol
+	(EnforcementMode)(0),      // 13: nolateral.v1.EnforcementMode
 }
-var file_innerwall_v1_policy_proto_depIdxs = []int32{
-	2,  // 0: innerwall.v1.LabelSelector.matches:type_name -> innerwall.v1.LabelMatch
-	12, // 1: innerwall.v1.ServiceEntry.protocol:type_name -> innerwall.v1.Protocol
-	3,  // 2: innerwall.v1.ServiceEntry.ports:type_name -> innerwall.v1.PortRange
-	4,  // 3: innerwall.v1.ServiceDefinition.entries:type_name -> innerwall.v1.ServiceEntry
-	1,  // 4: innerwall.v1.PeerSelector.workloads:type_name -> innerwall.v1.LabelSelector
-	0,  // 5: innerwall.v1.Rule.direction:type_name -> innerwall.v1.Direction
-	7,  // 6: innerwall.v1.Rule.peers:type_name -> innerwall.v1.PeerSelector
-	4,  // 7: innerwall.v1.Rule.services:type_name -> innerwall.v1.ServiceEntry
-	1,  // 8: innerwall.v1.Ruleset.scope:type_name -> innerwall.v1.LabelSelector
-	8,  // 9: innerwall.v1.Ruleset.rules:type_name -> innerwall.v1.Rule
-	12, // 10: innerwall.v1.ResolvedRule.protocol:type_name -> innerwall.v1.Protocol
-	3,  // 11: innerwall.v1.ResolvedRule.ports:type_name -> innerwall.v1.PortRange
-	13, // 12: innerwall.v1.WorkloadPolicy.mode:type_name -> innerwall.v1.EnforcementMode
-	10, // 13: innerwall.v1.WorkloadPolicy.inbound_rules:type_name -> innerwall.v1.ResolvedRule
+var file_nolateral_v1_policy_proto_depIdxs = []int32{
+	2,  // 0: nolateral.v1.LabelSelector.matches:type_name -> nolateral.v1.LabelMatch
+	12, // 1: nolateral.v1.ServiceEntry.protocol:type_name -> nolateral.v1.Protocol
+	3,  // 2: nolateral.v1.ServiceEntry.ports:type_name -> nolateral.v1.PortRange
+	4,  // 3: nolateral.v1.ServiceDefinition.entries:type_name -> nolateral.v1.ServiceEntry
+	1,  // 4: nolateral.v1.PeerSelector.workloads:type_name -> nolateral.v1.LabelSelector
+	0,  // 5: nolateral.v1.Rule.direction:type_name -> nolateral.v1.Direction
+	7,  // 6: nolateral.v1.Rule.peers:type_name -> nolateral.v1.PeerSelector
+	4,  // 7: nolateral.v1.Rule.services:type_name -> nolateral.v1.ServiceEntry
+	1,  // 8: nolateral.v1.Ruleset.scope:type_name -> nolateral.v1.LabelSelector
+	8,  // 9: nolateral.v1.Ruleset.rules:type_name -> nolateral.v1.Rule
+	12, // 10: nolateral.v1.ResolvedRule.protocol:type_name -> nolateral.v1.Protocol
+	3,  // 11: nolateral.v1.ResolvedRule.ports:type_name -> nolateral.v1.PortRange
+	13, // 12: nolateral.v1.WorkloadPolicy.mode:type_name -> nolateral.v1.EnforcementMode
+	10, // 13: nolateral.v1.WorkloadPolicy.inbound_rules:type_name -> nolateral.v1.ResolvedRule
 	14, // [14:14] is the sub-list for method output_type
 	14, // [14:14] is the sub-list for method input_type
 	14, // [14:14] is the sub-list for extension type_name
@@ -961,13 +961,13 @@ var file_innerwall_v1_policy_proto_depIdxs = []int32{
 	0,  // [0:14] is the sub-list for field type_name
 }
 
-func init() { file_innerwall_v1_policy_proto_init() }
-func file_innerwall_v1_policy_proto_init() {
-	if File_innerwall_v1_policy_proto != nil {
+func init() { file_nolateral_v1_policy_proto_init() }
+func file_nolateral_v1_policy_proto_init() {
+	if File_nolateral_v1_policy_proto != nil {
 		return
 	}
-	file_innerwall_v1_inventory_proto_init()
-	file_innerwall_v1_policy_proto_msgTypes[6].OneofWrappers = []any{
+	file_nolateral_v1_inventory_proto_init()
+	file_nolateral_v1_policy_proto_msgTypes[6].OneofWrappers = []any{
 		(*PeerSelector_Workloads)(nil),
 		(*PeerSelector_AddressGroupId)(nil),
 		(*PeerSelector_Cidr)(nil),
@@ -976,18 +976,18 @@ func file_innerwall_v1_policy_proto_init() {
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_innerwall_v1_policy_proto_rawDesc), len(file_innerwall_v1_policy_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nolateral_v1_policy_proto_rawDesc), len(file_nolateral_v1_policy_proto_rawDesc)),
 			NumEnums:      1,
 			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_innerwall_v1_policy_proto_goTypes,
-		DependencyIndexes: file_innerwall_v1_policy_proto_depIdxs,
-		EnumInfos:         file_innerwall_v1_policy_proto_enumTypes,
-		MessageInfos:      file_innerwall_v1_policy_proto_msgTypes,
+		GoTypes:           file_nolateral_v1_policy_proto_goTypes,
+		DependencyIndexes: file_nolateral_v1_policy_proto_depIdxs,
+		EnumInfos:         file_nolateral_v1_policy_proto_enumTypes,
+		MessageInfos:      file_nolateral_v1_policy_proto_msgTypes,
 	}.Build()
-	File_innerwall_v1_policy_proto = out.File
-	file_innerwall_v1_policy_proto_goTypes = nil
-	file_innerwall_v1_policy_proto_depIdxs = nil
+	File_nolateral_v1_policy_proto = out.File
+	file_nolateral_v1_policy_proto_goTypes = nil
+	file_nolateral_v1_policy_proto_depIdxs = nil
 }

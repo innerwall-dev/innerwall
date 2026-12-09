@@ -2,9 +2,9 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        (unknown)
-// source: innerwall/v1/inventory.proto
+// source: nolateral/v1/inventory.proto
 
-package innerwallv1
+package nolateralv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -60,11 +60,11 @@ func (x Protocol) String() string {
 }
 
 func (Protocol) Descriptor() protoreflect.EnumDescriptor {
-	return file_innerwall_v1_inventory_proto_enumTypes[0].Descriptor()
+	return file_nolateral_v1_inventory_proto_enumTypes[0].Descriptor()
 }
 
 func (Protocol) Type() protoreflect.EnumType {
-	return &file_innerwall_v1_inventory_proto_enumTypes[0]
+	return &file_nolateral_v1_inventory_proto_enumTypes[0]
 }
 
 func (x Protocol) Number() protoreflect.EnumNumber {
@@ -73,7 +73,7 @@ func (x Protocol) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Protocol.Descriptor instead.
 func (Protocol) EnumDescriptor() ([]byte, []int) {
-	return file_innerwall_v1_inventory_proto_rawDescGZIP(), []int{0}
+	return file_nolateral_v1_inventory_proto_rawDescGZIP(), []int{0}
 }
 
 // How the agent treats traffic that the rendered policy would deny.
@@ -119,11 +119,11 @@ func (x EnforcementMode) String() string {
 }
 
 func (EnforcementMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_innerwall_v1_inventory_proto_enumTypes[1].Descriptor()
+	return file_nolateral_v1_inventory_proto_enumTypes[1].Descriptor()
 }
 
 func (EnforcementMode) Type() protoreflect.EnumType {
-	return &file_innerwall_v1_inventory_proto_enumTypes[1]
+	return &file_nolateral_v1_inventory_proto_enumTypes[1]
 }
 
 func (x EnforcementMode) Number() protoreflect.EnumNumber {
@@ -132,7 +132,7 @@ func (x EnforcementMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use EnforcementMode.Descriptor instead.
 func (EnforcementMode) EnumDescriptor() ([]byte, []int) {
-	return file_innerwall_v1_inventory_proto_rawDescGZIP(), []int{1}
+	return file_nolateral_v1_inventory_proto_rawDescGZIP(), []int{1}
 }
 
 // Control-plane view of an agent's convergence with desired state.
@@ -183,11 +183,11 @@ func (x SyncState) String() string {
 }
 
 func (SyncState) Descriptor() protoreflect.EnumDescriptor {
-	return file_innerwall_v1_inventory_proto_enumTypes[2].Descriptor()
+	return file_nolateral_v1_inventory_proto_enumTypes[2].Descriptor()
 }
 
 func (SyncState) Type() protoreflect.EnumType {
-	return &file_innerwall_v1_inventory_proto_enumTypes[2]
+	return &file_nolateral_v1_inventory_proto_enumTypes[2]
 }
 
 func (x SyncState) Number() protoreflect.EnumNumber {
@@ -196,7 +196,7 @@ func (x SyncState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SyncState.Descriptor instead.
 func (SyncState) EnumDescriptor() ([]byte, []int) {
-	return file_innerwall_v1_inventory_proto_rawDescGZIP(), []int{2}
+	return file_nolateral_v1_inventory_proto_rawDescGZIP(), []int{2}
 }
 
 // A key/value pair attached to a workload. Labels are assigned by the control
@@ -214,7 +214,7 @@ type Label struct {
 
 func (x *Label) Reset() {
 	*x = Label{}
-	mi := &file_innerwall_v1_inventory_proto_msgTypes[0]
+	mi := &file_nolateral_v1_inventory_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -226,7 +226,7 @@ func (x *Label) String() string {
 func (*Label) ProtoMessage() {}
 
 func (x *Label) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_inventory_proto_msgTypes[0]
+	mi := &file_nolateral_v1_inventory_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -239,7 +239,7 @@ func (x *Label) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Label.ProtoReflect.Descriptor instead.
 func (*Label) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_inventory_proto_rawDescGZIP(), []int{0}
+	return file_nolateral_v1_inventory_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Label) GetKey() string {
@@ -268,7 +268,7 @@ type NetworkInterface struct {
 
 func (x *NetworkInterface) Reset() {
 	*x = NetworkInterface{}
-	mi := &file_innerwall_v1_inventory_proto_msgTypes[1]
+	mi := &file_nolateral_v1_inventory_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -280,7 +280,7 @@ func (x *NetworkInterface) String() string {
 func (*NetworkInterface) ProtoMessage() {}
 
 func (x *NetworkInterface) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_inventory_proto_msgTypes[1]
+	mi := &file_nolateral_v1_inventory_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -293,7 +293,7 @@ func (x *NetworkInterface) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NetworkInterface.ProtoReflect.Descriptor instead.
 func (*NetworkInterface) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_inventory_proto_rawDescGZIP(), []int{1}
+	return file_nolateral_v1_inventory_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *NetworkInterface) GetName() string {
@@ -332,7 +332,7 @@ type OsInfo struct {
 
 func (x *OsInfo) Reset() {
 	*x = OsInfo{}
-	mi := &file_innerwall_v1_inventory_proto_msgTypes[2]
+	mi := &file_nolateral_v1_inventory_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -344,7 +344,7 @@ func (x *OsInfo) String() string {
 func (*OsInfo) ProtoMessage() {}
 
 func (x *OsInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_inventory_proto_msgTypes[2]
+	mi := &file_nolateral_v1_inventory_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -357,7 +357,7 @@ func (x *OsInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OsInfo.ProtoReflect.Descriptor instead.
 func (*OsInfo) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_inventory_proto_rawDescGZIP(), []int{2}
+	return file_nolateral_v1_inventory_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *OsInfo) GetFamily() string {
@@ -407,7 +407,7 @@ type AgentInfo struct {
 
 func (x *AgentInfo) Reset() {
 	*x = AgentInfo{}
-	mi := &file_innerwall_v1_inventory_proto_msgTypes[3]
+	mi := &file_nolateral_v1_inventory_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -419,7 +419,7 @@ func (x *AgentInfo) String() string {
 func (*AgentInfo) ProtoMessage() {}
 
 func (x *AgentInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_inventory_proto_msgTypes[3]
+	mi := &file_nolateral_v1_inventory_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -432,7 +432,7 @@ func (x *AgentInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentInfo.ProtoReflect.Descriptor instead.
 func (*AgentInfo) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_inventory_proto_rawDescGZIP(), []int{3}
+	return file_nolateral_v1_inventory_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *AgentInfo) GetVersion() string {
@@ -464,7 +464,7 @@ type HostFacts struct {
 
 func (x *HostFacts) Reset() {
 	*x = HostFacts{}
-	mi := &file_innerwall_v1_inventory_proto_msgTypes[4]
+	mi := &file_nolateral_v1_inventory_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -476,7 +476,7 @@ func (x *HostFacts) String() string {
 func (*HostFacts) ProtoMessage() {}
 
 func (x *HostFacts) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_inventory_proto_msgTypes[4]
+	mi := &file_nolateral_v1_inventory_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -489,7 +489,7 @@ func (x *HostFacts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostFacts.ProtoReflect.Descriptor instead.
 func (*HostFacts) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_inventory_proto_rawDescGZIP(), []int{4}
+	return file_nolateral_v1_inventory_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *HostFacts) GetHostname() string {
@@ -518,7 +518,7 @@ func (x *HostFacts) GetInterfaces() []*NetworkInterface {
 // sees both what is exposed and what actually connects to it.
 type ListeningService struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Protocol      Protocol               `protobuf:"varint,1,opt,name=protocol,proto3,enum=innerwall.v1.Protocol" json:"protocol,omitempty"`
+	Protocol      Protocol               `protobuf:"varint,1,opt,name=protocol,proto3,enum=nolateral.v1.Protocol" json:"protocol,omitempty"`
 	Port          uint32                 `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
 	ProcessName   string                 `protobuf:"bytes,3,opt,name=process_name,json=processName,proto3" json:"process_name,omitempty"`
 	ProcessPath   string                 `protobuf:"bytes,4,opt,name=process_path,json=processPath,proto3" json:"process_path,omitempty"`
@@ -528,7 +528,7 @@ type ListeningService struct {
 
 func (x *ListeningService) Reset() {
 	*x = ListeningService{}
-	mi := &file_innerwall_v1_inventory_proto_msgTypes[5]
+	mi := &file_nolateral_v1_inventory_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -540,7 +540,7 @@ func (x *ListeningService) String() string {
 func (*ListeningService) ProtoMessage() {}
 
 func (x *ListeningService) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_inventory_proto_msgTypes[5]
+	mi := &file_nolateral_v1_inventory_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -553,7 +553,7 @@ func (x *ListeningService) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListeningService.ProtoReflect.Descriptor instead.
 func (*ListeningService) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_inventory_proto_rawDescGZIP(), []int{5}
+	return file_nolateral_v1_inventory_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListeningService) GetProtocol() Protocol {
@@ -595,8 +595,8 @@ type Workload struct {
 	Labels        []*Label               `protobuf:"bytes,2,rep,name=labels,proto3" json:"labels,omitempty"`
 	Facts         *HostFacts             `protobuf:"bytes,3,opt,name=facts,proto3" json:"facts,omitempty"`
 	Agent         *AgentInfo             `protobuf:"bytes,4,opt,name=agent,proto3" json:"agent,omitempty"`
-	Mode          EnforcementMode        `protobuf:"varint,5,opt,name=mode,proto3,enum=innerwall.v1.EnforcementMode" json:"mode,omitempty"`
-	SyncState     SyncState              `protobuf:"varint,6,opt,name=sync_state,json=syncState,proto3,enum=innerwall.v1.SyncState" json:"sync_state,omitempty"`
+	Mode          EnforcementMode        `protobuf:"varint,5,opt,name=mode,proto3,enum=nolateral.v1.EnforcementMode" json:"mode,omitempty"`
+	SyncState     SyncState              `protobuf:"varint,6,opt,name=sync_state,json=syncState,proto3,enum=nolateral.v1.SyncState" json:"sync_state,omitempty"`
 	EnrolledAt    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=enrolled_at,json=enrolledAt,proto3" json:"enrolled_at,omitempty"`
 	LastSeen      *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=last_seen,json=lastSeen,proto3" json:"last_seen,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -605,7 +605,7 @@ type Workload struct {
 
 func (x *Workload) Reset() {
 	*x = Workload{}
-	mi := &file_innerwall_v1_inventory_proto_msgTypes[6]
+	mi := &file_nolateral_v1_inventory_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -617,7 +617,7 @@ func (x *Workload) String() string {
 func (*Workload) ProtoMessage() {}
 
 func (x *Workload) ProtoReflect() protoreflect.Message {
-	mi := &file_innerwall_v1_inventory_proto_msgTypes[6]
+	mi := &file_nolateral_v1_inventory_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -630,7 +630,7 @@ func (x *Workload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Workload.ProtoReflect.Descriptor instead.
 func (*Workload) Descriptor() ([]byte, []int) {
-	return file_innerwall_v1_inventory_proto_rawDescGZIP(), []int{6}
+	return file_nolateral_v1_inventory_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Workload) GetWorkloadId() string {
@@ -689,11 +689,11 @@ func (x *Workload) GetLastSeen() *timestamppb.Timestamp {
 	return nil
 }
 
-var File_innerwall_v1_inventory_proto protoreflect.FileDescriptor
+var File_nolateral_v1_inventory_proto protoreflect.FileDescriptor
 
-const file_innerwall_v1_inventory_proto_rawDesc = "" +
+const file_nolateral_v1_inventory_proto_rawDesc = "" +
 	"\n" +
-	"\x1cinnerwall/v1/inventory.proto\x12\finnerwall.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"/\n" +
+	"\x1cnolateral/v1/inventory.proto\x12\fnolateral.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"/\n" +
 	"\x05Label\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value\"e\n" +
@@ -713,24 +713,24 @@ const file_innerwall_v1_inventory_proto_rawDesc = "" +
 	"\fcapabilities\x18\x02 \x03(\tR\fcapabilities\"\x8d\x01\n" +
 	"\tHostFacts\x12\x1a\n" +
 	"\bhostname\x18\x01 \x01(\tR\bhostname\x12$\n" +
-	"\x02os\x18\x02 \x01(\v2\x14.innerwall.v1.OsInfoR\x02os\x12>\n" +
+	"\x02os\x18\x02 \x01(\v2\x14.nolateral.v1.OsInfoR\x02os\x12>\n" +
 	"\n" +
-	"interfaces\x18\x03 \x03(\v2\x1e.innerwall.v1.NetworkInterfaceR\n" +
+	"interfaces\x18\x03 \x03(\v2\x1e.nolateral.v1.NetworkInterfaceR\n" +
 	"interfaces\"\xa0\x01\n" +
 	"\x10ListeningService\x122\n" +
-	"\bprotocol\x18\x01 \x01(\x0e2\x16.innerwall.v1.ProtocolR\bprotocol\x12\x12\n" +
+	"\bprotocol\x18\x01 \x01(\x0e2\x16.nolateral.v1.ProtocolR\bprotocol\x12\x12\n" +
 	"\x04port\x18\x02 \x01(\rR\x04port\x12!\n" +
 	"\fprocess_name\x18\x03 \x01(\tR\vprocessName\x12!\n" +
 	"\fprocess_path\x18\x04 \x01(\tR\vprocessPath\"\xa8\x03\n" +
 	"\bWorkload\x12\x1f\n" +
 	"\vworkload_id\x18\x01 \x01(\tR\n" +
 	"workloadId\x12+\n" +
-	"\x06labels\x18\x02 \x03(\v2\x13.innerwall.v1.LabelR\x06labels\x12-\n" +
-	"\x05facts\x18\x03 \x01(\v2\x17.innerwall.v1.HostFactsR\x05facts\x12-\n" +
-	"\x05agent\x18\x04 \x01(\v2\x17.innerwall.v1.AgentInfoR\x05agent\x121\n" +
-	"\x04mode\x18\x05 \x01(\x0e2\x1d.innerwall.v1.EnforcementModeR\x04mode\x126\n" +
+	"\x06labels\x18\x02 \x03(\v2\x13.nolateral.v1.LabelR\x06labels\x12-\n" +
+	"\x05facts\x18\x03 \x01(\v2\x17.nolateral.v1.HostFactsR\x05facts\x12-\n" +
+	"\x05agent\x18\x04 \x01(\v2\x17.nolateral.v1.AgentInfoR\x05agent\x121\n" +
+	"\x04mode\x18\x05 \x01(\x0e2\x1d.nolateral.v1.EnforcementModeR\x04mode\x126\n" +
 	"\n" +
-	"sync_state\x18\x06 \x01(\x0e2\x17.innerwall.v1.SyncStateR\tsyncState\x12;\n" +
+	"sync_state\x18\x06 \x01(\x0e2\x17.nolateral.v1.SyncStateR\tsyncState\x12;\n" +
 	"\venrolled_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"enrolledAt\x127\n" +
 	"\tlast_seen\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\blastSeenJ\x04\b\t\x10\n" +
@@ -750,46 +750,46 @@ const file_innerwall_v1_inventory_proto_rawDesc = "" +
 	"\x11SYNC_STATE_SYNCED\x10\x01\x12\x16\n" +
 	"\x12SYNC_STATE_PENDING\x10\x02\x12\x17\n" +
 	"\x13SYNC_STATE_DEGRADED\x10\x03\x12\x16\n" +
-	"\x12SYNC_STATE_OFFLINE\x10\x04BJZHgithub.com/innerwall-dev/innerwall/internal/gen/innerwall/v1;innerwallv1b\x06proto3"
+	"\x12SYNC_STATE_OFFLINE\x10\x04BFZDgithub.com/nolateral/nolateral/internal/gen/nolateral/v1;nolateralv1b\x06proto3"
 
 var (
-	file_innerwall_v1_inventory_proto_rawDescOnce sync.Once
-	file_innerwall_v1_inventory_proto_rawDescData []byte
+	file_nolateral_v1_inventory_proto_rawDescOnce sync.Once
+	file_nolateral_v1_inventory_proto_rawDescData []byte
 )
 
-func file_innerwall_v1_inventory_proto_rawDescGZIP() []byte {
-	file_innerwall_v1_inventory_proto_rawDescOnce.Do(func() {
-		file_innerwall_v1_inventory_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_innerwall_v1_inventory_proto_rawDesc), len(file_innerwall_v1_inventory_proto_rawDesc)))
+func file_nolateral_v1_inventory_proto_rawDescGZIP() []byte {
+	file_nolateral_v1_inventory_proto_rawDescOnce.Do(func() {
+		file_nolateral_v1_inventory_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_nolateral_v1_inventory_proto_rawDesc), len(file_nolateral_v1_inventory_proto_rawDesc)))
 	})
-	return file_innerwall_v1_inventory_proto_rawDescData
+	return file_nolateral_v1_inventory_proto_rawDescData
 }
 
-var file_innerwall_v1_inventory_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_innerwall_v1_inventory_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
-var file_innerwall_v1_inventory_proto_goTypes = []any{
-	(Protocol)(0),                 // 0: innerwall.v1.Protocol
-	(EnforcementMode)(0),          // 1: innerwall.v1.EnforcementMode
-	(SyncState)(0),                // 2: innerwall.v1.SyncState
-	(*Label)(nil),                 // 3: innerwall.v1.Label
-	(*NetworkInterface)(nil),      // 4: innerwall.v1.NetworkInterface
-	(*OsInfo)(nil),                // 5: innerwall.v1.OsInfo
-	(*AgentInfo)(nil),             // 6: innerwall.v1.AgentInfo
-	(*HostFacts)(nil),             // 7: innerwall.v1.HostFacts
-	(*ListeningService)(nil),      // 8: innerwall.v1.ListeningService
-	(*Workload)(nil),              // 9: innerwall.v1.Workload
+var file_nolateral_v1_inventory_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_nolateral_v1_inventory_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_nolateral_v1_inventory_proto_goTypes = []any{
+	(Protocol)(0),                 // 0: nolateral.v1.Protocol
+	(EnforcementMode)(0),          // 1: nolateral.v1.EnforcementMode
+	(SyncState)(0),                // 2: nolateral.v1.SyncState
+	(*Label)(nil),                 // 3: nolateral.v1.Label
+	(*NetworkInterface)(nil),      // 4: nolateral.v1.NetworkInterface
+	(*OsInfo)(nil),                // 5: nolateral.v1.OsInfo
+	(*AgentInfo)(nil),             // 6: nolateral.v1.AgentInfo
+	(*HostFacts)(nil),             // 7: nolateral.v1.HostFacts
+	(*ListeningService)(nil),      // 8: nolateral.v1.ListeningService
+	(*Workload)(nil),              // 9: nolateral.v1.Workload
 	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
 }
-var file_innerwall_v1_inventory_proto_depIdxs = []int32{
-	5,  // 0: innerwall.v1.HostFacts.os:type_name -> innerwall.v1.OsInfo
-	4,  // 1: innerwall.v1.HostFacts.interfaces:type_name -> innerwall.v1.NetworkInterface
-	0,  // 2: innerwall.v1.ListeningService.protocol:type_name -> innerwall.v1.Protocol
-	3,  // 3: innerwall.v1.Workload.labels:type_name -> innerwall.v1.Label
-	7,  // 4: innerwall.v1.Workload.facts:type_name -> innerwall.v1.HostFacts
-	6,  // 5: innerwall.v1.Workload.agent:type_name -> innerwall.v1.AgentInfo
-	1,  // 6: innerwall.v1.Workload.mode:type_name -> innerwall.v1.EnforcementMode
-	2,  // 7: innerwall.v1.Workload.sync_state:type_name -> innerwall.v1.SyncState
-	10, // 8: innerwall.v1.Workload.enrolled_at:type_name -> google.protobuf.Timestamp
-	10, // 9: innerwall.v1.Workload.last_seen:type_name -> google.protobuf.Timestamp
+var file_nolateral_v1_inventory_proto_depIdxs = []int32{
+	5,  // 0: nolateral.v1.HostFacts.os:type_name -> nolateral.v1.OsInfo
+	4,  // 1: nolateral.v1.HostFacts.interfaces:type_name -> nolateral.v1.NetworkInterface
+	0,  // 2: nolateral.v1.ListeningService.protocol:type_name -> nolateral.v1.Protocol
+	3,  // 3: nolateral.v1.Workload.labels:type_name -> nolateral.v1.Label
+	7,  // 4: nolateral.v1.Workload.facts:type_name -> nolateral.v1.HostFacts
+	6,  // 5: nolateral.v1.Workload.agent:type_name -> nolateral.v1.AgentInfo
+	1,  // 6: nolateral.v1.Workload.mode:type_name -> nolateral.v1.EnforcementMode
+	2,  // 7: nolateral.v1.Workload.sync_state:type_name -> nolateral.v1.SyncState
+	10, // 8: nolateral.v1.Workload.enrolled_at:type_name -> google.protobuf.Timestamp
+	10, // 9: nolateral.v1.Workload.last_seen:type_name -> google.protobuf.Timestamp
 	10, // [10:10] is the sub-list for method output_type
 	10, // [10:10] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name
@@ -797,27 +797,27 @@ var file_innerwall_v1_inventory_proto_depIdxs = []int32{
 	0,  // [0:10] is the sub-list for field type_name
 }
 
-func init() { file_innerwall_v1_inventory_proto_init() }
-func file_innerwall_v1_inventory_proto_init() {
-	if File_innerwall_v1_inventory_proto != nil {
+func init() { file_nolateral_v1_inventory_proto_init() }
+func file_nolateral_v1_inventory_proto_init() {
+	if File_nolateral_v1_inventory_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_innerwall_v1_inventory_proto_rawDesc), len(file_innerwall_v1_inventory_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nolateral_v1_inventory_proto_rawDesc), len(file_nolateral_v1_inventory_proto_rawDesc)),
 			NumEnums:      3,
 			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_innerwall_v1_inventory_proto_goTypes,
-		DependencyIndexes: file_innerwall_v1_inventory_proto_depIdxs,
-		EnumInfos:         file_innerwall_v1_inventory_proto_enumTypes,
-		MessageInfos:      file_innerwall_v1_inventory_proto_msgTypes,
+		GoTypes:           file_nolateral_v1_inventory_proto_goTypes,
+		DependencyIndexes: file_nolateral_v1_inventory_proto_depIdxs,
+		EnumInfos:         file_nolateral_v1_inventory_proto_enumTypes,
+		MessageInfos:      file_nolateral_v1_inventory_proto_msgTypes,
 	}.Build()
-	File_innerwall_v1_inventory_proto = out.File
-	file_innerwall_v1_inventory_proto_goTypes = nil
-	file_innerwall_v1_inventory_proto_depIdxs = nil
+	File_nolateral_v1_inventory_proto = out.File
+	file_nolateral_v1_inventory_proto_goTypes = nil
+	file_nolateral_v1_inventory_proto_depIdxs = nil
 }
