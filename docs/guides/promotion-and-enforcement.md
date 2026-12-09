@@ -71,9 +71,9 @@ Established traffic is accepted before any rule, so a change that takes a permis
 
 - the first transaction an agent process applies to a table of this layout before it has installed anything itself, whatever the transaction changes: at a start that finds the kernel behind the persisted desired state (a revision not yet activated, a set generation the kernel does not record), or at the first snapshot after a start that could not load its persisted state, because the process cannot say member for member what the kernel enforced before;
 - the reinstall of the table by a running daemon after the kill switch removed it, since nothing was enforced while it was gone;
-- the first desired state built into a host that had no table and nothing persisted to restore, such as a host rebooted after the upgrade to this release and before its first synchronization.
+- the first desired state built into a host that had no table and nothing persisted to restore.
 
-Any other change to an enforced workload, and the move out of enforced mode, runs a narrower pass over the connections already marked revoked only, to delete those policy admits again. No pass runs on a workload in visibility or simulation (a simulated workload's agent runs it with writes off instead, for [the estimate](#the-estimate-of-open-sessions)), at a start that restores the persisted desired state onto an intact table that already holds it or into a table a reboot removed, or at the upgrade's one rebuild of the table.
+Any other change to an enforced workload, and the move out of enforced mode, runs a narrower pass over the connections already marked revoked only, to delete those policy admits again. No pass runs on a workload in visibility or simulation (a simulated workload's agent runs it with writes off instead, for [the estimate](#the-estimate-of-open-sessions)), at a start that restores the persisted desired state onto an intact table that already holds it or into a table a reboot removed, or at the one rebuild of a table of an earlier layout.
 
 Policy distribution never waits for a pass: the agent records the pending work durably before it applies the change, so a restart resumes it once the agent has read back what the kernel holds (a record that does not verify is resumed as a full pass), and changes that arrive while a pass runs are coalesced into the next. Before each batch of 256 connections the pass checks that no newer installed state has replaced the one it judges against, and stops if one has, so a permission restored meanwhile is not undone; a pass against the newer state follows. A pass that cannot read the connection-tracking table is reported incomplete and stays pending; it runs again after the agent's next convergence, or at its next start.
 
@@ -90,7 +90,7 @@ Policy distribution never waits for a pass: the agent records the pending work d
 - A pass judges at most 1,048,576 tracked connections; one cut short at that limit is reported incomplete, and the connections past it are not reviewed until the next pass.
 - The mark write cannot be made conditional on the connection's identity, so a new connection that reuses the same addresses and ports between the pass's read and its write is revoked wrongly, until a later pass finds that policy admits it and deletes its entry; passes run only after changes, so that can be long after its ends gave up.
 - A deletion names the connection's kernel id, but the id is not proof of identity: on kernel 6.8 a new connection on a reused address and port pair was given the id of the one just removed.
-- A start that rebuilds the table from the persisted desired state, after a reboot or after the kill switch with the daemon restarted, runs no pass; connections opened while the table was absent are reviewed only by the next full pass. The upgrade to this release runs no pass either; the first full pass afterwards reviews every connection a peer opened to the host, including ones admitted by rules removed long before.
+- A start that rebuilds the table from the persisted desired state, after a reboot or after the kill switch with the daemon restarted, runs no pass; connections opened while the table was absent are reviewed only by the next full pass.
 - A pass judges only what the connection-tracking table says. A connection whose addresses or ports the kernel rewrites, or one another connection expected, is never revoked, so a peer removed from policy keeps such a session until it ends.
 - The behaviour was measured on kernels 5.14, 6.8, 6.18 and 7.2 with nftables 1.0.9, in IPv4 and IPv6. Kernels and distributions other than those are not checked.
 
@@ -131,11 +131,12 @@ Root on the host can remove enforcement at any time, without the control plane:
 sudo /usr/local/bin/nolateral-agent down
 ```
 
-It deletes the owned table and nothing else, and says what it did and what happens next:
+It deletes the owned table, and a table named `innerwall` that v0.6 and earlier installed when the host still holds one, and nothing else, and says which tables it removed and what happens next:
 
 ```text
 ENFORCEMENT REMOVED FROM THIS HOST.
-The owned nftables table "nolateral" was deleted. This agent no longer evaluates or drops any inbound connection; every other firewall table on the host is untouched.
+The owned nftables table "nolateral" was deleted.
+This agent no longer evaluates or drops any inbound connection; every other firewall table on the host is untouched.
 ```
 
 The persisted desired state stays on disk, so the removal lasts only until the agent's next convergence:

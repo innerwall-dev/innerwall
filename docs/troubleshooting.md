@@ -146,17 +146,17 @@ Connections opened after that carry byte counts; ones already open stay at zero.
 
 **Symptom.** After the control plane is upgraded, a workload reads **Degraded** with a refusal naming two contract versions (`nolateral workload status` prints it on the refusal line), the control plane logs `sync stream refused: the agent speaks another contract version`, and the agent's journal repeats `sync stream ended; reconnecting` with the same refusal.
 
-**Cause.** The agent and the control plane are of releases with different wire contracts. v0.7.0 speaks contract version 1; a v0.6 or earlier agent announces none, which reads as version 0. The two ends synchronize only at the same version, so the control plane ends the stream before sending anything. The agent keeps enforcing what it holds and keeps redialing; its flow reports and renewals still arrive, but no policy change reaches the host.
+**Cause.** The agent and the control plane are of releases with different wire contracts. v0.7.0 speaks contract version 1; an agent that announces none reads as version 0. The two ends synchronize only at the same version, so the control plane ends the stream before sending anything. The agent keeps enforcing what it holds and keeps redialing; its flow reports and renewals still arrive, but no policy change reaches the host.
 
-**Remedy.** Upgrade the agent to the control plane's release ([from v0.6 to v0.7](guides/upgrading.md#from-v06-to-v07)). Its next stream is served.
+**Remedy.** Upgrade the agent to the control plane's release ([the agents](guides/upgrading.md#the-agents)). Its next stream is served. A v0.6 agent does not reach a v0.7.0 control plane at all: v0.7.0 is installed fresh, and each host moves by enrolling again ([from v0.6 to v0.7](guides/upgrading.md#from-v06-to-v07)).
 
-### Enforcement removed on host after a reboot during the upgrade
+### Enforcement removed on host after a reboot during the move from v0.6
 
-**Symptom.** A host whose agent was just upgraded to v0.7 was rebooted, and its workload reads **Enforcement removed on host**, or Offline while the control plane is unreachable; `sudo nft list table inet nolateral` finds no table, and the agent logged `PERSISTED DESIRED STATE NOT RESTORED` naming the earlier release's policy file.
+**Symptom.** A host being moved from v0.6 was rebooted after its earlier agent was removed, and `sudo nft list tables inet` lists neither `nolateral` nor `innerwall`; once the new agent is enrolled, its workload reads **Enforcement removed on host** until its first snapshot is applied.
 
-**Cause.** The upgraded agent loads nothing from the earlier release's policy file. The earlier table survives the upgrade itself, but not a reboot, and until the agent's first synchronization it has no desired state of its own to rebuild it from. The host is unenforced until then, and the agent's start log and its effective-state reason say so: `no owned table is in the kernel, so nothing is enforced on this host until the first snapshot builds the table`. Where no reboot came between, the same line reads `the table it installed keeps enforcing until the first snapshot`.
+**Cause.** Kernel rules do not survive a reboot, and the earlier agent that restored its table at start is gone. Until the new agent's first snapshot builds the `nolateral` table, nothing is enforced on the host.
 
-**Remedy.** Let the agent reach the control plane: its first snapshot builds the table and, on an enforced workload, is followed by a full reconciliation pass. Keep the control plane reachable while agents are upgraded, and reboot a host only once its workload reads synced.
+**Remedy.** Enroll the new agent and let it reach the control plane: its first snapshot builds the table. The new workload starts in visibility, so the host drops nothing until it is simulated and promoted ([from v0.6 to v0.7](guides/upgrading.md#from-v06-to-v07)).
 
 ### A session that policy no longer admits is still open
 

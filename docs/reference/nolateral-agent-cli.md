@@ -5,7 +5,7 @@ The agent binary, `nolateral-agent`, runs on each Linux workload: it enrolls, ho
 ## Conventions
 
 - **Root.** The agent runs as root: it programs nftables and subscribes to the kernel's connection-tracking events.
-- **The state directory** holds the agent's key (`workload.key`), credential (`workload.crt`), the trust bundle (`ca-bundle.crt`), the persisted desired state (`desired-host.bin`, with the rule marks in `marks.bin`), and, while a reconciliation pass over tracked connections is pending, its record (`reconcile-host.bin`), which a restart resumes ([connections already open](../guides/promotion-and-enforcement.md#connections-already-open)). An agent upgraded from the earlier release also finds that release's `policy.bin` there: it loads nothing from it, and removes it once its first desired state is installed ([upgrading](../guides/upgrading.md#what-an-upgraded-agent-does)). `--state-dir` names it; without the flag, `NOLATERAL_AGENT_STATE_DIR` does; otherwise it is `/var/lib/nolateral-agent`.
+- **The state directory** holds the agent's key (`workload.key`), credential (`workload.crt`), the trust bundle (`ca-bundle.crt`), the persisted desired state (`desired-host.bin`, with the rule marks in `marks.bin`), and, while a reconciliation pass over tracked connections is pending, its record (`reconcile-host.bin`), which a restart resumes ([connections already open](../guides/promotion-and-enforcement.md#connections-already-open)). A `policy.bin` in the format of v0.6 or earlier, if one is found there, is recognized and loads nothing; the agent removes it once its first desired state is installed. `--state-dir` names it; without the flag, `NOLATERAL_AGENT_STATE_DIR` does; otherwise it is `/var/lib/nolateral-agent`.
 - **Flags** take one dash or two; no command takes a positional argument. `nolateral-agent <command> -h` prints a command's flags.
 
 | Environment variable | Read by | Stands for |
@@ -37,7 +37,7 @@ Enrollment refuses a state directory that already holds a valid credential, and 
 nolateral-agent daemon --server HOST:PORT [flags]
 ```
 
-Runs the agent. On start it restores the persisted desired state from the state directory before it dials anything, then holds the sync stream (desired state as a snapshot, then changes of sets and of desired state), persists each piece durably and converges the owned table to it, answering with the effective state read back from the kernel, observes inbound connections, ships aggregated flow windows on their own calls, reports inventory and heartbeats, and renews its credential. It leaves the kernel rules in place when it exits. An expired credential never stops it ([credential lifecycle](../guides/credential-lifecycle.md)).
+Runs the agent. On start it restores the persisted desired state from the state directory before it dials anything, then holds the sync stream (desired state as a snapshot, then changes of sets and of desired state), persists each piece durably and converges the owned table to it, answering with the effective state read back from the kernel, observes inbound connections, ships aggregated flow windows on their own calls, reports inventory and heartbeats, and renews its credential. Once its owned table is installed it removes a table named `innerwall`, which v0.6 and earlier installed, if the kernel holds one, never before ([from v0.6 to v0.7](../guides/upgrading.md#from-v06-to-v07)). It leaves the kernel rules in place when it exits. An expired credential never stops it ([credential lifecycle](../guides/credential-lifecycle.md)).
 
 <!-- properties -->
 | Name | Default | Description |
@@ -76,7 +76,7 @@ Renews the credential in the state directory once, by hand. The daemon renews by
 nolateral-agent down [--state-dir DIR] [--nft-table NAME]
 ```
 
-The local kill switch: deletes the owned nftables table and nothing else, without the control plane, and prints what it did and what happens next. The persisted desired state stays on disk: a running daemon reinstalls the table at its next convergence, on the next piece of desired state or new stream, and a restarted one on start, so keeping enforcement off means stopping the daemon too ([the kill switch](../guides/promotion-and-enforcement.md#the-kill-switch)).
+The local kill switch: deletes the owned nftables table, and a table named `innerwall` that v0.6 and earlier installed when the host still holds one, and nothing else, without the control plane, and prints which tables it removed and what happens next. The persisted desired state stays on disk: a running daemon reinstalls the table at its next convergence, on the next piece of desired state or new stream, and a restarted one on start, so keeping enforcement off means stopping the daemon too ([the kill switch](../guides/promotion-and-enforcement.md#the-kill-switch)).
 
 <!-- properties -->
 | Name | Default | Description |
