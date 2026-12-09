@@ -511,7 +511,7 @@ func TestNetnsRole(t *testing.T) {
 		// A running daemon after the kill switch: its next convergence
 		// builds the table whole again from the desired state it holds.
 		d := newAgentDriver(nil)
-		if _, err := d.rec.Load(); err != nil {
+		if _, err := d.rec.Load(context.Background()); err != nil {
 			t.Fatal(err)
 		}
 		if present, err := nft.TablePresent(context.Background(), nil, tableName); err != nil || present {
@@ -708,7 +708,7 @@ func runTarget(t *testing.T) {
 	// The classifier is wrapped to record every raw mark the kernel
 	// reports, so the test can see the foreign bits beside ours.
 	agent := newAgentDriver(nil)
-	if _, err := agent.rec.Load(); err != nil {
+	if _, err := agent.rec.Load(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	store := agent.rec
@@ -866,7 +866,7 @@ func runUntracked(t *testing.T) {
 		t.Fatalf("installing the notrack table: %v", err)
 	}
 	agent := newAgentDriver(nil)
-	if _, err := agent.rec.Load(); err != nil {
+	if _, err := agent.rec.Load(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	obs := &observed{}
@@ -958,7 +958,7 @@ func runVisibility(t *testing.T) {
 	upTarget(t)
 
 	agent := newAgentDriver(nil)
-	if loaded, err := agent.rec.Load(); err != nil || loaded {
+	if loaded, err := agent.rec.Load(context.Background()); err != nil || loaded {
 		t.Fatalf("a fresh state directory loaded desired state: %v, %v", loaded, err)
 	}
 	store := agent.rec

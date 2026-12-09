@@ -316,6 +316,50 @@ func TestRestoreFailureWithNoTableReportsAbsent(t *testing.T) {
 	}
 }
 
+// tablesUnreadable is a kernel whose list of tables cannot be read.
+type tablesUnreadable struct{ *nfttest.Kernel }
+
+func (tablesUnreadable) Tables(context.Context) ([]string, error) {
+	return nil, errors.New("listing tables: permission denied")
+}
+
+// TestEarlierPolicyFileWithTableStateUnreadable is a start onto only the
+// earlier release's policy file when the owned table's presence cannot be
+// read: nothing is loaded or installed, and the reason says the table's
+// state could not be read, claiming neither that the earlier table keeps
+// enforcing nor that nothing is enforced (ADR-0024 decision 17).
+func TestEarlierPolicyFileWithTableStateUnreadable(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(EarlierPolicyPath(dir), []byte("innerwall-policy-v1\nwhatever"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	k := &nfttest.Kernel{}
+	r := New(Config{
+		Target: HostTarget, Runner: tablesUnreadable{k}, File: File{Path: FilePath(dir, HostTarget)},
+		Earlier: EarlierPolicyPath(dir), MarksPath: nft.MarksPath(dir), Log: quiet,
+	})
+	check := func(what, text string) {
+		t.Helper()
+		if !strings.Contains(text, "earlier release") || !strings.Contains(text, "the owned table's state could not be read (listing tables: permission denied)") ||
+			strings.Contains(text, "keeps enforcing") || strings.Contains(text, "nothing is enforced") {
+			t.Fatalf("%s = %q", what, text)
+		}
+	}
+	loaded, err := r.Load(context.Background())
+	if loaded || err == nil {
+		t.Fatalf("load = %v, %v", loaded, err)
+	}
+	check("load error", err.Error())
+	eff := r.Effective(context.Background())
+	if eff.GetInbound().GetActivation() != unknown {
+		t.Fatalf("effective = %v", eff)
+	}
+	check("effective reason", eff.GetInbound().GetReason())
+	if len(k.Applied()) != 0 || !r.Expected() {
+		t.Fatalf("applied %d transactions, expected = %v", len(k.Applied()), r.Expected())
+	}
+}
+
 // TestRestartReadsBackWithoutApplying is a daemon restart: a new
 // reconciler loads the persisted state and reports the kernel's revision,
 // mode and generations before it applies anything.
@@ -324,7 +368,7 @@ func TestRestartReadsBackWithoutApplying(t *testing.T) {
 	baseline(g)
 	applies := len(g.k.Applied())
 	r := g.reconciler()
-	if ok, err := r.Load(); !ok || err != nil {
+	if ok, err := r.Load(context.Background()); !ok || err != nil {
 		t.Fatalf("load = %v, %v", ok, err)
 	}
 	eff := r.Effective(context.Background())

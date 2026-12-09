@@ -205,6 +205,11 @@ const earlierLayout = `table inet innerwall {
 }
 `
 
+// keepsEnforcing is what the reason says of a target whose only persisted
+// state is the earlier release's policy file while the earlier table is
+// in the kernel.
+const keepsEnforcing = "the table it installed keeps enforcing until the first snapshot"
+
 // TestEarlierPolicyFileThroughTheDaemon is an agent upgraded onto the
 // earlier release's state: its policy file and the table it installed.
 // Nothing is loaded from the file and the kernel is left as it is: the
@@ -233,8 +238,8 @@ func TestEarlierPolicyFileThroughTheDaemon(t *testing.T) {
 	if err := os.WriteFile(reconcile.EarlierPolicyPath(a.dir), append(append([]byte("innerwall-policy-v1\n"), body...), sum[:]...), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := a.host.Restore(context.Background()); err == nil {
-		t.Fatal("restoring onto the earlier policy file reported nothing")
+	if err := a.host.Restore(context.Background()); err == nil || !strings.Contains(err.Error(), keepsEnforcing) || strings.Contains(err.Error(), "nothing is enforced") {
+		t.Fatalf("restoring onto the earlier policy file with its table present = %v", err)
 	}
 	if n := len(a.k.Applied()); n != 1 {
 		t.Fatalf("the restore wrote the kernel: %d transactions", n)
@@ -266,7 +271,8 @@ func TestEarlierPolicyFileThroughTheDaemon(t *testing.T) {
 		}
 	}
 	if eff := a.rec.Effective(context.Background()); eff.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN ||
-		!strings.Contains(eff.GetInbound().GetReason(), "earlier release") {
+		!strings.Contains(eff.GetInbound().GetReason(), "earlier release") || !strings.Contains(eff.GetInbound().GetReason(), keepsEnforcing) ||
+		strings.Contains(eff.GetInbound().GetReason(), "nothing is enforced") {
 		t.Fatalf("effective state before the first snapshot = %v", eff)
 	}
 	if len(a.k.Applied()) != 1 || !exists(reconcile.EarlierPolicyPath(a.dir)) {

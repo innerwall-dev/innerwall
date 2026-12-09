@@ -31,8 +31,9 @@ type Config struct {
 	// for the target, recognized and never read (ADR-0024 decision 17):
 	// while it is on disk and no desired state is, the target loads
 	// nothing, leaves the kernel as it is, so the earlier table keeps
-	// enforcing, and reports why; it is removed once a desired state has
-	// been activated. Empty for a target that has none.
+	// enforcing (or, after a reboot, nothing does), and reports which; it
+	// is removed once a desired state has been activated. Empty for a
+	// target that has none.
 	Earlier string
 	// MarksPath is the target's mark allocation. The earlier release wrote
 	// the same allocation in the same format, so connections admitted
@@ -207,7 +208,7 @@ func (r *Reconciler) Expected() bool {
 // as it is: no substitute ruleset is installed, and the error is returned
 // to be reported.
 func (r *Reconciler) Restore(ctx context.Context) error {
-	loaded, err := r.Load()
+	loaded, err := r.Load(ctx)
 	if err != nil || !loaded {
 		return err
 	}
@@ -226,8 +227,10 @@ func (r *Reconciler) Restore(ctx context.Context) error {
 // snapshot arrives. With no desired state on disk, the earlier release's
 // policy file is recognized and loads nothing the same way: the table the
 // earlier agent installed keeps enforcing until the first snapshot
-// rebuilds it (ADR-0024 decision 17).
-func (r *Reconciler) Load() (bool, error) {
+// rebuilds it, and a host rebooted since has no table and enforces
+// nothing until then (ADR-0024 decision 17). The reason says which, from
+// the owned table's presence in the kernel (earlierReason).
+func (r *Reconciler) Load(ctx context.Context) (bool, error) {
 	r.loadMarks()
 	if r.cfg.Connections != nil {
 		if kind := r.loadPending(); kind != passNone {
@@ -252,7 +255,7 @@ func (r *Reconciler) Load() (bool, error) {
 		if err == nil || errors.Is(err, ErrNewerFormat) {
 			err = fmt.Errorf("%w: %s", ErrCorrupt, r.cfg.Earlier)
 		}
-		err = fmt.Errorf("the policy file of an earlier release is loaded by no agent of this one; the table it installed keeps enforcing until the first snapshot: %w", err)
+		err = fmt.Errorf("the policy file of an earlier release is loaded by no agent of this one; %s: %w", r.earlierReason(ctx), err)
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		r.expected, r.loadErr = true, err
@@ -278,6 +281,24 @@ func (r *Reconciler) Load() (bool, error) {
 	r.held = h
 	r.restored = true
 	return true, nil
+}
+
+// earlierReason says what the kernel holds for a target whose only
+// persisted state is the earlier release's policy file, which loads
+// nothing: the table the earlier agent installed while it is present, and
+// nothing at all once a reboot has removed it. The owned table is asked
+// for once, at Load, the way every heartbeat asks; a check that fails
+// claims neither.
+func (r *Reconciler) earlierReason(ctx context.Context) string {
+	present, err := nft.TablePresent(ctx, r.cfg.Runner, r.cfg.Table)
+	switch {
+	case err != nil:
+		return fmt.Sprintf("the owned table's state could not be read (%v), so whether the table it installed still enforces is not known", err)
+	case present:
+		return "the table it installed keeps enforcing until the first snapshot"
+	default:
+		return "no owned table is in the kernel, so nothing is enforced on this host until the first snapshot builds the table"
+	}
 }
 
 func (r *Reconciler) loadMarks() {

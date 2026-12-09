@@ -150,7 +150,7 @@ func runDesired(t *testing.T) {
 
 	runner := &recordingExec{}
 	r := desiredReconciler(runner)
-	if _, err := r.Load(); err != nil {
+	if _, err := r.Load(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	obs := &observed{}
