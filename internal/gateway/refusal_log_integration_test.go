@@ -10,7 +10,7 @@ import (
 	"github.com/nolateral/nolateral/internal/agent/credential"
 	"github.com/nolateral/nolateral/internal/enroll"
 	"github.com/nolateral/nolateral/internal/gateway"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/storetest"
 )
 
@@ -80,8 +80,8 @@ func TestPastGraceRefusalIsLogged(t *testing.T) {
 		t.Fatalf("logged %d past-grace refusals, want one per door (renewal, sync): %q", len(lines), lines)
 	}
 	doors := []string{
-		innerwallv1.AgentService_RenewCredential_FullMethodName,
-		innerwallv1.AgentService_Sync_FullMethodName,
+		nolateralv1.AgentService_RenewCredential_FullMethodName,
+		nolateralv1.AgentService_Sync_FullMethodName,
 	}
 	for i, line := range lines {
 		for _, want := range []string{

@@ -23,7 +23,7 @@ import (
 	"github.com/nolateral/nolateral/internal/ca/fileca"
 	"github.com/nolateral/nolateral/internal/enroll"
 	"github.com/nolateral/nolateral/internal/gateway"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/storetest"
 )
@@ -118,7 +118,7 @@ func newAgedHarness(t *testing.T, st enroll.Store, opts ...func(*gateway.Deps)) 
 // refusedSync opens a sync stream with cred and returns the refusal.
 func refusedSync(ctx context.Context, t *testing.T, h *harness, cred *tls.Certificate) error {
 	t.Helper()
-	stream, err := innerwallv1.NewAgentServiceClient(h.dial(t, cred)).Sync(ctx)
+	stream, err := nolateralv1.NewAgentServiceClient(h.dial(t, cred)).Sync(ctx)
 	if err != nil {
 		return err
 	}
@@ -129,7 +129,7 @@ func refusedSync(ctx context.Context, t *testing.T, h *harness, cred *tls.Certif
 // refusedFlows opens a flow report with cred and returns the refusal.
 func refusedFlows(ctx context.Context, t *testing.T, h *harness, cred *tls.Certificate) error {
 	t.Helper()
-	rf, err := innerwallv1.NewAgentServiceClient(h.dial(t, cred)).ReportFlows(ctx)
+	rf, err := nolateralv1.NewAgentServiceClient(h.dial(t, cred)).ReportFlows(ctx)
 	if err != nil {
 		return err
 	}

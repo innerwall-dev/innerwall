@@ -25,7 +25,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 )
 
@@ -246,7 +246,7 @@ type EnrollOptions struct {
 	BootstrapCA []byte
 	// Facts are descriptive host facts sent alongside; they never influence
 	// identity or authorization.
-	Facts *innerwallv1.HostFacts
+	Facts *nolateralv1.HostFacts
 }
 
 // EnrollResult is what the control plane granted.
@@ -254,7 +254,7 @@ type EnrollResult struct {
 	WorkloadID     identity.WorkloadID
 	CertificatePEM []byte
 	BundlePEM      []byte
-	Labels         []*innerwallv1.Label
+	Labels         []*nolateralv1.Label
 }
 
 // Enroll generates nothing and persists nothing: it exchanges the token and
@@ -274,7 +274,7 @@ func Enroll(ctx context.Context, key *ecdsa.PrivateKey, opts EnrollOptions) (*En
 	}
 	defer func() { _ = conn.Close() }()
 
-	resp, err := innerwallv1.NewEnrollmentServiceClient(conn).Enroll(ctx, &innerwallv1.EnrollRequest{
+	resp, err := nolateralv1.NewEnrollmentServiceClient(conn).Enroll(ctx, &nolateralv1.EnrollRequest{
 		ProvisioningToken: opts.Token,
 		CsrPem:            csr,
 		Facts:             opts.Facts,
@@ -341,7 +341,7 @@ func Renew(ctx context.Context, key *ecdsa.PrivateKey, opts RenewOptions) (*Rene
 	}
 	defer func() { _ = conn.Close() }()
 
-	resp, err := innerwallv1.NewAgentServiceClient(conn).RenewCredential(ctx, &innerwallv1.RenewCredentialRequest{CsrPem: csr})
+	resp, err := nolateralv1.NewAgentServiceClient(conn).RenewCredential(ctx, &nolateralv1.RenewCredentialRequest{CsrPem: csr})
 	if err != nil {
 		return nil, fmt.Errorf("credential: renew: %w", err)
 	}

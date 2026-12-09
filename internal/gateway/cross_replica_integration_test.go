@@ -10,7 +10,7 @@ import (
 
 	"github.com/nolateral/nolateral/internal/fleet"
 	"github.com/nolateral/nolateral/internal/gateway"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/readmodel"
 	"github.com/nolateral/nolateral/internal/registry"
@@ -104,7 +104,7 @@ func TestOfflineMarkFromAnotherReplicaNeverOverwritesNewerStream(t *testing.T) {
 	older.expectSnapshot()
 	older.applied()
 	waitFor(t, st, older.id, "synced on replica A", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED
 	})
 
 	older.disconnect()
@@ -116,18 +116,18 @@ func TestOfflineMarkFromAnotherReplicaNeverOverwritesNewerStream(t *testing.T) {
 	newer.expectHelloAck()
 	newer.expectSnapshot()
 	waitFor(t, st, newer.id, "pending on replica B", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_PENDING
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_PENDING
 	})
 	newer.applied()
 	waitFor(t, st, newer.id, "synced on replica B", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED
 	})
 
 	close(gate.release)
 	if gate.awaitWritten(t) {
 		t.Fatal("replica A's offline mark was written over the newer stream on replica B")
 	}
-	if w, err := st.LookupWorkload(ctx, newer.id); err != nil || w.SyncState != innerwallv1.SyncState_SYNC_STATE_SYNCED {
+	if w, err := st.LookupWorkload(ctx, newer.id); err != nil || w.SyncState != nolateralv1.SyncState_SYNC_STATE_SYNCED {
 		t.Fatalf("workload with a live stream on replica B recorded %v after replica A's offline mark (err %v)", w.SyncState, err)
 	}
 	reads := &readmodel.Reader{Store: st, Flows: st.Flows()}
@@ -160,7 +160,7 @@ func TestOfflineMarkWithNoNewerStream(t *testing.T) {
 	ag.expectSnapshot()
 	ag.applied()
 	waitFor(t, st, ag.id, "synced", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED
 	})
 
 	ag.disconnect()
@@ -169,7 +169,7 @@ func TestOfflineMarkWithNoNewerStream(t *testing.T) {
 		t.Fatal("the offline mark of a stream with no newer one was not written")
 	}
 	waitFor(t, st, ag.id, "offline", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_OFFLINE
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_OFFLINE
 	})
 	reads := &readmodel.Reader{Store: st, Flows: st.Flows()}
 	svc := &fleet.Service{Store: st, Engine: b.engine, Reads: reads, Directives: st}

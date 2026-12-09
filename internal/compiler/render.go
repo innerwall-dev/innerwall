@@ -3,7 +3,7 @@ package compiler
 import (
 	"github.com/google/uuid"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/registry"
@@ -28,9 +28,9 @@ type Inputs struct {
 // the past. A retired workload is no input to policy (ADR-0023): it is not
 // rendered, so its persisted policy and version stay as the record of what
 // it last held, and it resolves as nobody's peer.
-func Render(in *Inputs) map[identity.WorkloadID]*innerwallv1.WorkloadPolicy {
+func Render(in *Inputs) map[identity.WorkloadID]*nolateralv1.WorkloadPolicy {
 	r := newResolver(in)
-	out := make(map[identity.WorkloadID]*innerwallv1.WorkloadPolicy, len(in.Workloads))
+	out := make(map[identity.WorkloadID]*nolateralv1.WorkloadPolicy, len(in.Workloads))
 	for i := range in.Workloads {
 		w := &in.Workloads[i]
 		if w.Retired() {
@@ -67,12 +67,12 @@ func newResolver(in *Inputs) *resolver {
 	return r
 }
 
-func (r *resolver) renderWorkload(w *registry.Workload) *innerwallv1.WorkloadPolicy {
+func (r *resolver) renderWorkload(w *registry.Workload) *nolateralv1.WorkloadPolicy {
 	mode := w.Mode
-	if mode == innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED {
-		mode = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY
+	if mode == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED {
+		mode = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY
 	}
-	p := &innerwallv1.WorkloadPolicy{Mode: mode}
+	p := &nolateralv1.WorkloadPolicy{Mode: mode}
 	labels := w.LabelMap()
 	for i := range r.in.Rulesets {
 		rs := &r.in.Rulesets[i]
@@ -84,7 +84,7 @@ func (r *resolver) renderWorkload(w *registry.Workload) *innerwallv1.WorkloadPol
 			// Inbound only (ADR-0010). Admission already refuses anything
 			// else; the renderer refuses again so the rule holds even if a
 			// row reached the table by another path.
-			if !rule.Enabled || rule.Direction != innerwallv1.Direction_DIRECTION_INBOUND {
+			if !rule.Enabled || rule.Direction != nolateralv1.Direction_DIRECTION_INBOUND {
 				continue
 			}
 			p.InboundRules = append(p.InboundRules, r.renderRule(rule)...)
@@ -96,22 +96,22 @@ func (r *resolver) renderWorkload(w *registry.Workload) *innerwallv1.WorkloadPol
 // renderRule expands one authored rule into one resolved rule per protocol.
 // Peers are shared across the protocols; the rule id carries the protocol
 // so that each resolved rule is individually addressable by a delta.
-func (r *resolver) renderRule(rule *policy.Rule) []*innerwallv1.ResolvedRule {
+func (r *resolver) renderRule(rule *policy.Rule) []*nolateralv1.ResolvedRule {
 	peers := r.resolvePeers(rule.Peers)
 	entries := r.expandServices(rule)
-	out := make([]*innerwallv1.ResolvedRule, 0, len(entries))
-	for _, proto := range []innerwallv1.Protocol{innerwallv1.Protocol_PROTOCOL_TCP, innerwallv1.Protocol_PROTOCOL_UDP, innerwallv1.Protocol_PROTOCOL_ICMP} {
+	out := make([]*nolateralv1.ResolvedRule, 0, len(entries))
+	for _, proto := range []nolateralv1.Protocol{nolateralv1.Protocol_PROTOCOL_TCP, nolateralv1.Protocol_PROTOCOL_UDP, nolateralv1.Protocol_PROTOCOL_ICMP} {
 		ports, ok := entries[proto]
 		if !ok {
 			continue
 		}
-		rr := &innerwallv1.ResolvedRule{
+		rr := &nolateralv1.ResolvedRule{
 			RuleId:    rendered.RuleID(rule.ID.String(), proto),
 			Protocol:  proto,
 			PeerCidrs: append([]string(nil), peers...),
 		}
 		for _, pr := range ports {
-			rr.Ports = append(rr.Ports, &innerwallv1.PortRange{Start: pr.Start, End: pr.End})
+			rr.Ports = append(rr.Ports, &nolateralv1.PortRange{Start: pr.Start, End: pr.End})
 		}
 		out = append(out, rr)
 	}
@@ -151,13 +151,13 @@ func (r *resolver) resolvePeers(peers []policy.Peer) []string {
 // expandServices merges a rule's referenced and inline service entries
 // into port lists per protocol. A nil list means every port of the
 // protocol, which any entry with no ports establishes for its protocol.
-func (r *resolver) expandServices(rule *policy.Rule) map[innerwallv1.Protocol][]policy.PortRange {
+func (r *resolver) expandServices(rule *policy.Rule) map[nolateralv1.Protocol][]policy.PortRange {
 	return expandServices(rule, r.services)
 }
 
-func expandServices(rule *policy.Rule, services map[uuid.UUID]*policy.Service) map[innerwallv1.Protocol][]policy.PortRange {
-	out := map[innerwallv1.Protocol][]policy.PortRange{}
-	allPorts := map[innerwallv1.Protocol]bool{}
+func expandServices(rule *policy.Rule, services map[uuid.UUID]*policy.Service) map[nolateralv1.Protocol][]policy.PortRange {
+	out := map[nolateralv1.Protocol][]policy.PortRange{}
+	allPorts := map[nolateralv1.Protocol]bool{}
 	add := func(e *policy.ServiceEntry) {
 		if len(e.Ports) == 0 {
 			allPorts[e.Protocol] = true

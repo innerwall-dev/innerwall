@@ -30,7 +30,7 @@ import (
 
 	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
 	"github.com/nolateral/nolateral/internal/agent/reconcile"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 const (
@@ -170,7 +170,7 @@ func expectEcho2(t *testing.T, c net.Conn, line string) {
 	}
 }
 
-const enforced = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
+const enforced = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
 
 // inPlaceRules admit the peer to the allowed TCP port and the UDP port.
 // extra adds a rule that sorts first, which changes the chain; withPeer2
@@ -182,7 +182,7 @@ func inPlaceRules(extra, withPeer2 bool) []wantRule {
 	}
 	rules := []wantRule{
 		tcpRule(ruleA, portAllowed, tcpPeers...),
-		{id: ruleU, proto: innerwallv1.Protocol_PROTOCOL_UDP, ports: []uint32{portUDP}, peers: []string{peerIP, "10.99.1.0/24"}},
+		{id: ruleU, proto: nolateralv1.Protocol_PROTOCOL_UDP, ports: []uint32{portUDP}, peers: []string{peerIP, "10.99.1.0/24"}},
 	}
 	if extra {
 		rules = append([]wantRule{tcpRule(ruleEarly, portDenied, "10.99.0.200")}, rules...)
@@ -356,7 +356,7 @@ func runInPlaceRestart(t *testing.T) {
 	for _, s := range eff.GetInstalledSets() {
 		got[reconcile.KernelKey(s.GetSetId())] = s.GetGeneration()
 	}
-	if !maps.Equal(got, want) || eff.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED {
+	if !maps.Equal(got, want) || eff.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED {
 		t.Fatalf("effective state after a restart = %v, want generations %v", eff, want)
 	}
 	if store.Model() != nil || store.LastApply() != nft.ApplyNone {
@@ -472,7 +472,7 @@ func runLegacy(t *testing.T) {
 	if len(runner.applied()) != 0 || listing(t, "list", "table", "inet", tableName) != earlier {
 		t.Fatal("the start changed the earlier table")
 	}
-	if eff := store.Effective(ctx); eff.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN || !strings.Contains(eff.GetInbound().GetReason(), "earlier release") ||
+	if eff := store.Effective(ctx); eff.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN || !strings.Contains(eff.GetInbound().GetReason(), "earlier release") ||
 		!strings.Contains(eff.GetInbound().GetReason(), keepsEnforcing) || strings.Contains(eff.GetInbound().GetReason(), "nothing is enforced") {
 		t.Fatalf("effective state before the first snapshot = %v", eff)
 	}
@@ -483,7 +483,7 @@ func runLegacy(t *testing.T) {
 	}
 
 	// The first snapshot rebuilds the table once, in one transaction.
-	ruleAEcho := wantRule{id: ruleA, proto: innerwallv1.Protocol_PROTOCOL_TCP, ports: []uint32{portAllowed, portEcho}, peers: []string{peerIP, heldIP}}
+	ruleAEcho := wantRule{id: ruleA, proto: nolateralv1.Protocol_PROTOCOL_TCP, ports: []uint32{portAllowed, portEcho}, peers: []string{peerIP, heldIP}}
 	if err := agent.apply(ctx, enforced, ruleAEcho); err != nil {
 		t.Fatal(err)
 	}
@@ -499,7 +499,7 @@ func runLegacy(t *testing.T) {
 	if !strings.Contains(table, fmt.Sprintf("innerwall rule %s mark %d", ruleA, legacyMark)) {
 		t.Fatalf("rule A did not keep its earlier value:\n%s", table)
 	}
-	if d, id := store.Classify(liveMarkOn(t, heldIP, portEcho)); d != innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED || id != ruleA {
+	if d, id := store.Classify(liveMarkOn(t, heldIP, portEcho)); d != nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED || id != ruleA {
 		t.Fatalf("the held connection after the rebuild = %v %s, want rule A", d, id)
 	}
 	if _, err := os.Stat(reconcile.EarlierPolicyPath(dir)); !errors.Is(err, os.ErrNotExist) {

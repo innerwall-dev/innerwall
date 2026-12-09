@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/registry"
 	"github.com/nolateral/nolateral/internal/storetest"
 )
@@ -31,27 +31,27 @@ func TestKillSwitchIsReportedOnTheSyncPath(t *testing.T) {
 	a.expectHelloAck()
 	v := a.expectSnapshot().GetVersion()
 	a.applied()
-	heartbeat := func(state innerwallv1.OwnedTableState) {
-		a.send(&innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_Heartbeat{Heartbeat: &innerwallv1.Heartbeat{UptimeSeconds: 30, OwnedTable: state}}})
+	heartbeat := func(state nolateralv1.OwnedTableState) {
+		a.send(&nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_Heartbeat{Heartbeat: &nolateralv1.Heartbeat{UptimeSeconds: 30, OwnedTable: state}}})
 	}
-	heartbeat(innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT)
+	heartbeat(nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT)
 	waitFor(t, st, a.id, "present", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED && w.OwnedTable == innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED && w.OwnedTable == nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT
 	})
 
-	heartbeat(innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT)
+	heartbeat(nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT)
 	w := waitFor(t, st, a.id, "absent", func(w *registry.Workload) bool {
-		return w.OwnedTable == innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT
+		return w.OwnedTable == nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT
 	})
-	if w.OwnedTableAbsentSince == nil || w.SyncState != innerwallv1.SyncState_SYNC_STATE_SYNCED || w.EffectiveRevision != v {
+	if w.OwnedTableAbsentSince == nil || w.SyncState != nolateralv1.SyncState_SYNC_STATE_SYNCED || w.EffectiveRevision != v {
 		t.Fatalf("after the kill switch: since %v, %v v%d", w.OwnedTableAbsentSince, w.SyncState, w.EffectiveRevision)
 	}
 	since := *w.OwnedTableAbsentSince
 
-	heartbeat(innerwallv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED)
-	a.send(&innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_Heartbeat{Heartbeat: &innerwallv1.Heartbeat{UptimeSeconds: 60, DroppedFlowRecords: 1, OwnedTable: innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT}}})
+	heartbeat(nolateralv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED)
+	a.send(&nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_Heartbeat{Heartbeat: &nolateralv1.Heartbeat{UptimeSeconds: 60, DroppedFlowRecords: 1, OwnedTable: nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT}}})
 	w = waitFor(t, st, a.id, "still absent", func(w *registry.Workload) bool { return w.DroppedFlowRecords == 1 })
-	if w.OwnedTable != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT || w.OwnedTableAbsentSince == nil || !w.OwnedTableAbsentSince.Equal(since) {
+	if w.OwnedTable != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT || w.OwnedTableAbsentSince == nil || !w.OwnedTableAbsentSince.Equal(since) {
 		t.Fatalf("a later heartbeat moved the removal: %v since %v, want since %v", w.OwnedTable, w.OwnedTableAbsentSince, since)
 	}
 
@@ -63,7 +63,7 @@ func TestKillSwitchIsReportedOnTheSyncPath(t *testing.T) {
 	a.expectSnapshot()
 	a.applied()
 	w = waitFor(t, st, a.id, "present after the resent snapshot", func(w *registry.Workload) bool {
-		return w.OwnedTable == innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT
+		return w.OwnedTable == nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT
 	})
 	if w.OwnedTableAbsentSince != nil {
 		t.Fatalf("absent instant after reinstall = %v", w.OwnedTableAbsentSince)

@@ -11,7 +11,7 @@ import (
 
 	"github.com/nolateral/nolateral/internal/compiler"
 	"github.com/nolateral/nolateral/internal/enroll"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/registry"
@@ -89,34 +89,34 @@ func TestSyncStreamEndToEnd(t *testing.T) {
 	if dbSnap.GetVersion() != 1 || webSnap.GetVersion() != 1 {
 		t.Fatalf("snapshot versions %d/%d", dbSnap.GetVersion(), webSnap.GetVersion())
 	}
-	waitFor(t, st, db.id, "pending after snapshot", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_PENDING })
+	waitFor(t, st, db.id, "pending after snapshot", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_PENDING })
 	db.applied()
 	web.applied()
 	waitFor(t, st, db.id, "synced at 1", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED && w.EffectiveRevision == 1 && w.Agent.Version == "test" && w.LastSeenAt != nil
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED && w.EffectiveRevision == 1 && w.Agent.Version == "test" && w.LastSeenAt != nil
 	})
 	waitFor(t, st, web.id, "synced at 1", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED && w.EffectiveRevision == 1
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED && w.EffectiveRevision == 1
 	})
 
 	// Author a ruleset scoped to db with web as the peer, through the
 	// authoring service exactly as the command line does.
 	authoring := &policy.Authoring{Store: st, Renderer: renderer{h.engine}}
-	pg := &policy.Service{Name: "postgres", Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}}}
+	pg := &policy.Service{Name: "postgres", Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}}}
 	if err := authoring.CreateService(ctx, pg); err != nil {
 		t.Fatal(err)
 	}
 	// A service alone changes no rendered policy: no push to anyone.
 	db.expectNothing(300 * time.Millisecond)
 	rs := &policy.Ruleset{Name: "web-to-db", Enabled: true, Scope: policy.Selector{"role": {"db"}}, Rules: []policy.Rule{{
-		Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+		Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 		Peers:      []policy.Peer{{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"web"}}}},
 		ServiceIDs: []uuid.UUID{pg.ID},
 	}}}
 	if err := authoring.CreateRuleset(ctx, rs); err != nil {
 		t.Fatal(err)
 	}
-	ruleID := rendered.RuleID(rs.Rules[0].ID.String(), innerwallv1.Protocol_PROTOCOL_TCP)
+	ruleID := rendered.RuleID(rs.Rules[0].ID.String(), nolateralv1.Protocol_PROTOCOL_TCP)
 
 	// db receives the new segment, then the set holding web's addresses,
 	// then desired revision 2 naming them, in that order.
@@ -136,10 +136,10 @@ func TestSyncStreamEndToEnd(t *testing.T) {
 	if p, _ := st.GetWorkloadPolicy(ctx, web.id); p.GetVersion() != 1 {
 		t.Fatalf("web revision = %d", p.GetVersion())
 	}
-	waitFor(t, st, db.id, "pending at 2", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_PENDING })
+	waitFor(t, st, db.id, "pending at 2", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_PENDING })
 	db.applied()
 	waitFor(t, st, db.id, "synced at 2", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED && w.EffectiveRevision == 2
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED && w.EffectiveRevision == 2
 	})
 	persisted, _ := st.GetWorkloadPolicy(ctx, db.id)
 	if persisted.GetVersion() != 2 || !rendered.Equal(persisted, got) {
@@ -153,20 +153,20 @@ func TestSyncStreamEndToEnd(t *testing.T) {
 	// Disconnect and reconnect: a fresh snapshot at the current revision;
 	// OFFLINE in between.
 	db.disconnect()
-	waitFor(t, st, db.id, "offline", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_OFFLINE })
+	waitFor(t, st, db.id, "offline", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_OFFLINE })
 	db.connect(facts("db-1", "10.0.0.10/24"))
 	db.expectHelloAck()
 	if snap := db.expectSnapshot(); snap.GetVersion() != 2 || !rendered.Equal(snap, got) {
 		t.Fatalf("reconnect snapshot = %v", snap)
 	}
 	db.applied()
-	waitFor(t, st, db.id, "synced after reconnect", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED })
+	waitFor(t, st, db.id, "synced after reconnect", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED })
 
 	// A facts change on the peer changes the set's members and nothing
 	// else: one piece of that set, and db's revision stays.
-	web.send(&innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_Inventory{Inventory: &innerwallv1.InventoryReport{
+	web.send(&nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_Inventory{Inventory: &nolateralv1.InventoryReport{
 		Facts:             facts("web-1", "10.0.0.99/24"),
-		ListeningServices: []*innerwallv1.ListeningService{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Port: 443, ProcessName: "httpd"}},
+		ListeningServices: []*nolateralv1.ListeningService{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Port: 443, ProcessName: "httpd"}},
 	}}})
 	got = db.expectUpdate()
 	if kinds := pieceKinds(db.held.pieces); len(kinds) != 1 || (kinds[0] != "set" && kinds[0] != "set_change") {
@@ -175,14 +175,14 @@ func TestSyncStreamEndToEnd(t *testing.T) {
 	if got.GetVersion() != 2 || !slices.Equal(got.GetInboundRules()[0].GetPeerCidrs(), []string{"10.0.0.99/32"}) {
 		t.Fatalf("after the facts change = %v", got)
 	}
-	waitFor(t, st, db.id, "pending on the set change", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_PENDING })
+	waitFor(t, st, db.id, "pending on the set change", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_PENDING })
 	db.applied()
-	waitFor(t, st, db.id, "synced on the set change", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED })
+	waitFor(t, st, db.id, "synced on the set change", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED })
 	if svcs, _ := st.ListListeningServices(ctx, web.id); len(svcs) != 1 || svcs[0].Port != 443 || svcs[0].ProcessName != "httpd" {
 		t.Fatalf("listening services = %+v", svcs)
 	}
 	// An identical report changes nothing.
-	web.send(&innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_Inventory{Inventory: &innerwallv1.InventoryReport{Facts: facts("web-1", "10.0.0.99/24")}}})
+	web.send(&nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_Inventory{Inventory: &nolateralv1.InventoryReport{Facts: facts("web-1", "10.0.0.99/24")}}})
 	db.expectNothing(300 * time.Millisecond)
 
 	// A failed activation: DEGRADED with the reason, and never answered
@@ -190,27 +190,27 @@ func TestSyncStreamEndToEnd(t *testing.T) {
 	// the agent reports the revision committed.
 	db.failed("simulated apply failure")
 	waitFor(t, st, db.id, "degraded", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_DEGRADED && w.SyncError == "simulated apply failure" && w.LastApplyFailedAt != nil
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_DEGRADED && w.SyncError == "simulated apply failure" && w.LastApplyFailedAt != nil
 	})
 	db.expectNothing(300 * time.Millisecond)
 	db.applied()
 	waitFor(t, st, db.id, "synced after recovery", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED && w.EffectiveRevision == 2 && w.SyncError == ""
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED && w.EffectiveRevision == 2 && w.SyncError == ""
 	})
 
 	// Heartbeat lands in the record.
-	db.send(&innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_Heartbeat{Heartbeat: &innerwallv1.Heartbeat{UptimeSeconds: 5, DroppedFlowRecords: 9}}})
+	db.send(&nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_Heartbeat{Heartbeat: &nolateralv1.Heartbeat{UptimeSeconds: 5, DroppedFlowRecords: 9}}})
 	waitFor(t, st, db.id, "heartbeat", func(w *registry.Workload) bool { return w.DroppedFlowRecords == 9 })
 
 	// A mode change is a new desired revision and nothing else.
-	if err := st.SetWorkloadMode(ctx, db.id, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED); err != nil {
+	if err := st.SetWorkloadMode(ctx, db.id, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := h.engine.Render(ctx); err != nil {
 		t.Fatal(err)
 	}
 	got = db.expectUpdate()
-	if kinds := pieceKinds(db.held.pieces); !slices.Equal(kinds, []string{"desired"}) || got.GetVersion() != 3 || got.GetMode() != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED {
+	if kinds := pieceKinds(db.held.pieces); !slices.Equal(kinds, []string{"desired"}) || got.GetVersion() != 3 || got.GetMode() != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED {
 		t.Fatalf("mode change = %v %v", kinds, got)
 	}
 	db.applied()
@@ -236,7 +236,7 @@ func TestSyncStreamEndToEnd(t *testing.T) {
 	db.h = h2
 	db.connect(nil)
 	db.expectHelloAck()
-	if snap := db.expectSnapshot(); snap.GetVersion() != 3 || snap.GetMode() != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED {
+	if snap := db.expectSnapshot(); snap.GetVersion() != 3 || snap.GetMode() != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED {
 		t.Fatalf("snapshot after restart = %v", snap)
 	}
 	db.disconnect()
@@ -254,11 +254,11 @@ func TestSyncRequiresHelloFirst(t *testing.T) {
 	a := enrollAgent(t, h, token, "h")
 	cred, _, _ := a.cred.Load()
 	conn := h.dial(t, &cred)
-	stream, err := innerwallv1.NewAgentServiceClient(conn).Sync(ctx)
+	stream, err := nolateralv1.NewAgentServiceClient(conn).Sync(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := stream.Send(&innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_Heartbeat{Heartbeat: &innerwallv1.Heartbeat{}}}); err != nil {
+	if err := stream.Send(&nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_Heartbeat{Heartbeat: &nolateralv1.Heartbeat{}}}); err != nil {
 		t.Fatal(err)
 	}
 	_, err = stream.Recv()
@@ -290,7 +290,7 @@ func TestSecondStreamSupersedesFirst(t *testing.T) {
 		t.Fatal("first stream was not ended")
 	}
 	a.applied()
-	waitFor(t, st, a.id, "synced on second stream", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED })
+	waitFor(t, st, a.id, "synced on second stream", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED })
 }
 
 // renderer adapts the engine to the authoring service's interface, as the

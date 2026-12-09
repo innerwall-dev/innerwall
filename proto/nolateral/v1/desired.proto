@@ -1,8 +1,8 @@
 syntax = "proto3";
 
-package innerwall.v1;
+package nolateral.v1;
 
-option go_package = "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1;innerwallv1";
+option go_package = "github.com/nolateral/nolateral/internal/gen/nolateral/v1;nolateralv1";
 
 // Desired and effective state per target (ADR-0024).
 //
@@ -20,8 +20,8 @@ option go_package = "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v
 // alone (ADR-0024 decision 2).
 
 import "google/protobuf/timestamp.proto";
-import "innerwall/v1/inventory.proto";
-import "innerwall/v1/policy.proto";
+import "nolateral/v1/inventory.proto";
+import "nolateral/v1/policy.proto";
 
 // ---------------------------------------------------------------------------
 // Segments and sets

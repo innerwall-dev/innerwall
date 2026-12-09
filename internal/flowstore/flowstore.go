@@ -12,7 +12,7 @@ import (
 	"sort"
 	"time"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 )
 
@@ -61,9 +61,9 @@ type Record struct {
 	SrcAddress      netip.Addr
 	DstAddress      netip.Addr
 	DstPort         uint16
-	Protocol        innerwallv1.Protocol
-	Direction       innerwallv1.Direction
-	Decision        innerwallv1.PolicyDecision
+	Protocol        nolateralv1.Protocol
+	Direction       nolateralv1.Direction
+	Decision        nolateralv1.PolicyDecision
 	MatchedRuleID   string
 	ConnectionCount uint64
 	ByteCount       uint64
@@ -88,8 +88,8 @@ type Window struct {
 // the records or table entries lost, nil when unknown (ADR-0019 as
 // amended).
 type Gap struct {
-	Kind   innerwallv1.EvidenceGapKind
-	Source innerwallv1.EvidenceSource
+	Kind   nolateralv1.EvidenceGapKind
+	Source nolateralv1.EvidenceSource
 	From   time.Time
 	To     time.Time
 	Count  *uint64
@@ -129,7 +129,7 @@ type WindowQuery struct {
 	WorkloadID identity.WorkloadID
 	Since      time.Time
 	Until      time.Time
-	Decision   innerwallv1.PolicyDecision
+	Decision   nolateralv1.PolicyDecision
 	Limit      int
 }
 
@@ -140,7 +140,7 @@ type RollupQuery struct {
 	WorkloadIDs []identity.WorkloadID
 	Since       time.Time
 	Until       time.Time
-	Decision    innerwallv1.PolicyDecision
+	Decision    nolateralv1.PolicyDecision
 }
 
 // RollupRow is one group of a rollup: a resolved peer talking to one
@@ -149,8 +149,8 @@ type RollupQuery struct {
 type RollupRow struct {
 	Peer            Peer
 	DstPort         uint16
-	Protocol        innerwallv1.Protocol
-	Decision        innerwallv1.PolicyDecision
+	Protocol        nolateralv1.Protocol
+	Decision        nolateralv1.PolicyDecision
 	Workloads       int64
 	ConnectionCount uint64
 	ByteCount       uint64
@@ -165,9 +165,9 @@ type Total struct {
 	WorkloadID      identity.WorkloadID
 	Peer            Peer
 	DstPort         uint16
-	Protocol        innerwallv1.Protocol
-	Direction       innerwallv1.Direction
-	Decision        innerwallv1.PolicyDecision
+	Protocol        nolateralv1.Protocol
+	Direction       nolateralv1.Direction
+	Decision        nolateralv1.PolicyDecision
 	MatchedRuleID   string
 	FirstSeen       time.Time
 	LastSeen        time.Time
@@ -210,7 +210,7 @@ type FlowStore interface {
 	ListWindowPage(ctx context.Context, q WindowPageQuery) ([]WindowRow, error)
 	// ListTotals returns a workload's cumulative flow keys, most recently
 	// seen first. A zero decision means every decision.
-	ListTotals(ctx context.Context, id identity.WorkloadID, decision innerwallv1.PolicyDecision) ([]Total, error)
+	ListTotals(ctx context.Context, id identity.WorkloadID, decision nolateralv1.PolicyDecision) ([]Total, error)
 	// PruneWindows deletes windows that started before horizon, and gaps
 	// that ended before it, in bounded batches. It reports how many window
 	// rows it deleted and whether it ran at all: only one replica prunes at
@@ -224,9 +224,9 @@ type TotalsKey struct {
 	PeerKind  PeerKind
 	PeerKey   string
 	DstPort   uint16
-	Protocol  innerwallv1.Protocol
-	Direction innerwallv1.Direction
-	Decision  innerwallv1.PolicyDecision
+	Protocol  nolateralv1.Protocol
+	Direction nolateralv1.Direction
+	Decision  nolateralv1.PolicyDecision
 }
 
 // Key returns the totals key of r.

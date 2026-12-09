@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/readmodel"
 	"github.com/nolateral/nolateral/internal/readmodel/readmodeltest"
 	"github.com/nolateral/nolateral/internal/registry"
@@ -28,7 +28,7 @@ func TestOwnedTableStateFollowsHeartbeatsAndAcks(t *testing.T) {
 	at := time.Date(2026, 10, 13, 12, 0, 0, 0, time.UTC)
 	reads := &readmodel.Reader{Store: s, Flows: s.Flows()}
 
-	check := func(what string, want innerwallv1.OwnedTableState, since *time.Time) {
+	check := func(what string, want nolateralv1.OwnedTableState, since *time.Time) {
 		t.Helper()
 		w, err := s.LookupWorkload(ctx, id)
 		if err != nil {
@@ -43,7 +43,7 @@ func TestOwnedTableStateFollowsHeartbeatsAndAcks(t *testing.T) {
 			t.Fatalf("page = %v, %v", page, err)
 		}
 		for path, got := range map[string]struct {
-			st    innerwallv1.OwnedTableState
+			st    nolateralv1.OwnedTableState
 			since *time.Time
 		}{
 			"registry": {w.OwnedTable, w.OwnedTableAbsentSince},
@@ -55,32 +55,32 @@ func TestOwnedTableStateFollowsHeartbeatsAndAcks(t *testing.T) {
 			}
 		}
 	}
-	heartbeat := func(st innerwallv1.OwnedTableState, now time.Time) {
+	heartbeat := func(st nolateralv1.OwnedTableState, now time.Time) {
 		t.Helper()
 		if err := s.RecordHeartbeat(ctx, id, registry.Heartbeat{OwnedTable: st}, now); err != nil {
 			t.Fatal(err)
 		}
 	}
 
-	check("fresh", innerwallv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED, nil)
-	heartbeat(innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT, at)
-	check("present", innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT, nil)
+	check("fresh", nolateralv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED, nil)
+	heartbeat(nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT, at)
+	check("present", nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT, nil)
 
 	removed := at.Add(30 * time.Second)
-	heartbeat(innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, removed)
-	heartbeat(innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, removed.Add(30*time.Second))
-	check("absent", innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, &removed)
-	heartbeat(innerwallv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED, removed.Add(time.Minute))
-	check("unknown after absent", innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, &removed)
+	heartbeat(nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, removed)
+	heartbeat(nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, removed.Add(30*time.Second))
+	check("absent", nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, &removed)
+	heartbeat(nolateralv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED, removed.Add(time.Minute))
+	check("unknown after absent", nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, &removed)
 
 	if _, err := storetest.Report(ctx, s, id, storetest.Committed(3), removed.Add(2*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	check("after a committed activation", innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT, nil)
+	check("after a committed activation", nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT, nil)
 
-	heartbeat(innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, removed.Add(3*time.Minute))
-	heartbeat(innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT, removed.Add(4*time.Minute))
-	check("present again", innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT, nil)
+	heartbeat(nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, removed.Add(3*time.Minute))
+	heartbeat(nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT, removed.Add(4*time.Minute))
+	check("present again", nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT, nil)
 
 	// An agent that predates the field never reported a state; an applied
 	// ack does not invent one for it.
@@ -88,7 +88,7 @@ func TestOwnedTableStateFollowsHeartbeatsAndAcks(t *testing.T) {
 	if _, err := storetest.Report(ctx, s, other, storetest.Committed(1), at); err != nil {
 		t.Fatal(err)
 	}
-	if w, err := s.LookupWorkload(ctx, other); err != nil || w.OwnedTable != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED {
+	if w, err := s.LookupWorkload(ctx, other); err != nil || w.OwnedTable != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED {
 		t.Fatalf("old agent after ack = %v, %v", w, err)
 	}
 }
@@ -130,8 +130,8 @@ func TestRemovedTableRanksAndCounts(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if c.Total != 3 || c.Removed != removed || c.BySync[innerwallv1.SyncState_SYNC_STATE_SYNCED] != synced ||
-			c.BySync[innerwallv1.SyncState_SYNC_STATE_DEGRADED] != 1 || c.BySync[innerwallv1.SyncState_SYNC_STATE_OFFLINE] != 1 {
+		if c.Total != 3 || c.Removed != removed || c.BySync[nolateralv1.SyncState_SYNC_STATE_SYNCED] != synced ||
+			c.BySync[nolateralv1.SyncState_SYNC_STATE_DEGRADED] != 1 || c.BySync[nolateralv1.SyncState_SYNC_STATE_OFFLINE] != 1 {
 			t.Fatalf("%s: counts = %+v, want removed %d synced %d", what, c, removed, synced)
 		}
 	}
@@ -140,11 +140,11 @@ func TestRemovedTableRanksAndCounts(t *testing.T) {
 	counts("baseline", 0, 1)
 
 	// The kill switch: web-1's next heartbeat says the table is gone.
-	if err := s.RecordHeartbeat(ctx, f.Web, registry.Heartbeat{OwnedTable: innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT}, f.Now); err != nil {
+	if err := s.RecordHeartbeat(ctx, f.Web, registry.Heartbeat{OwnedTable: nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT}, f.Now); err != nil {
 		t.Fatal(err)
 	}
 	w, err := s.LookupWorkload(ctx, f.Web)
-	if err != nil || w.SyncState != innerwallv1.SyncState_SYNC_STATE_SYNCED {
+	if err != nil || w.SyncState != nolateralv1.SyncState_SYNC_STATE_SYNCED {
 		t.Fatalf("web-1 after the kill switch = %+v, %v; the stored sync state is the agent's and stays", w, err)
 	}
 	// Ranked with db-1, the degraded one, and seen more recently than it.

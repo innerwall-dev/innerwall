@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/readmodel"
 	"github.com/nolateral/nolateral/internal/registry"
 	"github.com/nolateral/nolateral/internal/store"
@@ -129,7 +129,7 @@ func TestPresentedCredential(t *testing.T) {
 	}
 
 	// The stream ending leaves it; a Hello without one still does.
-	if err := s.SetSyncState(ctx, id, innerwallv1.SyncState_SYNC_STATE_OFFLINE, "", renewed); err != nil {
+	if err := s.SetSyncState(ctx, id, nolateralv1.SyncState_SYNC_STATE_OFFLINE, "", renewed); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.RecordAgent(ctx, id, registry.AgentInfo{Version: "0.3.0"}, nil, renewed); err != nil {

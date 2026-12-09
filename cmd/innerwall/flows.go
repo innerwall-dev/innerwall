@@ -12,7 +12,7 @@ import (
 
 	"github.com/nolateral/nolateral/internal/cli"
 	"github.com/nolateral/nolateral/internal/flowstore"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/readmodel"
@@ -46,11 +46,11 @@ func runFlows(ctx context.Context, args []string) error {
 
 // parseDecision accepts the decision names without their prefix; empty
 // means every decision.
-func parseDecision(s string) (innerwallv1.PolicyDecision, error) {
+func parseDecision(s string) (nolateralv1.PolicyDecision, error) {
 	return readmodel.ParseVerdict(s)
 }
 
-func decisionName(d innerwallv1.PolicyDecision) string {
+func decisionName(d nolateralv1.PolicyDecision) string {
 	return readmodel.VerdictName(d)
 }
 
@@ -128,8 +128,8 @@ func sortStrings(a []string) {
 	}
 }
 
-func serviceName(port uint16, p innerwallv1.Protocol) string {
-	if p == innerwallv1.Protocol_PROTOCOL_ICMP {
+func serviceName(port uint16, p nolateralv1.Protocol) string {
+	if p == nolateralv1.Protocol_PROTOCOL_ICMP {
 		return policy.ProtocolName(p)
 	}
 	return fmt.Sprintf("%s/%d", policy.ProtocolName(p), port)
@@ -333,7 +333,7 @@ func runFlowsTotals(ctx context.Context, args []string) error {
 type groupedRollupArgs struct {
 	groupBy  string
 	labels   labelFlags
-	decision innerwallv1.PolicyDecision
+	decision nolateralv1.PolicyDecision
 	from, to time.Time
 	workload string
 	endpoint string

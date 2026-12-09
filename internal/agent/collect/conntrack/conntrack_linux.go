@@ -34,7 +34,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/nolateral/nolateral/internal/agent/collect"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // acctPath is where the kernel says whether it accounts bytes per
@@ -71,7 +71,7 @@ type Source struct {
 	// Classify maps a connection mark to the decision and rule id the
 	// observation carries. Nil classifies everything as OBSERVED with no
 	// rule, which is visibility mode.
-	Classify func(mark uint32) (innerwallv1.PolicyDecision, string)
+	Classify func(mark uint32) (nolateralv1.PolicyDecision, string)
 	// LocalAddresses returns the host's own addresses; net.InterfaceAddrs
 	// when nil.
 	LocalAddresses func() []netip.Addr
@@ -431,8 +431,8 @@ func (s *Source) fold(t *sightings, flows []ct.Flow, subscribed time.Time, emit 
 // which the simulation terminal rule logged as it marked them, and
 // revoked ones, whose packets the revoked refusal logs as it drops them.
 // Only a connection's mark yields either.
-func logCounted(decision innerwallv1.PolicyDecision) bool {
-	return decision == innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK || decision == innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED
+func logCounted(decision nolateralv1.PolicyDecision) bool {
+	return decision == nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK || decision == nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED
 }
 
 // ConnFrom normalizes a kernel entry into the agent's connection model.
@@ -472,7 +472,7 @@ func (s *Source) inbound(f *ct.Flow, now time.Time) (collect.Observation, bool) 
 	if !c.Inbound(s.isLocal) {
 		return collect.Observation{}, false
 	}
-	o := collect.Observation{At: now, Src: c.Src, Dst: c.Dst, DstPort: c.Port(), Protocol: c.Protocol, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED}
+	o := collect.Observation{At: now, Src: c.Src, Dst: c.Dst, DstPort: c.Port(), Protocol: c.Protocol, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED}
 	if s.Classify != nil {
 		o.Decision, o.RuleID = s.Classify(c.Mark)
 	}

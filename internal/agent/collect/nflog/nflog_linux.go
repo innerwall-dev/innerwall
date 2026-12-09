@@ -13,7 +13,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/nolateral/nolateral/internal/agent/collect"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // Source subscribes to one netlink log group and emits an observation per
@@ -27,7 +27,7 @@ type Source struct {
 	// Decide returns the decision a logged packet represents under the
 	// installed mode: BLOCKED when enforced, WOULD_BLOCK when simulated.
 	// A packet whose decision is OBSERVED or unspecified is dropped.
-	Decide func() innerwallv1.PolicyDecision
+	Decide func() nolateralv1.PolicyDecision
 	Log    *slog.Logger
 	// Gaps records the evidence this source knows it lost; nil records
 	// nothing.
@@ -133,11 +133,11 @@ func (s *Source) overran(err error, last, now time.Time) bool {
 }
 
 func (s *Source) classify(payload []byte, now time.Time) (collect.Observation, bool) {
-	decision := innerwallv1.PolicyDecision_POLICY_DECISION_UNSPECIFIED
+	decision := nolateralv1.PolicyDecision_POLICY_DECISION_UNSPECIFIED
 	if s.Decide != nil {
 		decision = s.Decide()
 	}
-	if decision != innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED && decision != innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK {
+	if decision != nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED && decision != nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK {
 		return collect.Observation{}, false
 	}
 	p, err := Parse(payload)

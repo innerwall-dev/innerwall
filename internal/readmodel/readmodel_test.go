@@ -12,7 +12,7 @@ import (
 
 	"github.com/nolateral/nolateral/internal/compiler"
 	"github.com/nolateral/nolateral/internal/flowstore"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/readmodel"
@@ -38,22 +38,22 @@ func newFixture() *fixture {
 	web, _ := identity.NewWorkloadID()
 	db, _ := identity.NewWorkloadID()
 	seen := now.Add(-time.Minute)
-	rule := policy.Rule{ID: uuid.New(), Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true, Description: "postgres from web"}
+	rule := policy.Rule{ID: uuid.New(), Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true, Description: "postgres from web"}
 	rs := policy.Ruleset{ID: uuid.New(), Name: "web-to-db", Enabled: true, Scope: policy.Selector{"role": {"db"}}, Rules: []policy.Rule{rule}, CreatedAt: now.Add(-2 * time.Hour), UpdatedAt: now.Add(-time.Hour)}
-	ruleID := rendered.RuleID(rule.ID.String(), innerwallv1.Protocol_PROTOCOL_TCP)
+	ruleID := rendered.RuleID(rule.ID.String(), nolateralv1.Protocol_PROTOCOL_TCP)
 	group := policy.AddressGroup{ID: uuid.New(), Name: "office", CIDRs: []string{"192.0.2.0/24"}}
 	renderedAt := now.Add(-30 * time.Minute)
 	st := &readmodeltest.MemStore{
 		Workloads: []readmodel.WorkloadRecord{
-			{Workload: registry.Workload{ID: web, Hostname: "web-1", Labels: []registry.Label{{Key: "role", Value: "web"}}, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, Addresses: []netip.Addr{netip.MustParseAddr("10.0.0.10")}, EnrolledAt: now.Add(-24 * time.Hour), LastSeenAt: &seen, SyncState: innerwallv1.SyncState_SYNC_STATE_SYNCED, EffectiveRevision: 3, CredentialExpiresAt: now.Add(20 * time.Hour)},
-				Inbound: readmodel.DirectionSync{Desired: &readmodel.DesiredDirection{Revision: 3, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, RenderedAt: renderedAt}}},
-			{Workload: registry.Workload{ID: db, Hostname: "db-1", Labels: []registry.Label{{Key: "role", Value: "db"}}, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, EnrolledAt: now.Add(-20 * time.Hour), SyncState: innerwallv1.SyncState_SYNC_STATE_DEGRADED, SyncError: "apply refused", CredentialExpiresAt: now.Add(2 * time.Hour), CredentialRenewalError: "authority unreachable", DroppedFlowRecords: 42},
-				Inbound: readmodel.DirectionSync{Desired: &readmodel.DesiredDirection{Revision: 5, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, RenderedAt: renderedAt},
+			{Workload: registry.Workload{ID: web, Hostname: "web-1", Labels: []registry.Label{{Key: "role", Value: "web"}}, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, Addresses: []netip.Addr{netip.MustParseAddr("10.0.0.10")}, EnrolledAt: now.Add(-24 * time.Hour), LastSeenAt: &seen, SyncState: nolateralv1.SyncState_SYNC_STATE_SYNCED, EffectiveRevision: 3, CredentialExpiresAt: now.Add(20 * time.Hour)},
+				Inbound: readmodel.DirectionSync{Desired: &readmodel.DesiredDirection{Revision: 3, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, RenderedAt: renderedAt}}},
+			{Workload: registry.Workload{ID: db, Hostname: "db-1", Labels: []registry.Label{{Key: "role", Value: "db"}}, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, EnrolledAt: now.Add(-20 * time.Hour), SyncState: nolateralv1.SyncState_SYNC_STATE_DEGRADED, SyncError: "apply refused", CredentialExpiresAt: now.Add(2 * time.Hour), CredentialRenewalError: "authority unreachable", DroppedFlowRecords: 42},
+				Inbound: readmodel.DirectionSync{Desired: &readmodel.DesiredDirection{Revision: 5, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, RenderedAt: renderedAt},
 					Effective: &readmodel.EffectiveDirection{ReportedAt: renderedAt, Activation: readmodel.ActivationNotActivated, Reason: "apply refused", HeldRevision: 5}}},
 		},
 		AddressGroups: []policy.AddressGroup{group},
 		Rulesets:      []policy.Ruleset{rs},
-		Targets:       map[identity.WorkloadID]*compiler.Target{db: readmodeltest.SelectorTarget(5, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, ruleID, 5432, policy.Selector{"role": {"web"}}, []string{"10.0.0.10"}, 7)},
+		Targets:       map[identity.WorkloadID]*compiler.Target{db: readmodeltest.SelectorTarget(5, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, ruleID, 5432, policy.Selector{"role": {"web"}}, []string{"10.0.0.10"}, 7)},
 	}
 	fl := &readmodeltest.MemFlows{}
 	return &fixture{store: st, flows: fl, reader: &readmodel.Reader{Store: st, Flows: fl, Now: func() time.Time { return now }}, web: web, db: db, group: group, rule: rule, ruleID: ruleID}
@@ -87,7 +87,7 @@ func TestRollupScopeAndKeys(t *testing.T) {
 		t.Fatalf("groups = %d", len(res.Groups))
 	}
 	g := res.Groups[0]
-	if g.Keys.Rule == nil || g.Keys.Rule.ID != f.ruleID || g.Keys.Rule.AuthoredRuleID != f.rule.ID.String() || g.Keys.Rule.Protocol != innerwallv1.Protocol_PROTOCOL_TCP {
+	if g.Keys.Rule == nil || g.Keys.Rule.ID != f.ruleID || g.Keys.Rule.AuthoredRuleID != f.rule.ID.String() || g.Keys.Rule.Protocol != nolateralv1.Protocol_PROTOCOL_TCP {
 		t.Fatalf("rule key = %+v", g.Keys.Rule)
 	}
 	// The peer carries the stored snapshot (env=prod is not a current
@@ -115,11 +115,11 @@ func TestRollupScopeAndKeys(t *testing.T) {
 	if q := f.flows.LastGroup; len(q.WorkloadIDs) != 1 || q.WorkloadIDs[0] != f.db {
 		t.Fatalf("intersected scope = %v", q.WorkloadIDs)
 	}
-	svc := readmodel.Service{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Port: 5432}
-	if _, err := f.reader.Rollup(ctx, readmodel.RollupRequest{GroupBy: flowstore.GroupByDstService, Service: &svc, Verdict: innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK, Order: flowstore.OrderByRecency, Limit: 7}); err != nil {
+	svc := readmodel.Service{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Port: 5432}
+	if _, err := f.reader.Rollup(ctx, readmodel.RollupRequest{GroupBy: flowstore.GroupByDstService, Service: &svc, Verdict: nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK, Order: flowstore.OrderByRecency, Limit: 7}); err != nil {
 		t.Fatal(err)
 	}
-	if q := f.flows.LastGroup; q.Protocol != svc.Protocol || q.DstPort != 5432 || q.Decision != innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK || q.Order != flowstore.OrderByRecency || q.Limit != 7 {
+	if q := f.flows.LastGroup; q.Protocol != svc.Protocol || q.DstPort != 5432 || q.Decision != nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK || q.Order != flowstore.OrderByRecency || q.Limit != 7 {
 		t.Fatalf("filters not passed through: %+v", q)
 	}
 
@@ -130,11 +130,11 @@ func TestRollupScopeAndKeys(t *testing.T) {
 	}
 	f.flows.Result = &flowstore.GroupResult{
 		Groups: []flowstore.Group{
-			{Peer: flowstore.Peer{Kind: flowstore.PeerAddressGroup, Key: f.group.ID.String()}, DstPort: 5432, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, WorkloadCount: 2, FlowCount: 4, ConnectionCount: 9, FirstSeen: now.Add(-2 * time.Hour), LastSeen: now.Add(-time.Hour)},
+			{Peer: flowstore.Peer{Kind: flowstore.PeerAddressGroup, Key: f.group.ID.String()}, DstPort: 5432, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, WorkloadCount: 2, FlowCount: 4, ConnectionCount: 9, FirstSeen: now.Add(-2 * time.Hour), LastSeen: now.Add(-time.Hour)},
 		},
 		EffectiveFrom: now.Add(-2 * time.Hour), EffectiveTo: now.Add(-55 * time.Minute), GroupCount: 1, FlowCount: 4, ConnectionCount: 9,
 	}
-	res, err = f.reader.Rollup(ctx, readmodel.RollupRequest{GroupBy: flowstore.GroupByPeerService, Verdict: innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK})
+	res, err = f.reader.Rollup(ctx, readmodel.RollupRequest{GroupBy: flowstore.GroupByPeerService, Verdict: nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func TestRollupScopeAndKeys(t *testing.T) {
 		Groups:        []flowstore.Group{{RuleID: f.ruleID, WorkloadCount: 3, FlowCount: 6, ConnectionCount: 360, FirstSeen: now.Add(-2 * time.Hour), LastSeen: now.Add(-time.Hour)}},
 		EffectiveFrom: now.Add(-2 * time.Hour), EffectiveTo: now.Add(-55 * time.Minute), GroupCount: 1, FlowCount: 6, ConnectionCount: 360,
 	}
-	res, err = f.reader.Rollup(ctx, readmodel.RollupRequest{GroupBy: flowstore.GroupByRule, Verdict: innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED})
+	res, err = f.reader.Rollup(ctx, readmodel.RollupRequest{GroupBy: flowstore.GroupByRule, Verdict: nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ func TestListFlowsPages(t *testing.T) {
 		start := base.Add(time.Duration(i) * 10 * time.Minute)
 		f.flows.Rows = append(f.flows.Rows, flowstore.WindowRow{ID: int64(i + 1), WorkloadID: f.db, WindowStart: start, WindowEnd: start.Add(5 * time.Minute), Record: flowstore.Record{
 			Peer: flowstore.Peer{Kind: flowstore.PeerWorkload, Key: f.web.String(), Labels: map[string]string{"role": "web"}}, SrcAddress: netip.MustParseAddr("10.0.0.10"), DstAddress: netip.MustParseAddr("10.0.0.20"),
-			DstPort: 5432, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED, MatchedRuleID: f.ruleID, ConnectionCount: 10,
+			DstPort: 5432, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED, MatchedRuleID: f.ruleID, ConnectionCount: 10,
 		}})
 	}
 	if _, err := f.reader.ListFlows(ctx, readmodel.FlowsRequest{}); !errors.Is(err, readmodel.ErrWorkloadRequired) {
@@ -195,7 +195,7 @@ func TestListFlowsPages(t *testing.T) {
 	if page.Workload.Hostname != "db-1" || len(page.Flows) != 2 || page.NextCursor == "" || page.Flows[0].ID != 5 || page.Flows[1].ID != 4 {
 		t.Fatalf("page 1 = %+v", page)
 	}
-	if fl := page.Flows[0]; fl.Peer.Name != "web-1" || fl.Rule == nil || fl.Rule.AuthoredRuleID != f.rule.ID.String() || fl.Service.Port != 5432 || fl.Verdict != innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED {
+	if fl := page.Flows[0]; fl.Peer.Name != "web-1" || fl.Rule == nil || fl.Rule.AuthoredRuleID != f.rule.ID.String() || fl.Service.Port != 5432 || fl.Verdict != nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED {
 		t.Fatalf("flow = %+v", fl)
 	}
 	if q := f.flows.LastPage; q.Limit != 3 || q.Before != nil {
@@ -239,7 +239,7 @@ func TestWorkloadsAndPolicy(t *testing.T) {
 		t.Fatalf("fleet = %+v", page)
 	}
 	db := page.Workloads[0]
-	if db.Sync.State != innerwallv1.SyncState_SYNC_STATE_DEGRADED || db.Sync.Inbound.Desired == nil || db.Sync.Inbound.Desired.Revision != 5 || db.Sync.Inbound.Effective == nil || db.Sync.Inbound.Effective.Revision != 0 || db.Sync.Inbound.Effective.Activation != readmodel.ActivationNotActivated || db.Sync.Error != "apply refused" {
+	if db.Sync.State != nolateralv1.SyncState_SYNC_STATE_DEGRADED || db.Sync.Inbound.Desired == nil || db.Sync.Inbound.Desired.Revision != 5 || db.Sync.Inbound.Effective == nil || db.Sync.Inbound.Effective.Revision != 0 || db.Sync.Inbound.Effective.Activation != readmodel.ActivationNotActivated || db.Sync.Error != "apply refused" {
 		t.Fatalf("db sync = %+v", db.Sync)
 	}
 	if db.Health.Credential.State != readmodel.CredentialRenewalFailed || db.Health.DroppedFlowRecords != 42 || db.Health.LastSeenAt != nil {
@@ -267,7 +267,7 @@ func TestWorkloadsAndPolicy(t *testing.T) {
 		t.Fatal("an empty selector match reached the store as every workload")
 	}
 	got, err := f.reader.GetWorkload(ctx, f.web)
-	if err != nil || got.Hostname != "web-1" || got.Sync.State != innerwallv1.SyncState_SYNC_STATE_SYNCED {
+	if err != nil || got.Hostname != "web-1" || got.Sync.State != nolateralv1.SyncState_SYNC_STATE_SYNCED {
 		t.Fatalf("detail = %+v, %v", got, err)
 	}
 
@@ -275,11 +275,11 @@ func TestWorkloadsAndPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Version != 5 || p.Mode != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION || p.TerminalVerdict != innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK || p.RenderedAt == nil || len(p.Rules) != 1 {
+	if p.Version != 5 || p.Mode != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION || p.TerminalVerdict != nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK || p.RenderedAt == nil || len(p.Rules) != 1 {
 		t.Fatalf("policy = %+v", p)
 	}
 	r := p.Rules[0]
-	if r.ID != f.ruleID || r.AuthoredRuleID != f.rule.ID.String() || r.Ruleset == nil || r.Ruleset.Name != "web-to-db" || r.Description != "postgres from web" || r.Verdict != innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED || len(r.Ports) != 1 || r.Ports[0].Start != 5432 || len(r.PeerCIDRs) != 1 {
+	if r.ID != f.ruleID || r.AuthoredRuleID != f.rule.ID.String() || r.Ruleset == nil || r.Ruleset.Name != "web-to-db" || r.Description != "postgres from web" || r.Verdict != nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED || len(r.Ports) != 1 || r.Ports[0].Start != 5432 || len(r.PeerCIDRs) != 1 {
 		t.Fatalf("rule = %+v", r)
 	}
 	if len(r.Sets) != 1 || r.Sets[0].Generation != 7 || r.Sets[0].Peers.Kind != readmodel.SetPeersSelector || r.Sets[0].Peers.Selector["role"][0] != "web" {
@@ -287,7 +287,7 @@ func TestWorkloadsAndPolicy(t *testing.T) {
 	}
 	// No render yet: version zero, no rules, the mode's terminal verdict.
 	p, err = f.reader.RenderedPolicy(ctx, f.web)
-	if err != nil || p.Version != 0 || len(p.Rules) != 0 || p.TerminalVerdict != innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED {
+	if err != nil || p.Version != 0 || len(p.Rules) != 0 || p.TerminalVerdict != nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED {
 		t.Fatalf("unrendered policy = %+v, %v", p, err)
 	}
 	if _, err := f.reader.RenderedPolicy(ctx, identity.FromUUID(uuid.New())); !readmodel.IsUnknown(err) {
@@ -305,11 +305,11 @@ func TestCountWorkloads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Total != 2 || len(c.BySync) != 4 || c.BySync[innerwallv1.SyncState_SYNC_STATE_DEGRADED] != 1 || c.BySync[innerwallv1.SyncState_SYNC_STATE_SYNCED] != 1 ||
-		c.BySync[innerwallv1.SyncState_SYNC_STATE_PENDING] != 0 || c.BySync[innerwallv1.SyncState_SYNC_STATE_OFFLINE] != 0 {
+	if c.Total != 2 || len(c.BySync) != 4 || c.BySync[nolateralv1.SyncState_SYNC_STATE_DEGRADED] != 1 || c.BySync[nolateralv1.SyncState_SYNC_STATE_SYNCED] != 1 ||
+		c.BySync[nolateralv1.SyncState_SYNC_STATE_PENDING] != 0 || c.BySync[nolateralv1.SyncState_SYNC_STATE_OFFLINE] != 0 {
 		t.Fatalf("counts = %+v", c)
 	}
-	f.store.Workloads[0].SyncState = innerwallv1.SyncState_SYNC_STATE_UNSPECIFIED
+	f.store.Workloads[0].SyncState = nolateralv1.SyncState_SYNC_STATE_UNSPECIFIED
 	if _, err := f.reader.CountWorkloads(ctx); err == nil {
 		t.Fatal("a workload in no known sync state was counted")
 	}
@@ -324,26 +324,26 @@ func TestCountWorkloads(t *testing.T) {
 func TestCountWorkloadsRemoved(t *testing.T) {
 	ctx := context.Background()
 	f := newFixture()
-	absent := innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT
-	add := func(st innerwallv1.SyncState, table innerwallv1.OwnedTableState) {
+	absent := nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT
+	add := func(st nolateralv1.SyncState, table nolateralv1.OwnedTableState) {
 		id, _ := identity.NewWorkloadID()
 		f.store.Workloads = append(f.store.Workloads, readmodel.WorkloadRecord{Workload: registry.Workload{ID: id, Hostname: "w-" + id.String()[:8], SyncState: st, OwnedTable: table, CredentialExpiresAt: now.Add(time.Hour)}})
 	}
 	// Beside the fixture's synced web-1 and degraded db-1: two more synced
 	// hosts, one of them kill-switched; an offline host whose table was
 	// removed before it went quiet; and a present table, counted as usual.
-	add(innerwallv1.SyncState_SYNC_STATE_SYNCED, absent)
-	add(innerwallv1.SyncState_SYNC_STATE_SYNCED, innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT)
-	add(innerwallv1.SyncState_SYNC_STATE_OFFLINE, absent)
+	add(nolateralv1.SyncState_SYNC_STATE_SYNCED, absent)
+	add(nolateralv1.SyncState_SYNC_STATE_SYNCED, nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT)
+	add(nolateralv1.SyncState_SYNC_STATE_OFFLINE, absent)
 	c, err := f.reader.CountWorkloads(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[innerwallv1.SyncState]int64{
-		innerwallv1.SyncState_SYNC_STATE_SYNCED:   2,
-		innerwallv1.SyncState_SYNC_STATE_DEGRADED: 1,
-		innerwallv1.SyncState_SYNC_STATE_PENDING:  0,
-		innerwallv1.SyncState_SYNC_STATE_OFFLINE:  0,
+	want := map[nolateralv1.SyncState]int64{
+		nolateralv1.SyncState_SYNC_STATE_SYNCED:   2,
+		nolateralv1.SyncState_SYNC_STATE_DEGRADED: 1,
+		nolateralv1.SyncState_SYNC_STATE_PENDING:  0,
+		nolateralv1.SyncState_SYNC_STATE_OFFLINE:  0,
 	}
 	if c.Total != 5 || c.Removed != 2 || len(c.BySync) != len(want) {
 		t.Fatalf("counts = %+v, want total 5, removed 2", c)
@@ -361,14 +361,14 @@ func TestCountWorkloadsRemoved(t *testing.T) {
 
 	// Restored: the apply that reinstalls the table leaves the host synced.
 	for i := range f.store.Workloads {
-		f.store.Workloads[i].OwnedTable = innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT
+		f.store.Workloads[i].OwnedTable = nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT
 	}
 	c, err = f.reader.CountWorkloads(ctx)
-	if err != nil || c.Removed != 0 || c.BySync[innerwallv1.SyncState_SYNC_STATE_SYNCED] != 3 || c.BySync[innerwallv1.SyncState_SYNC_STATE_OFFLINE] != 1 || c.Total != 5 {
+	if err != nil || c.Removed != 0 || c.BySync[nolateralv1.SyncState_SYNC_STATE_SYNCED] != 3 || c.BySync[nolateralv1.SyncState_SYNC_STATE_OFFLINE] != 1 || c.Total != 5 {
 		t.Fatalf("restored counts = %+v, %v", c, err)
 	}
 
-	f.store.Workloads[2].SyncState = innerwallv1.SyncState_SYNC_STATE_UNSPECIFIED
+	f.store.Workloads[2].SyncState = nolateralv1.SyncState_SYNC_STATE_UNSPECIFIED
 	f.store.Workloads[2].OwnedTable = absent
 	if _, err := f.reader.CountWorkloads(ctx); err == nil {
 		t.Fatal("a removed workload in no known sync state was counted")
@@ -384,10 +384,10 @@ func TestGapsScopeAndBound(t *testing.T) {
 	f := newFixture()
 	five := uint64(5)
 	f.flows.Gaps = []flowstore.GapRow{
-		{ID: 1, WorkloadID: f.db, Gap: flowstore.Gap{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN, Source: innerwallv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG, From: now.Add(-3 * time.Hour), To: now.Add(-3*time.Hour + time.Second)}},
-		{ID: 2, WorkloadID: f.db, Gap: flowstore.Gap{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW, From: now.Add(-2 * time.Hour), To: now.Add(-time.Hour), Count: &five}},
-		{ID: 3, WorkloadID: f.web, Gap: flowstore.Gap{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART, Source: innerwallv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK, From: now.Add(-10 * time.Minute), To: now.Add(-9 * time.Minute)}},
-		{ID: 4, WorkloadID: f.db, Gap: flowstore.Gap{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART, From: now.Add(-48 * time.Hour), To: now.Add(-47 * time.Hour)}},
+		{ID: 1, WorkloadID: f.db, Gap: flowstore.Gap{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN, Source: nolateralv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG, From: now.Add(-3 * time.Hour), To: now.Add(-3*time.Hour + time.Second)}},
+		{ID: 2, WorkloadID: f.db, Gap: flowstore.Gap{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW, From: now.Add(-2 * time.Hour), To: now.Add(-time.Hour), Count: &five}},
+		{ID: 3, WorkloadID: f.web, Gap: flowstore.Gap{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART, Source: nolateralv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK, From: now.Add(-10 * time.Minute), To: now.Add(-9 * time.Minute)}},
+		{ID: 4, WorkloadID: f.db, Gap: flowstore.Gap{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART, From: now.Add(-48 * time.Hour), To: now.Add(-47 * time.Hour)}},
 	}
 
 	res, err := f.reader.Gaps(ctx, readmodel.GapsRequest{})
@@ -547,7 +547,7 @@ func TestReconciliationAddsNoFleetState(t *testing.T) {
 	ctx := context.Background()
 	st, cases := readmodeltest.SyncCaseStore(now)
 	r := &readmodel.Reader{Store: st, Flows: &readmodeltest.MemFlows{}, Now: func() time.Time { return now }}
-	page, err := r.ListWorkloads(ctx, readmodel.WorkloadsRequest{SyncState: innerwallv1.SyncState_SYNC_STATE_SYNCED, Limit: 100})
+	page, err := r.ListWorkloads(ctx, readmodel.WorkloadsRequest{SyncState: nolateralv1.SyncState_SYNC_STATE_SYNCED, Limit: 100})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -575,7 +575,7 @@ func TestReconciliationAddsNoFleetState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if counts.BySync[innerwallv1.SyncState_SYNC_STATE_SYNCED] != int64(passes+1) || len(counts.BySync) > 4 {
+	if counts.BySync[nolateralv1.SyncState_SYNC_STATE_SYNCED] != int64(passes+1) || len(counts.BySync) > 4 {
 		t.Fatalf("counts = %+v", counts.BySync)
 	}
 }

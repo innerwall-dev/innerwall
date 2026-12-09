@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/nolateral/nolateral/internal/flowstore"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 )
@@ -35,8 +35,8 @@ type GapsRequest struct {
 // table entries lost, nil when unknown.
 type Gap struct {
 	Workload WorkloadRef
-	Kind     innerwallv1.EvidenceGapKind
-	Source   innerwallv1.EvidenceSource
+	Kind     nolateralv1.EvidenceGapKind
+	Source   nolateralv1.EvidenceSource
 	From     time.Time
 	To       time.Time
 	Count    *uint64
@@ -92,25 +92,25 @@ func (s *Reader) Gaps(ctx context.Context, req GapsRequest) (*Gaps, error) {
 }
 
 // GapKindName is a gap kind as the surface and the command line name it.
-func GapKindName(k innerwallv1.EvidenceGapKind) string {
+func GapKindName(k nolateralv1.EvidenceGapKind) string {
 	switch k {
-	case innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN:
+	case nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN:
 		return "source_overrun"
-	case innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART:
+	case nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART:
 		return "source_restart"
-	case innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW:
+	case nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW:
 		return "buffer_overflow"
-	case innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_DUMP_TRUNCATED:
+	case nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_DUMP_TRUNCATED:
 		return "dump_truncated"
-	case innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_OVERFLOW:
+	case nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_OVERFLOW:
 		return "window_overflow"
-	case innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_REJECTED:
+	case nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_REJECTED:
 		return "window_rejected"
-	case innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_TABLE_REMOVED:
+	case nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_TABLE_REMOVED:
 		return "table_removed"
-	case innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT:
+	case nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT:
 		return "agent_silent"
-	case innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_UNSPECIFIED:
+	case nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_UNSPECIFIED:
 		return "unknown"
 	default:
 		return "unknown"
@@ -119,13 +119,13 @@ func GapKindName(k innerwallv1.EvidenceGapKind) string {
 
 // GapSourceName is a gap's source as the surface and the command line
 // name it; empty for a loss that is not one source's.
-func GapSourceName(s innerwallv1.EvidenceSource) string {
+func GapSourceName(s nolateralv1.EvidenceSource) string {
 	switch s {
-	case innerwallv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK:
+	case nolateralv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK:
 		return "conntrack"
-	case innerwallv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG:
+	case nolateralv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG:
 		return "nflog"
-	case innerwallv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED:
+	case nolateralv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED:
 		return ""
 	default:
 		return ""

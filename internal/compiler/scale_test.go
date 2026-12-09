@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/nolateral/nolateral/internal/compiler"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/registry"
@@ -36,7 +36,7 @@ func newLargeEstate(t testing.TB) *largeEstate {
 		if err != nil {
 			t.Fatal(err)
 		}
-		w := registry.Workload{ID: id, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, Addresses: []netip.Addr{le.nextAddress()}}
+		w := registry.Workload{ID: id, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, Addresses: []netip.Addr{le.nextAddress()}}
 		for i := 0; i < len(labels); i += 2 {
 			w.Labels = append(w.Labels, registry.Label{Key: labels[i], Value: labels[i+1]})
 		}
@@ -44,10 +44,10 @@ func newLargeEstate(t testing.TB) *largeEstate {
 		return len(le.in.Workloads) - 1
 	}
 	tcp := func(port uint32) []policy.ServiceEntry {
-		return []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: port, End: port}}}}
+		return []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: port, End: port}}}}
 	}
 	inbound := func(peers []policy.Peer, entries []policy.ServiceEntry) policy.Rule {
-		return policy.Rule{ID: uuid.New(), Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true, Peers: peers, Entries: entries}
+		return policy.Rule{ID: uuid.New(), Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true, Peers: peers, Entries: entries}
 	}
 	sel := func(s policy.Selector) []policy.Peer {
 		return []policy.Peer{{Kind: policy.PeerWorkloads, Workloads: s}}

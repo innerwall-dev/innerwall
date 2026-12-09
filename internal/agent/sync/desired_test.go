@@ -15,7 +15,7 @@ import (
 	"github.com/nolateral/nolateral/internal/agent/enforce/nft/nfttest"
 	"github.com/nolateral/nolateral/internal/agent/reconcile"
 	agentsync "github.com/nolateral/nolateral/internal/agent/sync"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // The daemon's desired-state path, over the model of the owned table:
@@ -35,33 +35,33 @@ var setA = func() string {
 
 // desiredSnapshot is a snapshot of revision rev: rule a/tcp admits set A,
 // at generation 3, to port 22.
-func desiredSnapshot(rev uint64, features ...string) *innerwallv1.SyncResponse {
+func desiredSnapshot(rev uint64, features ...string) *nolateralv1.SyncResponse {
 	const gen = 3
-	return desiredMsg(&innerwallv1.DesiredUpdate{Target: reconcile.HostTarget, Piece: &innerwallv1.DesiredUpdate_Snapshot{Snapshot: &innerwallv1.DesiredSnapshot{
-		Desired: &innerwallv1.TargetDesiredState{Target: reconcile.HostTarget, RequiredFeatures: features, Inbound: &innerwallv1.DirectionDesired{
-			Direction: innerwallv1.Direction_DIRECTION_INBOUND, Revision: rev, SegmentIds: []string{"seg"},
-			Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, Barrier: map[string]uint64{setA: gen},
+	return desiredMsg(&nolateralv1.DesiredUpdate{Target: reconcile.HostTarget, Piece: &nolateralv1.DesiredUpdate_Snapshot{Snapshot: &nolateralv1.DesiredSnapshot{
+		Desired: &nolateralv1.TargetDesiredState{Target: reconcile.HostTarget, RequiredFeatures: features, Inbound: &nolateralv1.DirectionDesired{
+			Direction: nolateralv1.Direction_DIRECTION_INBOUND, Revision: rev, SegmentIds: []string{"seg"},
+			Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, Barrier: map[string]uint64{setA: gen},
 		}},
-		Segments: []*innerwallv1.Segment{{Id: "seg", Rules: []*innerwallv1.SegmentRule{{
-			RuleId: "a/tcp", Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []*innerwallv1.PortRange{{Start: 22, End: 22}}, SetIds: []string{setA},
+		Segments: []*nolateralv1.Segment{{Id: "seg", Rules: []*nolateralv1.SegmentRule{{
+			RuleId: "a/tcp", Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []*nolateralv1.PortRange{{Start: 22, End: 22}}, SetIds: []string{setA},
 		}}}},
-		Sets: []*innerwallv1.PeerSet{{SetId: setA, ElementType: innerwallv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS, Reach: innerwallv1.Reach_REACH_EXACT, Generation: gen, Members: []string{"10.0.0.1"}}},
+		Sets: []*nolateralv1.PeerSet{{SetId: setA, ElementType: nolateralv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS, Reach: nolateralv1.Reach_REACH_EXACT, Generation: gen, Members: []string{"10.0.0.1"}}},
 	}}})
 }
 
-func desiredChange(from, to uint64, added ...string) *innerwallv1.SyncResponse {
-	return desiredMsg(&innerwallv1.DesiredUpdate{Target: reconcile.HostTarget, Piece: &innerwallv1.DesiredUpdate_SetChange{SetChange: &innerwallv1.PeerSetChange{
+func desiredChange(from, to uint64, added ...string) *nolateralv1.SyncResponse {
+	return desiredMsg(&nolateralv1.DesiredUpdate{Target: reconcile.HostTarget, Piece: &nolateralv1.DesiredUpdate_SetChange{SetChange: &nolateralv1.PeerSetChange{
 		SetId: setA, FromGeneration: from, ToGeneration: to, Added: added,
 	}}})
 }
 
-func desiredMsg(u *innerwallv1.DesiredUpdate) *innerwallv1.SyncResponse {
-	return &innerwallv1.SyncResponse{Msg: &innerwallv1.SyncResponse_DesiredUpdate{DesiredUpdate: u}}
+func desiredMsg(u *nolateralv1.DesiredUpdate) *nolateralv1.SyncResponse {
+	return &nolateralv1.SyncResponse{Msg: &nolateralv1.SyncResponse_DesiredUpdate{DesiredUpdate: u}}
 }
 
 // expectEffective returns the next effective state the agent sends,
 // skipping heartbeats and inventory.
-func (c *conn) expectEffective(t *testing.T) *innerwallv1.EffectiveState {
+func (c *conn) expectEffective(t *testing.T) *nolateralv1.EffectiveState {
 	t.Helper()
 	for {
 		if e := c.expect(t).GetEffectiveState(); e != nil {
@@ -140,11 +140,11 @@ func TestDesiredStreamIsAnsweredWithEffectiveState(t *testing.T) {
 
 	c.send(t, desiredSnapshot(1))
 	e := c.expectEffective(t)
-	if e.GetTarget() != reconcile.HostTarget || e.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED ||
+	if e.GetTarget() != reconcile.HostTarget || e.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED ||
 		e.GetInbound().GetRevision() != 1 || len(e.GetInstalledSets()) != 1 || e.GetInstalledSets()[0].GetGeneration() != 3 {
 		t.Fatalf("effective state = %v", e)
 	}
-	if tb := a.k.Snapshot(); tb.Dirs[uint32(innerwallv1.Direction_DIRECTION_INBOUND)].Revision != 1 {
+	if tb := a.k.Snapshot(); tb.Dirs[uint32(nolateralv1.Direction_DIRECTION_INBOUND)].Revision != 1 {
 		t.Fatalf("kernel direction map = %v", tb.Dirs)
 	}
 
@@ -250,11 +250,11 @@ func TestEarlierPolicyFileThroughTheDaemon(t *testing.T) {
 	}
 
 	cfg := a.config(dial)
-	cfg.OwnedTable = func(ctx context.Context) innerwallv1.OwnedTableState {
+	cfg.OwnedTable = func(ctx context.Context) nolateralv1.OwnedTableState {
 		if ok, _ := nft.TablePresent(ctx, a.k, ""); ok {
-			return innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT
+			return nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT
 		}
-		return innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT
+		return nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT
 	}
 	runDaemon(t, cfg)
 	c := <-srv.conns
@@ -264,13 +264,13 @@ func TestEarlierPolicyFileThroughTheDaemon(t *testing.T) {
 	c.send(t, helloAck(1, 0))
 	for {
 		if hb := c.expect(t).GetHeartbeat(); hb != nil {
-			if hb.GetOwnedTable() != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT {
+			if hb.GetOwnedTable() != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT {
 				t.Fatalf("heartbeat before the first snapshot = %v", hb)
 			}
 			break
 		}
 	}
-	if eff := a.rec.Effective(context.Background()); eff.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN ||
+	if eff := a.rec.Effective(context.Background()); eff.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN ||
 		!strings.Contains(eff.GetInbound().GetReason(), "earlier release") || !strings.Contains(eff.GetInbound().GetReason(), keepsEnforcing) ||
 		strings.Contains(eff.GetInbound().GetReason(), "nothing is enforced") {
 		t.Fatalf("effective state before the first snapshot = %v", eff)
@@ -281,7 +281,7 @@ func TestEarlierPolicyFileThroughTheDaemon(t *testing.T) {
 
 	c.send(t, desiredSnapshot(1))
 	e := c.expectEffective(t)
-	if e.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED || e.GetInbound().GetRevision() != 1 {
+	if e.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED || e.GetInbound().GetRevision() != 1 {
 		t.Fatalf("effective state after the first snapshot = %v", e)
 	}
 	scripts := a.k.Applied()

@@ -14,7 +14,7 @@ import (
 	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
 	"github.com/nolateral/nolateral/internal/agent/enforce/nft/nfttest"
 	"github.com/nolateral/nolateral/internal/agent/reconcile"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 const restoreSetID = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -28,12 +28,12 @@ func persistDesired(t *testing.T, stateDir string) {
 		Target: reconcile.HostTarget, Runner: &nfttest.Kernel{}, File: reconcile.File{Path: reconcile.FilePath(stateDir, reconcile.HostTarget)},
 		MarksPath: nft.MarksPath(stateDir), Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})
-	_, err := r.Accept(&innerwallv1.DesiredUpdate{Target: reconcile.HostTarget, Piece: &innerwallv1.DesiredUpdate_Snapshot{Snapshot: &innerwallv1.DesiredSnapshot{
-		Desired: &innerwallv1.TargetDesiredState{Target: reconcile.HostTarget, Inbound: &innerwallv1.DirectionDesired{
-			Direction: innerwallv1.Direction_DIRECTION_INBOUND, Revision: 4, SegmentIds: []string{"seg"}, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED,
+	_, err := r.Accept(&nolateralv1.DesiredUpdate{Target: reconcile.HostTarget, Piece: &nolateralv1.DesiredUpdate_Snapshot{Snapshot: &nolateralv1.DesiredSnapshot{
+		Desired: &nolateralv1.TargetDesiredState{Target: reconcile.HostTarget, Inbound: &nolateralv1.DirectionDesired{
+			Direction: nolateralv1.Direction_DIRECTION_INBOUND, Revision: 4, SegmentIds: []string{"seg"}, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED,
 		}},
-		Segments: []*innerwallv1.Segment{{Id: "seg", Rules: []*innerwallv1.SegmentRule{{RuleId: "a/tcp", Protocol: innerwallv1.Protocol_PROTOCOL_TCP, SetIds: []string{restoreSetID}}}}},
-		Sets:     []*innerwallv1.PeerSet{{SetId: restoreSetID, ElementType: innerwallv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS, Reach: innerwallv1.Reach_REACH_EXACT, Generation: 2, Members: []string{"10.0.0.1"}}},
+		Segments: []*nolateralv1.Segment{{Id: "seg", Rules: []*nolateralv1.SegmentRule{{RuleId: "a/tcp", Protocol: nolateralv1.Protocol_PROTOCOL_TCP, SetIds: []string{restoreSetID}}}}},
+		Sets:     []*nolateralv1.PeerSet{{SetId: restoreSetID, ElementType: nolateralv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS, Reach: nolateralv1.Reach_REACH_EXACT, Generation: 2, Members: []string{"10.0.0.1"}}},
 	}}})
 	if err != nil {
 		t.Fatal(err)
@@ -53,13 +53,13 @@ func TestStartRestoresPersistedDesiredState(t *testing.T) {
 	k := &nfttest.Kernel{}
 	e := restoreEnforcement(context.Background(), restoreOptions(dir, k), &collect.Gaps{})
 	tb := k.Snapshot()
-	if tb == nil || tb.Dirs[uint32(innerwallv1.Direction_DIRECTION_INBOUND)].Revision != 4 || tb.Gens[restoreSetID[:32]] != 2 {
+	if tb == nil || tb.Dirs[uint32(nolateralv1.Direction_DIRECTION_INBOUND)].Revision != 4 || tb.Gens[restoreSetID[:32]] != 2 {
 		t.Fatalf("restored kernel = %+v", tb)
 	}
-	if eff := e.rec.Effective(context.Background()); eff.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED {
+	if eff := e.rec.Effective(context.Background()); eff.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED {
 		t.Fatalf("effective state = %v", eff)
 	}
-	if st := e.presence.Check(context.Background()); st != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT {
+	if st := e.presence.Check(context.Background()); st != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT {
 		t.Fatalf("presence = %v", st)
 	}
 }
@@ -79,10 +79,10 @@ func TestStartWithUnreadableDesiredStateInstallsNothing(t *testing.T) {
 	if len(k.Applied()) != 0 || k.Snapshot() != nil {
 		t.Fatal("something was installed in place of the unreadable desired state")
 	}
-	if eff := e.rec.Effective(context.Background()); eff.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN || eff.GetInbound().GetReason() == "" {
+	if eff := e.rec.Effective(context.Background()); eff.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN || eff.GetInbound().GetReason() == "" {
 		t.Fatalf("effective state = %v", eff)
 	}
-	if st := e.presence.Check(context.Background()); st != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
+	if st := e.presence.Check(context.Background()); st != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
 		t.Fatalf("presence = %v, want absent", st)
 	}
 }
@@ -120,14 +120,14 @@ func TestStartWithOnlyAnEarlierPolicyFileInstallsNothing(t *testing.T) {
 	}
 	const nothing = "no owned table is in the kernel, so nothing is enforced on this host until the first snapshot builds the table"
 	eff := e.rec.Effective(context.Background())
-	if reason := eff.GetInbound().GetReason(); eff.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN ||
+	if reason := eff.GetInbound().GetReason(); eff.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN ||
 		!strings.Contains(reason, "earlier release") || !strings.Contains(reason, nothing) || strings.Contains(reason, "keeps enforcing") {
 		t.Fatalf("effective state = %v", eff)
 	}
 	if line := logged.String(); !strings.Contains(line, "PERSISTED DESIRED STATE NOT RESTORED") || !strings.Contains(line, nothing) || strings.Contains(line, "keeps enforcing") {
 		t.Fatalf("start log = %s", line)
 	}
-	if st := e.presence.Check(context.Background()); st != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
+	if st := e.presence.Check(context.Background()); st != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
 		t.Fatalf("presence = %v, want absent", st)
 	}
 	if _, err := os.Stat(reconcile.EarlierPolicyPath(dir)); err != nil {

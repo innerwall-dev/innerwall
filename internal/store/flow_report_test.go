@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/readmodel"
 	"github.com/nolateral/nolateral/internal/registry"
 	"github.com/nolateral/nolateral/internal/storetest"
@@ -67,7 +67,7 @@ func TestFlowReportReceiptAndLiveTelemetry(t *testing.T) {
 	check("advanced", &later, true)
 
 	// The sync stream goes away; the reports keep the instant they set.
-	if err := s.SetSyncState(ctx, id, innerwallv1.SyncState_SYNC_STATE_OFFLINE, "", at.Add(time.Second)); err != nil {
+	if err := s.SetSyncState(ctx, id, nolateralv1.SyncState_SYNC_STATE_OFFLINE, "", at.Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	now = at.Add(2 * time.Minute)
@@ -107,7 +107,7 @@ func TestFlowReportCarriesAgentProcess(t *testing.T) {
 	if err := s.RecordAgent(ctx, id, registry.AgentInfo{Version: "v0.4.0"}, nil, hb.Add(10*time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SetSyncState(ctx, id, innerwallv1.SyncState_SYNC_STATE_SYNCED, "", hb.Add(20*time.Second)); err != nil {
+	if err := s.SetSyncState(ctx, id, nolateralv1.SyncState_SYNC_STATE_SYNCED, "", hb.Add(20*time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	_, proc, advanced, err := s.RecordFlowReport(ctx, id, hb.Add(30*time.Second))

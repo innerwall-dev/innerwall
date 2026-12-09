@@ -8,7 +8,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/readmodel"
 	"github.com/nolateral/nolateral/internal/storetest"
 )
@@ -28,8 +28,8 @@ func TestPromotionEstimateStored(t *testing.T) {
 	counted := at.Add(-90 * time.Second)
 
 	r := storetest.Committed(4)
-	r.Effective.Inbound.Mode = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION
-	r.Effective.Inbound.PromotionEstimate = &innerwallv1.PromotionEstimate{
+	r.Effective.Inbound.Mode = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION
+	r.Effective.Inbound.PromotionEstimate = &nolateralv1.PromotionEstimate{
 		Revision: 4, CountedAt: timestamppb.New(counted), Revocations: 17, Incomplete: true,
 	}
 	stream, err := storetest.Report(ctx, s, id, r, at)
@@ -56,8 +56,8 @@ func TestPromotionEstimateStored(t *testing.T) {
 
 	// A complete count of zero is a count, not an absence.
 	zero := storetest.Committed(4)
-	zero.Effective.Inbound.Mode = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION
-	zero.Effective.Inbound.PromotionEstimate = &innerwallv1.PromotionEstimate{Revision: 4, CountedAt: timestamppb.New(at)}
+	zero.Effective.Inbound.Mode = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION
+	zero.Effective.Inbound.PromotionEstimate = &nolateralv1.PromotionEstimate{Revision: 4, CountedAt: timestamppb.New(at)}
 	if written, err := s.RecordEffective(ctx, id, stream, zero, at.Add(time.Second)); err != nil || !written {
 		t.Fatalf("recording a zero count: %v %v", written, err)
 	}

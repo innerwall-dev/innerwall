@@ -14,7 +14,7 @@ import (
 	"github.com/nolateral/nolateral/internal/api"
 	"github.com/nolateral/nolateral/internal/compiler"
 	"github.com/nolateral/nolateral/internal/flowstore"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/readmodel"
@@ -47,23 +47,23 @@ func newReadFixture(now time.Time) *readFixture {
 	removed := now.Add(-90 * time.Second)
 	reported := now.Add(-30 * time.Second)
 	renewedLate := now.Add(-4 * time.Hour)
-	rule := policy.Rule{ID: uuid.New(), Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true, Description: "postgres from web"}
+	rule := policy.Rule{ID: uuid.New(), Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true, Description: "postgres from web"}
 	rs := policy.Ruleset{ID: uuid.New(), Name: "web-to-db", Enabled: true, Scope: policy.Selector{"role": {"db"}}, Rules: []policy.Rule{rule}, CreatedAt: now.Add(-2 * time.Hour), UpdatedAt: now.Add(-time.Hour)}
-	ruleID := rendered.RuleID(rule.ID.String(), innerwallv1.Protocol_PROTOCOL_TCP)
+	ruleID := rendered.RuleID(rule.ID.String(), nolateralv1.Protocol_PROTOCOL_TCP)
 	group := policy.AddressGroup{ID: uuid.New(), Name: "office", CIDRs: []string{"192.0.2.0/24"}}
 	st := &readmodeltest.MemStore{
 		Workloads: []readmodel.WorkloadRecord{
-			{Workload: registry.Workload{ID: web, Hostname: "web-1", Labels: []registry.Label{{Key: "env", Value: "prod"}, {Key: "role", Value: "web"}}, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, Addresses: []netip.Addr{netip.MustParseAddr("10.0.0.10")}, Agent: registry.AgentInfo{Version: "0.3.0", Capabilities: []string{"nftables"}}, EnrolledAt: now.Add(-24 * time.Hour), LastSeenAt: &seen, SyncState: innerwallv1.SyncState_SYNC_STATE_SYNCED, EffectiveRevision: 3, LastAckedAt: &acked, CredentialSerial: "2c", CredentialExpiresAt: now.Add(20 * time.Hour), PresentedCredential: &registry.PresentedCredential{Serial: "1b", ExpiresAt: now.Add(10 * time.Minute)}, LateRenewal: &registry.LateRenewal{RenewedAt: renewedLate, ExpiredAt: renewedLate.Add(-14 * time.Hour)}, OwnedTable: innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, OwnedTableAbsentSince: &removed, LastFlowReportAt: &reported},
-				Inbound: readmodel.DirectionSync{Desired: &readmodel.DesiredDirection{Revision: 3, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, RenderedAt: renderedAt},
-					Effective: &readmodel.EffectiveDirection{ReportedAt: acked, Revision: 3, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, ActivatedAt: &acked, Activation: readmodel.ActivationCommitted, HeldRevision: 3}}},
-			{Workload: registry.Workload{ID: db, Hostname: "db-1", Labels: []registry.Label{{Key: "env", Value: "prod"}, {Key: "role", Value: "db"}}, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, Facts: &innerwallv1.HostFacts{Os: &innerwallv1.OsInfo{Family: "linux", Name: "debian"}}, EnrolledAt: now.Add(-20 * time.Hour), SyncState: innerwallv1.SyncState_SYNC_STATE_DEGRADED, SyncError: "apply refused", LastApplyFailedAt: &failed, CredentialExpiresAt: now.Add(2 * time.Hour), CredentialRenewalError: "authority unreachable", DroppedFlowRecords: 42},
-				Inbound: readmodel.DirectionSync{Desired: &readmodel.DesiredDirection{Revision: 5, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, RenderedAt: renderedAt},
+			{Workload: registry.Workload{ID: web, Hostname: "web-1", Labels: []registry.Label{{Key: "env", Value: "prod"}, {Key: "role", Value: "web"}}, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, Addresses: []netip.Addr{netip.MustParseAddr("10.0.0.10")}, Agent: registry.AgentInfo{Version: "0.3.0", Capabilities: []string{"nftables"}}, EnrolledAt: now.Add(-24 * time.Hour), LastSeenAt: &seen, SyncState: nolateralv1.SyncState_SYNC_STATE_SYNCED, EffectiveRevision: 3, LastAckedAt: &acked, CredentialSerial: "2c", CredentialExpiresAt: now.Add(20 * time.Hour), PresentedCredential: &registry.PresentedCredential{Serial: "1b", ExpiresAt: now.Add(10 * time.Minute)}, LateRenewal: &registry.LateRenewal{RenewedAt: renewedLate, ExpiredAt: renewedLate.Add(-14 * time.Hour)}, OwnedTable: nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, OwnedTableAbsentSince: &removed, LastFlowReportAt: &reported},
+				Inbound: readmodel.DirectionSync{Desired: &readmodel.DesiredDirection{Revision: 3, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, RenderedAt: renderedAt},
+					Effective: &readmodel.EffectiveDirection{ReportedAt: acked, Revision: 3, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, ActivatedAt: &acked, Activation: readmodel.ActivationCommitted, HeldRevision: 3}}},
+			{Workload: registry.Workload{ID: db, Hostname: "db-1", Labels: []registry.Label{{Key: "env", Value: "prod"}, {Key: "role", Value: "db"}}, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, Facts: &nolateralv1.HostFacts{Os: &nolateralv1.OsInfo{Family: "linux", Name: "debian"}}, EnrolledAt: now.Add(-20 * time.Hour), SyncState: nolateralv1.SyncState_SYNC_STATE_DEGRADED, SyncError: "apply refused", LastApplyFailedAt: &failed, CredentialExpiresAt: now.Add(2 * time.Hour), CredentialRenewalError: "authority unreachable", DroppedFlowRecords: 42},
+				Inbound: readmodel.DirectionSync{Desired: &readmodel.DesiredDirection{Revision: 5, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, RenderedAt: renderedAt},
 					Effective: &readmodel.EffectiveDirection{ReportedAt: failed, Activation: readmodel.ActivationNotActivated, Reason: "apply refused", HeldRevision: 5}},
-				ListeningServices: []registry.ListeningService{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Port: 5432, ProcessName: "postgres"}}},
+				ListeningServices: []registry.ListeningService{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Port: 5432, ProcessName: "postgres"}}},
 		},
 		AddressGroups: []policy.AddressGroup{group},
 		Rulesets:      []policy.Ruleset{rs},
-		Targets:       map[identity.WorkloadID]*compiler.Target{db: readmodeltest.SelectorTarget(5, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, ruleID, 5432, policy.Selector{"role": {"web"}}, []string{"10.0.0.10"}, 7)},
+		Targets:       map[identity.WorkloadID]*compiler.Target{db: readmodeltest.SelectorTarget(5, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, ruleID, 5432, policy.Selector{"role": {"web"}}, []string{"10.0.0.10"}, 7)},
 	}
 	fl := &readmodeltest.MemFlows{
 		Result: &flowstore.GroupResult{
@@ -72,9 +72,9 @@ func newReadFixture(now time.Time) *readFixture {
 				// so each carries every key any grouping reads: a service
 				// grouping of the rule's traffic is tcp/5432, never an
 				// unspecified protocol the contract does not admit.
-				{RuleID: ruleID, Peer: flowstore.Peer{Kind: flowstore.PeerWorkload, Key: web.String(), Labels: map[string]string{"role": "web", "env": "prod"}}, WorkloadID: db, DstPort: 5432, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, FlowCount: 2, ConnectionCount: 240, ByteCount: 960_000, FirstSeen: now.Add(-2 * time.Hour), LastSeen: now.Add(-time.Hour)},
-				{Peer: flowstore.Peer{Kind: flowstore.PeerAddressGroup, Key: group.ID.String()}, WorkloadID: db, DstPort: 5432, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, WorkloadCount: 2, FlowCount: 2, ConnectionCount: 6, FirstSeen: now.Add(-2 * time.Hour), LastSeen: now.Add(-time.Hour)},
-				{Peer: flowstore.Peer{Kind: flowstore.PeerUnknown, Key: "198.51.100.7"}, WorkloadID: db, DstPort: 22, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, WorkloadCount: 1, FlowCount: 2, ConnectionCount: 18, FirstSeen: now.Add(-2 * time.Hour), LastSeen: now.Add(-time.Hour)},
+				{RuleID: ruleID, Peer: flowstore.Peer{Kind: flowstore.PeerWorkload, Key: web.String(), Labels: map[string]string{"role": "web", "env": "prod"}}, WorkloadID: db, DstPort: 5432, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, FlowCount: 2, ConnectionCount: 240, ByteCount: 960_000, FirstSeen: now.Add(-2 * time.Hour), LastSeen: now.Add(-time.Hour)},
+				{Peer: flowstore.Peer{Kind: flowstore.PeerAddressGroup, Key: group.ID.String()}, WorkloadID: db, DstPort: 5432, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, WorkloadCount: 2, FlowCount: 2, ConnectionCount: 6, FirstSeen: now.Add(-2 * time.Hour), LastSeen: now.Add(-time.Hour)},
+				{Peer: flowstore.Peer{Kind: flowstore.PeerUnknown, Key: "198.51.100.7"}, WorkloadID: db, DstPort: 22, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, WorkloadCount: 1, FlowCount: 2, ConnectionCount: 18, FirstSeen: now.Add(-2 * time.Hour), LastSeen: now.Add(-time.Hour)},
 			},
 			EffectiveFrom: now.Add(-2 * time.Hour), EffectiveTo: now.Add(-55 * time.Minute), GroupCount: 3, FlowCount: 6, ConnectionCount: 264, ByteCount: 963_600,
 		},
@@ -83,7 +83,7 @@ func newReadFixture(now time.Time) *readFixture {
 		start := now.Add(-2 * time.Hour).Add(time.Duration(i) * 10 * time.Minute)
 		fl.Rows = append(fl.Rows, flowstore.WindowRow{ID: int64(i + 1), WorkloadID: db, WindowStart: start, WindowEnd: start.Add(5 * time.Minute), Record: flowstore.Record{
 			Peer: flowstore.Peer{Kind: flowstore.PeerWorkload, Key: web.String(), Labels: map[string]string{"role": "web"}}, SrcAddress: netip.MustParseAddr("10.0.0.10"), DstAddress: netip.MustParseAddr("10.0.0.20"),
-			DstPort: 5432, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED, MatchedRuleID: ruleID, ConnectionCount: 10, FirstSeen: start, LastSeen: start.Add(time.Minute),
+			DstPort: 5432, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED, MatchedRuleID: ruleID, ConnectionCount: 10, FirstSeen: start, LastSeen: start.Add(time.Minute),
 		}})
 	}
 	return &readFixture{store: st, flows: fl, reader: &readmodel.Reader{Store: st, Flows: fl, FlowWindow: time.Minute, Now: func() time.Time { return now }}, web: web, db: db, ruleID: ruleID, group: group}
@@ -243,7 +243,7 @@ func TestRollupEndpoint(t *testing.T) {
 	// What reached the store is what was asked, resolved: the selector
 	// to db-1, the service, the verdict, the order, the limit.
 	sq := s.fx.flows.LastGroup
-	if sq == nil || sq.GroupBy != flowstore.GroupByRulePeer || len(sq.WorkloadIDs) != 1 || sq.WorkloadIDs[0] != s.fx.db || sq.DstPort != 5432 || sq.Decision != innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK || sq.Order != flowstore.OrderByRecency || sq.Limit != 2 {
+	if sq == nil || sq.GroupBy != flowstore.GroupByRulePeer || len(sq.WorkloadIDs) != 1 || sq.WorkloadIDs[0] != s.fx.db || sq.DstPort != 5432 || sq.Decision != nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK || sq.Order != flowstore.OrderByRecency || sq.Limit != 2 {
 		t.Fatalf("store query = %+v", sq)
 	}
 	// Other groupings carry their own keys.
@@ -347,7 +347,7 @@ func TestFlowsEndpoint(t *testing.T) {
 		t.Fatalf("flow 0 = %v", f0)
 	}
 	pq := s.fx.flows.LastPage
-	if pq == nil || pq.PeerKey != s.fx.web.String() || pq.DstPort != 5432 || pq.Decision != innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED || pq.Direction != innerwallv1.Direction_DIRECTION_INBOUND || pq.Limit != 3 {
+	if pq == nil || pq.PeerKey != s.fx.web.String() || pq.DstPort != 5432 || pq.Decision != nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED || pq.Direction != nolateralv1.Direction_DIRECTION_INBOUND || pq.Limit != 3 {
 		t.Fatalf("store query = %+v", pq)
 	}
 	var ids []float64
@@ -537,8 +537,8 @@ func TestFlowGapsEndpoint(t *testing.T) {
 	now := time.Date(2026, 9, 13, 12, 0, 0, 0, time.UTC)
 	five := uint64(5)
 	s.fx.flows.Gaps = []flowstore.GapRow{
-		{ID: 1, WorkloadID: s.fx.db, Gap: flowstore.Gap{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN, Source: innerwallv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG, From: now.Add(-2 * time.Hour), To: now.Add(-2*time.Hour + 3*time.Second)}},
-		{ID: 2, WorkloadID: s.fx.db, Gap: flowstore.Gap{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW, From: now.Add(-time.Hour), To: now.Add(-55 * time.Minute), Count: &five}},
+		{ID: 1, WorkloadID: s.fx.db, Gap: flowstore.Gap{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN, Source: nolateralv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG, From: now.Add(-2 * time.Hour), To: now.Add(-2*time.Hour + 3*time.Second)}},
+		{ID: 2, WorkloadID: s.fx.db, Gap: flowstore.Gap{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW, From: now.Add(-time.Hour), To: now.Add(-55 * time.Minute), Count: &five}},
 	}
 	bad := []struct{ query, param string }{
 		{"from=yesterday", "from"},

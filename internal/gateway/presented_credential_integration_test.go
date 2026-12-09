@@ -13,7 +13,7 @@ import (
 
 	"github.com/nolateral/nolateral/internal/enroll"
 	"github.com/nolateral/nolateral/internal/gateway"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/readmodel"
 	"github.com/nolateral/nolateral/internal/registry"
 	"github.com/nolateral/nolateral/internal/storetest"
@@ -144,14 +144,14 @@ func TestStreamOpenRecordsThePresentedCredential(t *testing.T) {
 	if c.Serial != renewedSerial || c.LastPresented == nil || c.LastPresented.Serial != firstSerial || !c.LastPresented.ExpiresAt.Equal(first.NotAfter) {
 		t.Fatalf("read after renewal: issued %q, presented %+v; want issued %q, presented %q", c.Serial, c.LastPresented, renewedSerial, firstSerial)
 	}
-	if got.Sync.State == innerwallv1.SyncState_SYNC_STATE_OFFLINE {
+	if got.Sync.State == nolateralv1.SyncState_SYNC_STATE_OFFLINE {
 		t.Fatal("the stream holding the old credential reads offline")
 	}
 	agent.expectNothing(200 * time.Millisecond)
 
 	// The stream ends: the stamp stays, as what was presented last.
 	agent.disconnect()
-	w = waitFor(t, st, agent.id, "offline", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_OFFLINE })
+	w = waitFor(t, st, agent.id, "offline", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_OFFLINE })
 	if p := w.PresentedCredential; p == nil || p.Serial != firstSerial {
 		t.Fatalf("after the stream ended: presented = %+v, want %q", p, firstSerial)
 	}

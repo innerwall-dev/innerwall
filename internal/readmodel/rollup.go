@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/nolateral/nolateral/internal/flowstore"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 )
@@ -23,8 +23,8 @@ type RollupRequest struct {
 	From      time.Time
 	To        time.Time
 	GroupBy   flowstore.GroupBy
-	Verdict   innerwallv1.PolicyDecision
-	Direction innerwallv1.Direction
+	Verdict   nolateralv1.PolicyDecision
+	Direction nolateralv1.Direction
 	Workload  *identity.WorkloadID
 	Selector  policy.Selector
 	Endpoint  flowstore.Endpoint

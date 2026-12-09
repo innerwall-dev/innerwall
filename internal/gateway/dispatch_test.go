@@ -15,7 +15,7 @@ import (
 
 	"github.com/nolateral/nolateral/internal/enroll"
 	"github.com/nolateral/nolateral/internal/enroll/enrolltest"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 )
 
@@ -83,7 +83,7 @@ func newSession(t *testing.T, id identity.WorkloadID, depth int) *session {
 	t.Helper()
 	ctx, cancel := context.WithCancelCause(context.Background())
 	t.Cleanup(func() { cancel(nil) })
-	return &session{id: id, ctx: ctx, cancel: cancel, send: make(chan *innerwallv1.SyncResponse, depth)}
+	return &session{id: id, ctx: ctx, cancel: cancel, send: make(chan *nolateralv1.SyncResponse, depth)}
 }
 
 func mustID(t *testing.T) identity.WorkloadID {
@@ -153,7 +153,7 @@ func TestDirectiveOnStuckQueueWarns(t *testing.T) {
 	directiveQueueTimeout = 50 * time.Millisecond
 	s, rec := newDispatchServer()
 	sess := newSession(t, mustID(t), 1)
-	sess.send <- &innerwallv1.SyncResponse{}
+	sess.send <- &nolateralv1.SyncResponse{}
 	register(t, s, sess)
 	s.directReconnect(sess.id)
 	attrs := rec.wait(t, slog.LevelWarn, "reconnect directive not sent")

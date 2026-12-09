@@ -11,7 +11,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/nolateral/nolateral/internal/flowstore"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/registry"
@@ -108,16 +108,16 @@ func TestIngestValidatesAndResolves(t *testing.T) {
 	svc := &Service{Directory: &fakeDirectory{workloads: []registry.Workload{db, web}}, Flows: flows}
 	start := time.Date(2026, 9, 13, 12, 0, 0, 0, time.UTC)
 	end := start.Add(time.Minute)
-	good := &innerwallv1.FlowRecord{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 5432, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, ConnectionCount: 3, ByteCount: 300}
-	bad := []*innerwallv1.FlowRecord{
-		{SrcAddress: "not-an-address", DstAddress: "10.0.0.10", Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED},
-		{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 70000, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED},
-		{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 80, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED},
-		{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 80, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_OUTBOUND, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED},
-		{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 80, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_INBOUND},
-		{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 80, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, FirstSeen: timestamppb.New(end), LastSeen: timestamppb.New(start)},
+	good := &nolateralv1.FlowRecord{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 5432, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, ConnectionCount: 3, ByteCount: 300}
+	bad := []*nolateralv1.FlowRecord{
+		{SrcAddress: "not-an-address", DstAddress: "10.0.0.10", Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED},
+		{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 70000, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED},
+		{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 80, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED},
+		{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 80, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_OUTBOUND, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED},
+		{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 80, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_INBOUND},
+		{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 80, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, FirstSeen: timestamppb.New(end), LastSeen: timestamppb.New(start)},
 	}
-	req := &innerwallv1.ReportFlowsRequest{WindowStart: timestamppb.New(start), WindowEnd: timestamppb.New(end), Records: append([]*innerwallv1.FlowRecord{good}, bad...)}
+	req := &nolateralv1.ReportFlowsRequest{WindowStart: timestamppb.New(start), WindowEnd: timestamppb.New(end), Records: append([]*nolateralv1.FlowRecord{good}, bad...)}
 	res, err := svc.Ingest(context.Background(), db.ID, req)
 	if err != nil {
 		t.Fatal(err)
@@ -139,7 +139,7 @@ func TestIngestValidatesAndResolves(t *testing.T) {
 	}
 
 	// Inverted window.
-	_, err = svc.Ingest(context.Background(), db.ID, &innerwallv1.ReportFlowsRequest{WindowStart: timestamppb.New(end), WindowEnd: timestamppb.New(start)})
+	_, err = svc.Ingest(context.Background(), db.ID, &nolateralv1.ReportFlowsRequest{WindowStart: timestamppb.New(end), WindowEnd: timestamppb.New(start)})
 	if err != ErrInvalidWindow { //nolint:errorlint // sentinel returned directly
 		t.Fatalf("inverted window err = %v", err)
 	}
@@ -163,15 +163,15 @@ func TestIngestGaps(t *testing.T) {
 	end := start.Add(time.Minute)
 	ts := func(d time.Duration) *timestamppb.Timestamp { return timestamppb.New(start.Add(d)) }
 	five := uint64(5)
-	req := &innerwallv1.ReportFlowsRequest{WindowStart: timestamppb.New(start), WindowEnd: timestamppb.New(end), Gaps: []*innerwallv1.EvidenceGap{
-		{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN, Source: innerwallv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG, From: ts(-time.Hour), To: ts(-59 * time.Minute)},
-		{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW, From: ts(-2 * time.Hour), To: ts(-time.Hour), Count: &five},
-		{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_TABLE_REMOVED, From: ts(-3 * time.Minute), To: ts(time.Minute)},
-		{Source: innerwallv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG, From: ts(0), To: ts(time.Second)}, // no kind
+	req := &nolateralv1.ReportFlowsRequest{WindowStart: timestamppb.New(start), WindowEnd: timestamppb.New(end), Gaps: []*nolateralv1.EvidenceGap{
+		{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN, Source: nolateralv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG, From: ts(-time.Hour), To: ts(-59 * time.Minute)},
+		{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW, From: ts(-2 * time.Hour), To: ts(-time.Hour), Count: &five},
+		{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_TABLE_REMOVED, From: ts(-3 * time.Minute), To: ts(time.Minute)},
+		{Source: nolateralv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG, From: ts(0), To: ts(time.Second)}, // no kind
 		{Kind: 9, From: ts(0), To: ts(time.Second)}, // unknown kind
-		{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART, Source: 7, From: ts(0), To: ts(time.Second)},                                                    // unknown source
-		{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART, From: ts(0)},                                                                                    // no end
-		{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART, Source: innerwallv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK, From: ts(time.Second), To: ts(0)}, // inverted
+		{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART, Source: 7, From: ts(0), To: ts(time.Second)},                                                    // unknown source
+		{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART, From: ts(0)},                                                                                    // no end
+		{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART, Source: nolateralv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK, From: ts(time.Second), To: ts(0)}, // inverted
 	}}
 	res, err := svc.Ingest(context.Background(), db.ID, req)
 	if err != nil {
@@ -185,13 +185,13 @@ func TestIngestGaps(t *testing.T) {
 		t.Fatalf("window = %+v", w)
 	}
 	overrun, overflow, removed := w.Gaps[0], w.Gaps[1], w.Gaps[2]
-	if removed.Kind != innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_TABLE_REMOVED || removed.Count != nil || !removed.To.Equal(end) {
+	if removed.Kind != nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_TABLE_REMOVED || removed.Count != nil || !removed.To.Equal(end) {
 		t.Fatalf("table removed = %+v", removed)
 	}
-	if overrun.Kind != innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN || overrun.Source != innerwallv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG || overrun.Count != nil || !overrun.From.Equal(start.Add(-time.Hour)) {
+	if overrun.Kind != nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN || overrun.Source != nolateralv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG || overrun.Count != nil || !overrun.From.Equal(start.Add(-time.Hour)) {
 		t.Fatalf("overrun = %+v", overrun)
 	}
-	if overflow.Count == nil || *overflow.Count != 5 || overflow.Source != innerwallv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED {
+	if overflow.Count == nil || *overflow.Count != 5 || overflow.Source != nolateralv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED {
 		t.Fatalf("overflow = %+v", overflow)
 	}
 }
@@ -240,11 +240,11 @@ func TestIngestRecordsEveryReportReceipt(t *testing.T) {
 	now := time.Date(2026, 10, 13, 12, 0, 0, 0, time.UTC)
 	reports := &fakeReports{}
 	svc := &Service{Directory: &fakeDirectory{workloads: []registry.Workload{db}}, Flows: &fakeFlows{}, Reports: reports, Now: func() time.Time { return now }}
-	quiet := &innerwallv1.ReportFlowsRequest{WindowStart: timestamppb.New(now.Add(-time.Minute)), WindowEnd: timestamppb.New(now)}
+	quiet := &nolateralv1.ReportFlowsRequest{WindowStart: timestamppb.New(now.Add(-time.Minute)), WindowEnd: timestamppb.New(now)}
 	if _, err := svc.Ingest(context.Background(), db.ID, quiet); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Ingest(context.Background(), db.ID, &innerwallv1.ReportFlowsRequest{}); !errors.Is(err, ErrInvalidWindow) {
+	if _, err := svc.Ingest(context.Background(), db.ID, &nolateralv1.ReportFlowsRequest{}); !errors.Is(err, ErrInvalidWindow) {
 		t.Fatalf("bare report: err = %v", err)
 	}
 	if _, err := svc.Ingest(context.Background(), mustID(t), quiet); !errors.Is(err, registry.ErrWorkloadUnknown) {
@@ -299,7 +299,7 @@ func TestSilenceAtRetirement(t *testing.T) {
 		if ok != c.gap {
 			t.Fatalf("%s: gap %v, want %v", c.name, ok, c.gap)
 		}
-		if ok && (g.Kind != innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT || !g.From.Equal(*c.prev) || !g.To.Equal(at) || g.Count != nil) {
+		if ok && (g.Kind != nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT || !g.From.Equal(*c.prev) || !g.To.Equal(at) || g.Count != nil) {
 			t.Fatalf("%s: gap %+v, want agent_silent from %v to %v", c.name, g, *c.prev, at)
 		}
 	}

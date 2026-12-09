@@ -18,7 +18,7 @@ import (
 	"github.com/nolateral/nolateral/internal/enroll"
 	"github.com/nolateral/nolateral/internal/fleet"
 	"github.com/nolateral/nolateral/internal/gateway"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/storetest"
@@ -80,7 +80,7 @@ func TestRetirementRevokesLiveSession(t *testing.T) {
 	st := storetest.Open(t)
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	h := newHarness(t, st, func(d *gateway.Deps) {
-		d.SyncConfig = &innerwallv1.SyncConfig{HeartbeatIntervalSeconds: 1, InventoryReportIntervalSeconds: 1, FlowAggregationWindowSeconds: 60, FlowBatchMaxRecords: 100}
+		d.SyncConfig = &nolateralv1.SyncConfig{HeartbeatIntervalSeconds: 1, InventoryReportIntervalSeconds: 1, FlowAggregationWindowSeconds: 60, FlowBatchMaxRecords: 100}
 		d.Log = quiet
 	})
 	ctx, cancel := context.WithTimeout(operatorContext(context.Background()), 90*time.Second)
@@ -94,9 +94,9 @@ func TestRetirementRevokesLiveSession(t *testing.T) {
 	}
 	authoring := &policy.Authoring{Store: st, Renderer: renderer{h.engine}}
 	if err := authoring.CreateRuleset(ctx, &policy.Ruleset{Name: "web-to-db", Enabled: true, Scope: policy.Selector{"role": {"db"}}, Rules: []policy.Rule{{
-		Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+		Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 		Peers:   []policy.Peer{{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"web"}}}},
-		Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
+		Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
 	}}}); err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestRetirementRevokesLiveSession(t *testing.T) {
 	// table, and a table of tracked connections holding one session from
 	// each web workload.
 	session := func(id uint32, src string) conntrack.Conn {
-		return conntrack.Conn{ID: id, Proto: 6, Protocol: innerwallv1.Protocol_PROTOCOL_TCP,
+		return conntrack.Conn{ID: id, Proto: 6, Protocol: nolateralv1.Protocol_PROTOCOL_TCP,
 			Src: netip.MustParseAddr(src), Dst: netip.MustParseAddr("10.0.0.10"), SrcPort: 40000, DstPort: 5432}
 	}
 	conns := &trackedConns{conns: []conntrack.Conn{session(1, "10.0.0.20"), session(2, "10.0.0.21")}}
@@ -128,19 +128,19 @@ func TestRetirementRevokesLiveSession(t *testing.T) {
 	}
 	daemon := agentsync.New(agentsync.Config{
 		Server: h.addr, Holder: holder, Desired: host, AgentVersion: "test", Log: quiet,
-		Facts:       func() *innerwallv1.HostFacts { return facts("db-1", "10.0.0.10/24") },
+		Facts:       func() *nolateralv1.HostFacts { return facts("db-1", "10.0.0.10/24") },
 		BackoffBase: 5 * time.Millisecond, BackoffCap: 40 * time.Millisecond, HelloTimeout: 5 * time.Second,
 	})
 	go func() { _ = daemon.Run(ctx) }()
 
 	svc := fleetOver(st, h, h.gw)
 	if _, err := svc.ChangeMode(ctx, fleet.ModeChangeRequest{WorkloadIDs: []identity.WorkloadID{db.id},
-		TargetMode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, ExpectedMatchCount: 1}, true); err != nil {
+		TargetMode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, ExpectedMatchCount: 1}, true); err != nil {
 		t.Fatal(err)
 	}
 	// stored waits until the effective state the control plane stores for
 	// db satisfies ok.
-	stored := func(what string, ok func(*innerwallv1.DirectionEffective) bool) *innerwallv1.DirectionEffective {
+	stored := func(what string, ok func(*nolateralv1.DirectionEffective) bool) *nolateralv1.DirectionEffective {
 		t.Helper()
 		deadline := time.Now().Add(30 * time.Second)
 		for {
@@ -157,12 +157,12 @@ func TestRetirementRevokesLiveSession(t *testing.T) {
 			time.Sleep(50 * time.Millisecond)
 		}
 	}
-	complete := innerwallv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE
+	complete := nolateralv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE
 	// The move to enforced is restrictive: a pass reviews both sessions
 	// and keeps them, each admitted.
-	in := stored("enforced", func(in *innerwallv1.DirectionEffective) bool {
-		return in.GetMode() == innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED &&
-			in.GetActivation() == innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED &&
+	in := stored("enforced", func(in *nolateralv1.DirectionEffective) bool {
+		return in.GetMode() == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED &&
+			in.GetActivation() == nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED &&
 			in.GetReconciliation().GetState() == complete
 	})
 	if rc := in.GetReconciliation(); rc.GetRetained() != 2 || rc.GetRevoked() != 0 || conns.mark(1) != 0 || conns.mark(2) != 0 {
@@ -173,7 +173,7 @@ func TestRetirementRevokesLiveSession(t *testing.T) {
 	if _, err := svc.Retire(ctx, retired.id); err != nil {
 		t.Fatal(err)
 	}
-	in = stored("retired", func(in *innerwallv1.DirectionEffective) bool {
+	in = stored("retired", func(in *nolateralv1.DirectionEffective) bool {
 		rc := in.GetReconciliation()
 		return rc.GetState() == complete && rc.GetStartedAt().AsTime().After(enforcedAt)
 	})
@@ -183,7 +183,7 @@ func TestRetirementRevokesLiveSession(t *testing.T) {
 	if conns.mark(1) != nft.RevokedMark || conns.mark(2) != 0 {
 		t.Fatalf("marks after retirement: retired workload's %#x, other's %#x", conns.mark(1), conns.mark(2))
 	}
-	if in.GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED {
+	if in.GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED {
 		t.Fatalf("activation after retirement = %v", in)
 	}
 }

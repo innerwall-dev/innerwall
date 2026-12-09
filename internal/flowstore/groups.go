@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 )
 
@@ -143,9 +143,9 @@ type GroupQuery struct {
 	Endpoint    Endpoint
 	Since       time.Time
 	Until       time.Time
-	Decision    innerwallv1.PolicyDecision
-	Direction   innerwallv1.Direction
-	Protocol    innerwallv1.Protocol
+	Decision    nolateralv1.PolicyDecision
+	Direction   nolateralv1.Direction
+	Protocol    nolateralv1.Protocol
 	DstPort     uint16
 	Order       GroupOrder
 	// Limit bounds the groups returned; DefaultGroupLimit when zero,
@@ -164,7 +164,7 @@ type Group struct {
 	Peer       Peer
 	WorkloadID identity.WorkloadID
 	DstPort    uint16
-	Protocol   innerwallv1.Protocol
+	Protocol   nolateralv1.Protocol
 
 	// WorkloadCount is the number of distinct workloads that saw the
 	// group. Only rule and peer,service count it; it is zero for the
@@ -222,10 +222,10 @@ type WindowPageQuery struct {
 	WorkloadID identity.WorkloadID
 	Since      time.Time
 	Until      time.Time
-	Decision   innerwallv1.PolicyDecision
-	Direction  innerwallv1.Direction
+	Decision   nolateralv1.PolicyDecision
+	Direction  nolateralv1.Direction
 	PeerKey    string
-	Protocol   innerwallv1.Protocol
+	Protocol   nolateralv1.Protocol
 	DstPort    uint16
 	Before     *WindowCursor
 	Limit      int

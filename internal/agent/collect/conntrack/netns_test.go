@@ -27,7 +27,7 @@ import (
 	"github.com/vishvananda/netlink"
 
 	"github.com/nolateral/nolateral/internal/agent/collect"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 const (
@@ -152,7 +152,7 @@ func connect(t *testing.T, port int) net.Conn {
 
 func onPort(port int) func(collect.Observation) bool {
 	return func(o collect.Observation) bool {
-		return o.DstPort == uint16(port) && o.Protocol == innerwallv1.Protocol_PROTOCOL_TCP && //nolint:gosec // test ports
+		return o.DstPort == uint16(port) && o.Protocol == nolateralv1.Protocol_PROTOCOL_TCP && //nolint:gosec // test ports
 			o.Src == netip.MustParseAddr(clientIP) && o.Dst == netip.MustParseAddr(serverIP)
 	}
 }
@@ -242,7 +242,7 @@ func TestDumpAtStartInNamespace(t *testing.T) {
 
 	buf := collect.NewBuffer(0)
 	coll := &collect.Collector{Source: namespaceSource(), Buffer: buf}
-	coll.SetConfig(&innerwallv1.SyncConfig{FlowAggregationWindowSeconds: 1})
+	coll.SetConfig(&nolateralv1.SyncConfig{FlowAggregationWindowSeconds: 1})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	started := time.Now()

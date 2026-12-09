@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/registry"
 	"github.com/nolateral/nolateral/internal/storetest"
 )
@@ -32,7 +32,7 @@ func TestAckInstantsOnTheSyncPath(t *testing.T) {
 	a.expectHelloAck()
 	a.expectSnapshot()
 	w := waitFor(t, st, a.id, "pending after snapshot", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_PENDING
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_PENDING
 	})
 	if w.LastAckedAt != nil || w.LastApplyFailedAt != nil {
 		t.Fatalf("instants before any ack = %v / %v", w.LastAckedAt, w.LastApplyFailedAt)
@@ -41,14 +41,14 @@ func TestAckInstantsOnTheSyncPath(t *testing.T) {
 	a.applied()
 	w = waitFor(t, st, a.id, "ack instant", func(w *registry.Workload) bool { return w.LastAckedAt != nil })
 	acked := *w.LastAckedAt
-	if w.SyncState != innerwallv1.SyncState_SYNC_STATE_SYNCED || w.LastApplyFailedAt != nil {
+	if w.SyncState != nolateralv1.SyncState_SYNC_STATE_SYNCED || w.LastApplyFailedAt != nil {
 		t.Fatalf("after APPLIED: %v, failure instant %v", w.SyncState, w.LastApplyFailedAt)
 	}
 
 	a.failed("simulated apply failure")
 	w = waitFor(t, st, a.id, "failure instant", func(w *registry.Workload) bool { return w.LastApplyFailedAt != nil })
 	failed := *w.LastApplyFailedAt
-	if w.SyncState != innerwallv1.SyncState_SYNC_STATE_DEGRADED || w.SyncError != "simulated apply failure" || w.EffectiveRevision != 1 {
+	if w.SyncState != nolateralv1.SyncState_SYNC_STATE_DEGRADED || w.SyncError != "simulated apply failure" || w.EffectiveRevision != 1 {
 		t.Fatalf("after FAILED: %v %q v%d", w.SyncState, w.SyncError, w.EffectiveRevision)
 	}
 	if !w.LastAckedAt.Equal(failed) || failed.Before(acked) {
@@ -61,7 +61,7 @@ func TestAckInstantsOnTheSyncPath(t *testing.T) {
 	a.expectNothing(300 * time.Millisecond)
 	a.applied()
 	w = waitFor(t, st, a.id, "ack after recovery", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED && w.LastAckedAt.After(acked)
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED && w.LastAckedAt.After(acked)
 	})
 	if w.LastApplyFailedAt == nil || !w.LastApplyFailedAt.Equal(failed) || w.SyncError != "" {
 		t.Fatalf("after recovery: failure instant %v (want %v), detail %q", w.LastApplyFailedAt, failed, w.SyncError)

@@ -17,7 +17,7 @@ import (
 	"github.com/nolateral/nolateral/internal/enroll/enrolltest"
 	"github.com/nolateral/nolateral/internal/fleet"
 	"github.com/nolateral/nolateral/internal/fleet/fleettest"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/readmodel"
@@ -52,24 +52,24 @@ func newWriteSurface(t *testing.T) *writeSurface {
 	ws.db, _ = identity.NewWorkloadID()
 	ws.cache, _ = identity.NewWorkloadID()
 	seen := now.Add(-time.Minute)
-	mk := func(id identity.WorkloadID, host, role, addr string, mode innerwallv1.EnforcementMode) registry.Workload {
-		return registry.Workload{ID: id, Hostname: host, Labels: []registry.Label{{Key: "env", Value: "prod"}, {Key: "role", Value: role}}, Addresses: []netip.Addr{netip.MustParseAddr(addr)}, Mode: mode, EnrolledAt: now.Add(-24 * time.Hour), LastSeenAt: &seen, SyncState: innerwallv1.SyncState_SYNC_STATE_SYNCED, CredentialExpiresAt: now.Add(20 * time.Hour)}
+	mk := func(id identity.WorkloadID, host, role, addr string, mode nolateralv1.EnforcementMode) registry.Workload {
+		return registry.Workload{ID: id, Hostname: host, Labels: []registry.Label{{Key: "env", Value: "prod"}, {Key: "role", Value: role}}, Addresses: []netip.Addr{netip.MustParseAddr(addr)}, Mode: mode, EnrolledAt: now.Add(-24 * time.Hour), LastSeenAt: &seen, SyncState: nolateralv1.SyncState_SYNC_STATE_SYNCED, CredentialExpiresAt: now.Add(20 * time.Hour)}
 	}
 	mem.Workloads = []registry.Workload{
-		mk(ws.web, "web-1", "web", "10.0.0.10", innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED),
-		mk(ws.db, "db-1", "db", "10.0.0.20", innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION),
-		mk(ws.cache, "cache-1", "cache", "10.0.0.30", innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY),
+		mk(ws.web, "web-1", "web", "10.0.0.10", nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED),
+		mk(ws.db, "db-1", "db", "10.0.0.20", nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION),
+		mk(ws.cache, "cache-1", "cache", "10.0.0.30", nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY),
 	}
 	clock := now
 	tick := func() time.Time { clock = clock.Add(time.Millisecond); return clock }
 	engine := &compiler.Engine{Store: mem, Now: tick}
 	authoring := &policy.Authoring{Store: mem, Renderer: fleettest.Renderer{Engine: engine}, Now: tick}
-	ws.service = policy.Service{Name: "postgres", Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}}}
+	ws.service = policy.Service{Name: "postgres", Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}}}
 	if err := authoring.CreateService(context.Background(), &ws.service); err != nil {
 		t.Fatal(err)
 	}
 	ws.ruleset = policy.Ruleset{Name: "web-to-db", Enabled: true, Scope: policy.Selector{"role": {"db"}}, Rules: []policy.Rule{{
-		Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true, Description: "postgres from web",
+		Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true, Description: "postgres from web",
 		Peers:      []policy.Peer{{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"web"}}}},
 		ServiceIDs: []uuid.UUID{ws.service.ID},
 	}}}

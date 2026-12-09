@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 )
@@ -143,7 +143,7 @@ type PeerSet struct {
 // of the sets that hold its peers. It holds no address and no generation.
 type SegmentRule struct {
 	ID       string               `json:"id"`
-	Protocol innerwallv1.Protocol `json:"protocol"`
+	Protocol nolateralv1.Protocol `json:"protocol"`
 	// Ports are sorted and deduplicated; nil means every port.
 	Ports []PortRange `json:"ports,omitempty"`
 	// Sets are sorted and deduplicated.
@@ -203,7 +203,7 @@ type Desired struct {
 	// Segments is the ordered segment list: baseline, then application.
 	// This release has exactly one application segment.
 	Segments []string
-	Mode     innerwallv1.EnforcementMode
+	Mode     nolateralv1.EnforcementMode
 	// Barrier maps each referenced set to the minimum generation the
 	// direction requires of it: the set's generation when the revision
 	// was rendered.
@@ -247,7 +247,7 @@ type WorkloadBasis struct {
 	Labels map[string]string
 	// Addresses are unmapped, sorted, deduplicated.
 	Addresses []string
-	Mode      innerwallv1.EnforcementMode
+	Mode      nolateralv1.EnforcementMode
 }
 
 // AuthoredKind says which kind of authored object a basis row describes.

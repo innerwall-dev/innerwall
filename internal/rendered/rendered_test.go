@@ -3,14 +3,14 @@ package rendered_test
 import (
 	"testing"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/rendered"
 )
 
 const (
-	enf = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
-	tcp = innerwallv1.Protocol_PROTOCOL_TCP
-	udp = innerwallv1.Protocol_PROTOCOL_UDP
+	enf = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
+	tcp = nolateralv1.Protocol_PROTOCOL_TCP
+	udp = nolateralv1.Protocol_PROTOCOL_UDP
 )
 
 // TestCanonicalIsOrderAndDuplicateFree: two policies that permit the same
@@ -18,13 +18,13 @@ const (
 // and duplicate ports, have one canonical form, and Equal ignores the
 // version.
 func TestCanonicalIsOrderAndDuplicateFree(t *testing.T) {
-	a := &innerwallv1.WorkloadPolicy{Version: 3, Mode: enf, InboundRules: []*innerwallv1.ResolvedRule{
-		{RuleId: "b/udp", Protocol: udp, PeerCidrs: []string{"10.0.0.0/24"}, Ports: []*innerwallv1.PortRange{{Start: 53, End: 53}}},
-		{RuleId: "a/tcp", Protocol: tcp, PeerCidrs: []string{"10.0.0.2/32", "10.0.0.1", "10.0.0.2/32"}, Ports: []*innerwallv1.PortRange{{Start: 443, End: 443}, {Start: 80, End: 80}, {Start: 443, End: 443}}},
+	a := &nolateralv1.WorkloadPolicy{Version: 3, Mode: enf, InboundRules: []*nolateralv1.ResolvedRule{
+		{RuleId: "b/udp", Protocol: udp, PeerCidrs: []string{"10.0.0.0/24"}, Ports: []*nolateralv1.PortRange{{Start: 53, End: 53}}},
+		{RuleId: "a/tcp", Protocol: tcp, PeerCidrs: []string{"10.0.0.2/32", "10.0.0.1", "10.0.0.2/32"}, Ports: []*nolateralv1.PortRange{{Start: 443, End: 443}, {Start: 80, End: 80}, {Start: 443, End: 443}}},
 	}}
-	b := &innerwallv1.WorkloadPolicy{Version: 9, Mode: enf, InboundRules: []*innerwallv1.ResolvedRule{
-		{RuleId: "a/tcp", Protocol: tcp, PeerCidrs: []string{"10.0.0.1/32", "10.0.0.2/32"}, Ports: []*innerwallv1.PortRange{{Start: 80, End: 80}, {Start: 443, End: 443}}},
-		{RuleId: "b/udp", Protocol: udp, PeerCidrs: []string{"10.0.0.7/24"}, Ports: []*innerwallv1.PortRange{{Start: 53, End: 53}}},
+	b := &nolateralv1.WorkloadPolicy{Version: 9, Mode: enf, InboundRules: []*nolateralv1.ResolvedRule{
+		{RuleId: "a/tcp", Protocol: tcp, PeerCidrs: []string{"10.0.0.1/32", "10.0.0.2/32"}, Ports: []*nolateralv1.PortRange{{Start: 80, End: 80}, {Start: 443, End: 443}}},
+		{RuleId: "b/udp", Protocol: udp, PeerCidrs: []string{"10.0.0.7/24"}, Ports: []*nolateralv1.PortRange{{Start: 53, End: 53}}},
 	}}
 	if !rendered.Equal(a, b) {
 		t.Fatalf("canonical forms differ:\n%v\n%v", rendered.Canonical(a), rendered.Canonical(b))
@@ -33,7 +33,7 @@ func TestCanonicalIsOrderAndDuplicateFree(t *testing.T) {
 	if c.GetInboundRules()[0].GetRuleId() != "a/tcp" || len(c.GetInboundRules()[0].GetPeerCidrs()) != 2 || len(c.GetInboundRules()[0].GetPorts()) != 2 || c.GetVersion() != 3 {
 		t.Fatalf("canonical = %v", c)
 	}
-	b.Mode = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION
+	b.Mode = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION
 	if rendered.Equal(a, b) {
 		t.Fatal("a change of mode compared equal")
 	}

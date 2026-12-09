@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/store/db"
 )
@@ -77,7 +77,7 @@ func (p *Postgres) RollupGroups(ctx context.Context, q GroupQuery) (*GroupResult
 		}
 		for i := range rows {
 			r := &rows[i]
-			out.Groups = append(out.Groups, Group{WorkloadID: identity.FromUUID(r.WorkloadID), DstPort: uint16(r.DstPort), Protocol: innerwallv1.Protocol(r.Protocol), FlowCount: r.FlowCount, ConnectionCount: unsigned(r.ConnectionCount), ByteCount: unsigned(r.ByteCount), FirstSeen: r.FirstSeen, LastSeen: r.LastSeen}) //nolint:gosec // checked by the schema
+			out.Groups = append(out.Groups, Group{WorkloadID: identity.FromUUID(r.WorkloadID), DstPort: uint16(r.DstPort), Protocol: nolateralv1.Protocol(r.Protocol), FlowCount: r.FlowCount, ConnectionCount: unsigned(r.ConnectionCount), ByteCount: unsigned(r.ByteCount), FirstSeen: r.FirstSeen, LastSeen: r.LastSeen}) //nolint:gosec // checked by the schema
 			if i == 0 {
 				out.EffectiveFrom, out.EffectiveTo, out.GroupCount, out.FlowCount, out.ConnectionCount, out.ByteCount = r.EffectiveFrom, r.EffectiveTo, r.GroupCount, r.TotalFlowCount, unsigned(r.TotalConnectionCount), unsigned(r.TotalByteCount)
 			}
@@ -89,7 +89,7 @@ func (p *Postgres) RollupGroups(ctx context.Context, q GroupQuery) (*GroupResult
 		}
 		for i := range rows {
 			r := &rows[i]
-			out.Groups = append(out.Groups, Group{Peer: Peer{Kind: PeerKind(r.PeerKind), Key: r.PeerKey, Labels: decodeLabels(r.PeerLabels)}, DstPort: uint16(r.DstPort), Protocol: innerwallv1.Protocol(r.Protocol), WorkloadCount: r.WorkloadCount, FlowCount: r.FlowCount, ConnectionCount: unsigned(r.ConnectionCount), ByteCount: unsigned(r.ByteCount), FirstSeen: r.FirstSeen, LastSeen: r.LastSeen}) //nolint:gosec // checked by the schema
+			out.Groups = append(out.Groups, Group{Peer: Peer{Kind: PeerKind(r.PeerKind), Key: r.PeerKey, Labels: decodeLabels(r.PeerLabels)}, DstPort: uint16(r.DstPort), Protocol: nolateralv1.Protocol(r.Protocol), WorkloadCount: r.WorkloadCount, FlowCount: r.FlowCount, ConnectionCount: unsigned(r.ConnectionCount), ByteCount: unsigned(r.ByteCount), FirstSeen: r.FirstSeen, LastSeen: r.LastSeen}) //nolint:gosec // checked by the schema
 			if i == 0 {
 				out.EffectiveFrom, out.EffectiveTo, out.GroupCount, out.FlowCount, out.ConnectionCount, out.ByteCount = r.EffectiveFrom, r.EffectiveTo, r.GroupCount, r.TotalFlowCount, unsigned(r.TotalConnectionCount), unsigned(r.TotalByteCount)
 			}

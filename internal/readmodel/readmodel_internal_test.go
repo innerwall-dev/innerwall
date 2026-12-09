@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/nolateral/nolateral/internal/flowstore"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 )
 
@@ -75,20 +75,20 @@ func TestCredentialState(t *testing.T) {
 }
 
 func TestTerminalVerdict(t *testing.T) {
-	if TerminalVerdict(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY) != innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED ||
-		TerminalVerdict(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION) != innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK ||
-		TerminalVerdict(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED) != innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED ||
-		TerminalVerdict(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED) != innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED {
+	if TerminalVerdict(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY) != nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED ||
+		TerminalVerdict(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION) != nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK ||
+		TerminalVerdict(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED) != nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED ||
+		TerminalVerdict(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED) != nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED {
 		t.Fatal("terminal verdicts do not follow the modes")
 	}
 }
 
 func TestParseService(t *testing.T) {
 	ok := map[string]Service{
-		"tcp/5432": {innerwallv1.Protocol_PROTOCOL_TCP, 5432},
-		"UDP/53":   {innerwallv1.Protocol_PROTOCOL_UDP, 53},
-		"icmp":     {innerwallv1.Protocol_PROTOCOL_ICMP, 0},
-		"icmp/0":   {innerwallv1.Protocol_PROTOCOL_ICMP, 0},
+		"tcp/5432": {nolateralv1.Protocol_PROTOCOL_TCP, 5432},
+		"UDP/53":   {nolateralv1.Protocol_PROTOCOL_UDP, 53},
+		"icmp":     {nolateralv1.Protocol_PROTOCOL_ICMP, 0},
+		"icmp/0":   {nolateralv1.Protocol_PROTOCOL_ICMP, 0},
 	}
 	for in, want := range ok {
 		got, err := ParseService(in)
@@ -118,10 +118,10 @@ func TestNames(t *testing.T) {
 	if v, _ := ParseVerdict(""); v != 0 {
 		t.Fatal("empty verdict means any")
 	}
-	if VerdictName(innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK) != "would_block" {
+	if VerdictName(nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK) != "would_block" {
 		t.Fatal("verdict name")
 	}
-	if s, err := ParseSyncState("degraded"); err != nil || s != innerwallv1.SyncState_SYNC_STATE_DEGRADED || SyncStateName(s) != "degraded" {
+	if s, err := ParseSyncState("degraded"); err != nil || s != nolateralv1.SyncState_SYNC_STATE_DEGRADED || SyncStateName(s) != "degraded" {
 		t.Fatal("sync state name")
 	}
 	if _, err := ParseSyncState("asleep"); err == nil {

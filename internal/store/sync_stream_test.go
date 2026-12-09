@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/registry"
 	"github.com/nolateral/nolateral/internal/storetest"
@@ -44,7 +44,7 @@ func TestOfflineMarkNamesItsStream(t *testing.T) {
 		}
 		return w
 	}
-	want := func(what string, state innerwallv1.SyncState, seen time.Time) {
+	want := func(what string, state nolateralv1.SyncState, seen time.Time) {
 		t.Helper()
 		w := read()
 		if w.SyncState != state || w.LastSeenAt == nil || !w.LastSeenAt.Equal(seen) {
@@ -62,20 +62,20 @@ func TestOfflineMarkNamesItsStream(t *testing.T) {
 
 	// A record from before the migration names no stream: the mark of a
 	// stream that was open across the upgrade is written as it was.
-	if err := s.SetSyncState(ctx, id, innerwallv1.SyncState_SYNC_STATE_SYNCED, "", at); err != nil {
+	if err := s.SetSyncState(ctx, id, nolateralv1.SyncState_SYNC_STATE_SYNCED, "", at); err != nil {
 		t.Fatal(err)
 	}
 	if !mark(uuid.New(), at.Add(time.Second)) {
 		t.Fatal("the mark against a record naming no stream was not written")
 	}
-	want("record naming no stream", innerwallv1.SyncState_SYNC_STATE_OFFLINE, at.Add(time.Second))
+	want("record naming no stream", nolateralv1.SyncState_SYNC_STATE_OFFLINE, at.Add(time.Second))
 
 	// Stream a opens on one replica.
 	a := uuid.New()
 	if err := s.RecordStreamOpen(ctx, id, a, at.Add(2*time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	want("stream a open", innerwallv1.SyncState_SYNC_STATE_PENDING, at.Add(2*time.Second))
+	want("stream a open", nolateralv1.SyncState_SYNC_STATE_PENDING, at.Add(2*time.Second))
 
 	// Stream b opens on another and reaches SYNCED before a's mark lands.
 	b := uuid.New()
@@ -88,13 +88,13 @@ func TestOfflineMarkNamesItsStream(t *testing.T) {
 	if mark(a, at.Add(5*time.Second)) {
 		t.Fatal("the mark of a stream older than the one the record names was written")
 	}
-	want("after the stale mark", innerwallv1.SyncState_SYNC_STATE_SYNCED, at.Add(4*time.Second))
+	want("after the stale mark", nolateralv1.SyncState_SYNC_STATE_SYNCED, at.Add(4*time.Second))
 
 	// The newer stream's own mark is written.
 	if !mark(b, at.Add(6*time.Second)) {
 		t.Fatal("the mark of the stream the record names was not written")
 	}
-	want("after the current mark", innerwallv1.SyncState_SYNC_STATE_OFFLINE, at.Add(6*time.Second))
+	want("after the current mark", nolateralv1.SyncState_SYNC_STATE_OFFLINE, at.Add(6*time.Second))
 
 	// The mark released the record: what the ended stream wrote late, an
 	// effective state or a pending mark still in flight when it ended, is
@@ -105,7 +105,7 @@ func TestOfflineMarkNamesItsStream(t *testing.T) {
 	if written, err := s.MarkStreamPending(ctx, id, b, at.Add(7*time.Second)); err != nil || written {
 		t.Fatalf("an ended stream's late pending mark: written %v, %v; want not written", written, err)
 	}
-	want("after the ended stream's late writes", innerwallv1.SyncState_SYNC_STATE_OFFLINE, at.Add(6*time.Second))
+	want("after the ended stream's late writes", nolateralv1.SyncState_SYNC_STATE_OFFLINE, at.Add(6*time.Second))
 	// An older stream ending later still finds no newer stream named.
 	if !mark(a, at.Add(8*time.Second)) {
 		t.Fatal("the mark against a record an ended stream released was not written")

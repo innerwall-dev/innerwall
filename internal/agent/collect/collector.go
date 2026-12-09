@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // Sources runs several sources as one stream of observations. Each
@@ -88,7 +88,7 @@ func (c *Collector) log() *slog.Logger {
 }
 
 // SetConfig adopts the control plane's aggregation window.
-func (c *Collector) SetConfig(cfg *innerwallv1.SyncConfig) {
+func (c *Collector) SetConfig(cfg *nolateralv1.SyncConfig) {
 	if s := cfg.GetFlowAggregationWindowSeconds(); s > 0 {
 		c.window.Store(int64(time.Duration(s) * time.Second))
 	}

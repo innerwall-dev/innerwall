@@ -3,7 +3,7 @@ package readmodel
 import (
 	"time"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // ReconciliationState is where a direction's reconciliation pass over
@@ -40,17 +40,17 @@ var ReconciliationStates = []ReconciliationState{
 }
 
 // ReconciliationStateOf is the state a reported one reads as.
-func ReconciliationStateOf(s innerwallv1.ReconciliationState) ReconciliationState {
+func ReconciliationStateOf(s nolateralv1.ReconciliationState) ReconciliationState {
 	switch s {
-	case innerwallv1.ReconciliationState_RECONCILIATION_STATE_PENDING:
+	case nolateralv1.ReconciliationState_RECONCILIATION_STATE_PENDING:
 		return ReconciliationPending
-	case innerwallv1.ReconciliationState_RECONCILIATION_STATE_RUNNING:
+	case nolateralv1.ReconciliationState_RECONCILIATION_STATE_RUNNING:
 		return ReconciliationRunning
-	case innerwallv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE:
+	case nolateralv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE:
 		return ReconciliationComplete
-	case innerwallv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE:
+	case nolateralv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE:
 		return ReconciliationIncomplete
-	case innerwallv1.ReconciliationState_RECONCILIATION_STATE_UNSPECIFIED:
+	case nolateralv1.ReconciliationState_RECONCILIATION_STATE_UNSPECIFIED:
 		return ReconciliationUnknown
 	default:
 		return ReconciliationUnknown
@@ -63,17 +63,17 @@ func ReconciliationStateOf(s innerwallv1.ReconciliationState) ReconciliationStat
 // A count the agent stops reporting is one line removed here.
 var reconciliationCounts = []struct {
 	name string
-	of   func(*innerwallv1.Reconciliation) uint64
+	of   func(*nolateralv1.Reconciliation) uint64
 }{
-	{"examined", (*innerwallv1.Reconciliation).GetExamined},
-	{"retained", (*innerwallv1.Reconciliation).GetRetained},
-	{"skipped_system", (*innerwallv1.Reconciliation).GetSkippedSystem},
-	{"skipped_ambiguous", (*innerwallv1.Reconciliation).GetSkippedAmbiguous},
-	{"revoked", (*innerwallv1.Reconciliation).GetRevoked},
-	{"revocations_failed", (*innerwallv1.Reconciliation).GetRevocationsFailed},
-	{"deletions_attempted", (*innerwallv1.Reconciliation).GetDeletionsAttempted},
-	{"deletions_succeeded", (*innerwallv1.Reconciliation).GetDeletionsSucceeded},
-	{"deletions_failed", (*innerwallv1.Reconciliation).GetDeletionsFailed},
+	{"examined", (*nolateralv1.Reconciliation).GetExamined},
+	{"retained", (*nolateralv1.Reconciliation).GetRetained},
+	{"skipped_system", (*nolateralv1.Reconciliation).GetSkippedSystem},
+	{"skipped_ambiguous", (*nolateralv1.Reconciliation).GetSkippedAmbiguous},
+	{"revoked", (*nolateralv1.Reconciliation).GetRevoked},
+	{"revocations_failed", (*nolateralv1.Reconciliation).GetRevocationsFailed},
+	{"deletions_attempted", (*nolateralv1.Reconciliation).GetDeletionsAttempted},
+	{"deletions_succeeded", (*nolateralv1.Reconciliation).GetDeletionsSucceeded},
+	{"deletions_failed", (*nolateralv1.Reconciliation).GetDeletionsFailed},
 }
 
 // ReconciliationCountNames are the names of the counts a pass reports, in
@@ -124,7 +124,7 @@ func (r *Reconciliation) Duration() (time.Duration, bool) {
 }
 
 // ReconciliationOf is the pass a reported one reads as; nil for none.
-func ReconciliationOf(rc *innerwallv1.Reconciliation) *Reconciliation {
+func ReconciliationOf(rc *nolateralv1.Reconciliation) *Reconciliation {
 	if rc == nil {
 		return nil
 	}

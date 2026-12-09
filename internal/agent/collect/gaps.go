@@ -9,7 +9,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // GapKind says how evidence was lost.
@@ -315,25 +315,25 @@ func (g *Gaps) Pending() []Gap {
 	return append([]Gap(nil), g.pending...)
 }
 
-var wireKinds = map[GapKind]innerwallv1.EvidenceGapKind{
-	GapSourceOverrun:  innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN,
-	GapSourceRestart:  innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART,
-	GapBufferOverflow: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW,
-	GapDumpTruncated:  innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_DUMP_TRUNCATED,
-	GapWindowOverflow: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_OVERFLOW,
-	GapWindowRejected: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_REJECTED,
-	GapTableRemoved:   innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_TABLE_REMOVED,
+var wireKinds = map[GapKind]nolateralv1.EvidenceGapKind{
+	GapSourceOverrun:  nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN,
+	GapSourceRestart:  nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART,
+	GapBufferOverflow: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW,
+	GapDumpTruncated:  nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_DUMP_TRUNCATED,
+	GapWindowOverflow: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_OVERFLOW,
+	GapWindowRejected: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_REJECTED,
+	GapTableRemoved:   nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_TABLE_REMOVED,
 }
 
-var wireSources = map[GapSource]innerwallv1.EvidenceSource{
-	GapNoSource:  innerwallv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED,
-	GapConntrack: innerwallv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK,
-	GapNflog:     innerwallv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG,
+var wireSources = map[GapSource]nolateralv1.EvidenceSource{
+	GapNoSource:  nolateralv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED,
+	GapConntrack: nolateralv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK,
+	GapNflog:     nolateralv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG,
 }
 
 // Wire returns the gap as ReportFlows carries it.
-func (gap Gap) Wire() *innerwallv1.EvidenceGap {
-	out := &innerwallv1.EvidenceGap{
+func (gap Gap) Wire() *nolateralv1.EvidenceGap {
+	out := &nolateralv1.EvidenceGap{
 		Kind:   wireKinds[gap.Kind],
 		Source: wireSources[gap.Source],
 		From:   timestamppb.New(gap.From),

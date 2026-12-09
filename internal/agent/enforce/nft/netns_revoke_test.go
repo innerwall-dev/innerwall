@@ -31,7 +31,7 @@ import (
 	"github.com/nolateral/nolateral/internal/agent/collect/conntrack"
 	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
 	"github.com/nolateral/nolateral/internal/agent/reconcile"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 const (
@@ -442,11 +442,11 @@ func reportWorkloadFirst(t *testing.T, e *echoServers, list []string) {
 // the link, which no session is tracked under.
 func echoRules(peers ...string) []wantRule {
 	rules := []wantRule{
-		{id: ruleEchoTCP, proto: innerwallv1.Protocol_PROTOCOL_TCP, ports: []uint32{portEchoTCP}, peers: peers},
-		{id: ruleEchoUDP, proto: innerwallv1.Protocol_PROTOCOL_UDP, ports: []uint32{portEchoUDP}, peers: peers},
+		{id: ruleEchoTCP, proto: nolateralv1.Protocol_PROTOCOL_TCP, ports: []uint32{portEchoTCP}, peers: peers},
+		{id: ruleEchoUDP, proto: nolateralv1.Protocol_PROTOCOL_UDP, ports: []uint32{portEchoUDP}, peers: peers},
 	}
 	if ipv6Available() {
-		rules = append(rules, wantRule{id: ruleNeighbors, proto: innerwallv1.Protocol_PROTOCOL_ICMP, peers: []string{"fe80::/10", "fd99::/64"}})
+		rules = append(rules, wantRule{id: ruleNeighbors, proto: nolateralv1.Protocol_PROTOCOL_ICMP, peers: []string{"fe80::/10", "fd99::/64"}})
 	}
 	return rules
 }
@@ -509,11 +509,11 @@ func runRevoke(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	pass := func() *innerwallv1.Reconciliation {
+	pass := func() *nolateralv1.Reconciliation {
 		t.Helper()
 		rc := d.rec.RunPending(ctx)
 		fmt.Printf("pass: %v\n", rc)
-		if rc.GetState() != innerwallv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE {
+		if rc.GetState() != nolateralv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE {
 			t.Fatalf("the pass did not complete: %v", rc)
 		}
 		return rc

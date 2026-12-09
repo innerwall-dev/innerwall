@@ -16,7 +16,7 @@ import (
 	agentsync "github.com/nolateral/nolateral/internal/agent/sync"
 	"github.com/nolateral/nolateral/internal/ca/fileca"
 	"github.com/nolateral/nolateral/internal/enroll"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/storetest"
 )
@@ -93,7 +93,7 @@ func TestServeShutdownMarksStreamsOffline(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		facts := &innerwallv1.HostFacts{Hostname: fmt.Sprintf("shutdown-%d", i)}
+		facts := &nolateralv1.HostFacts{Hostname: fmt.Sprintf("shutdown-%d", i)}
 		enrolled, err := credential.Enroll(ctx, key, credential.EnrollOptions{Server: gateway, Token: plain, BootstrapCA: bootstrap, Facts: facts})
 		if err != nil {
 			t.Fatal(err)
@@ -110,7 +110,7 @@ func TestServeShutdownMarksStreamsOffline(t *testing.T) {
 			Server:      gateway,
 			Holder:      holder,
 			Desired:     testDesiredPath(t),
-			Facts:       func() *innerwallv1.HostFacts { return facts },
+			Facts:       func() *nolateralv1.HostFacts { return facts },
 			BackoffBase: 50 * time.Millisecond,
 			BackoffCap:  250 * time.Millisecond,
 			Log:         slog.New(slog.NewTextHandler(io.Discard, nil)),
@@ -129,7 +129,7 @@ func TestServeShutdownMarksStreamsOffline(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED && w.LastSnapshotSentAt != nil {
+			if w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED && w.LastSnapshotSentAt != nil {
 				break
 			}
 			if time.Now().After(deadline) {
@@ -150,7 +150,7 @@ func TestServeShutdownMarksStreamsOffline(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if w.SyncState != innerwallv1.SyncState_SYNC_STATE_OFFLINE {
+		if w.SyncState != nolateralv1.SyncState_SYNC_STATE_OFFLINE {
 			t.Errorf("workload %v: sync state after shutdown = %v, want offline", id, w.SyncState)
 			continue
 		}

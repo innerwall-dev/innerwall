@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/nolateral/nolateral/internal/api"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 )
 
@@ -47,7 +47,7 @@ func TestResendSnapshot(t *testing.T) {
 	expectProblem(t, resp, body, http.StatusNotFound, api.ProblemNotFound)
 
 	// Offline, last seen a minute before the fixture's now.
-	s.mem.Workloads[2].SyncState = innerwallv1.SyncState_SYNC_STATE_OFFLINE
+	s.mem.Workloads[2].SyncState = nolateralv1.SyncState_SYNC_STATE_OFFLINE
 	resp, body = s.call(t, http.MethodPost, path(s.cache.String()), "", nil)
 	expectProblem(t, resp, body, http.StatusConflict, api.ProblemAgentOffline)
 	if body["last_seen_at"] != "2026-09-13T11:59:00Z" {

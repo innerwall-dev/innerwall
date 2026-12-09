@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/nolateral/nolateral/internal/flowstore"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/registry"
@@ -134,7 +134,7 @@ type Result struct {
 // instant is independent of the bounds, and a clock stepped while a
 // window was open is what inverts them, so a report refused for its
 // bounds still records the skew that most likely produced it.
-func (s *Service) Ingest(ctx context.Context, id identity.WorkloadID, req *innerwallv1.ReportFlowsRequest) (Result, error) {
+func (s *Service) Ingest(ctx context.Context, id identity.WorkloadID, req *nolateralv1.ReportFlowsRequest) (Result, error) {
 	receivedAt := s.now()
 	workloads, err := s.Directory.ListWorkloads(ctx)
 	if err != nil {
@@ -241,7 +241,7 @@ func (s *Service) recordReport(ctx context.Context, id identity.WorkloadID, rece
 // so the gap is not derived again, and the loss it bounded stays unstated
 // — the write shares the report's database, so a write that fails here
 // would have failed the whole window.
-func (s *Service) recordSilence(ctx context.Context, id identity.WorkloadID, prev *time.Time, proc *registry.AgentProcess, req *innerwallv1.ReportFlowsRequest, receivedAt time.Time) int {
+func (s *Service) recordSilence(ctx context.Context, id identity.WorkloadID, prev *time.Time, proc *registry.AgentProcess, req *nolateralv1.ReportFlowsRequest, receivedAt time.Time) int {
 	gap, ok := deriveSilence(prev, proc, req, receivedAt, s.FlowWindow)
 	if !ok {
 		return 0
@@ -294,7 +294,7 @@ func (s *Service) recordSilence(ctx context.Context, id identity.WorkloadID, pre
 //     the silence was the connection's, the evidence survived, and there
 //     is no gap; what such a buffer dropped, the agent itself reports
 //     (buffer_overflow), so the one loss is not stored twice.
-func deriveSilence(prev *time.Time, proc *registry.AgentProcess, req *innerwallv1.ReportFlowsRequest, receivedAt time.Time, window time.Duration) (flowstore.Gap, bool) {
+func deriveSilence(prev *time.Time, proc *registry.AgentProcess, req *nolateralv1.ReportFlowsRequest, receivedAt time.Time, window time.Duration) (flowstore.Gap, bool) {
 	if !silent(prev, proc, receivedAt, window) {
 		return flowstore.Gap{}, false
 	}
@@ -309,8 +309,8 @@ func deriveSilence(prev *time.Time, proc *registry.AgentProcess, req *innerwallv
 		}
 	}
 	return flowstore.Gap{
-		Kind:   innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT,
-		Source: innerwallv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED,
+		Kind:   nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT,
+		Source: nolateralv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED,
 		From:   *prev,
 		To:     to,
 	}, true
@@ -330,8 +330,8 @@ func SilenceAtRetirement(prev *time.Time, proc *registry.AgentProcess, at time.T
 		return flowstore.Gap{}, false
 	}
 	return flowstore.Gap{
-		Kind:   innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT,
-		Source: innerwallv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED,
+		Kind:   nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT,
+		Source: nolateralv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED,
 		From:   *prev,
 		To:     at,
 	}, true
@@ -361,7 +361,7 @@ func ranThrough(proc *registry.AgentProcess, prev, receivedAt time.Time, window 
 // checkClock reads the report's clock, logs a skewed reading naming the
 // workload and the offset, and records the reading on the workload. A
 // failed record is logged and costs the window nothing.
-func (s *Service) checkClock(ctx context.Context, w *registry.Workload, req *innerwallv1.ReportFlowsRequest, receivedAt time.Time) {
+func (s *Service) checkClock(ctx context.Context, w *registry.Workload, req *nolateralv1.ReportFlowsRequest, receivedAt time.Time) {
 	if s.FlowWindow <= 0 {
 		return
 	}
@@ -389,16 +389,16 @@ func (s *Service) checkClock(ctx context.Context, w *registry.Workload, req *inn
 // convertGap validates one wire gap and shapes it for storage. Unlike a
 // record's, a gap's bounds are not the window's: a gap is wherever the
 // loss happened.
-func convertGap(wg *innerwallv1.EvidenceGap) (flowstore.Gap, error) {
+func convertGap(wg *nolateralv1.EvidenceGap) (flowstore.Gap, error) {
 	var g flowstore.Gap
 	switch wg.GetKind() {
-	case innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN, innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART,
-		innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW, innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_DUMP_TRUNCATED,
-		innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_OVERFLOW, innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_REJECTED,
-		innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_TABLE_REMOVED:
-	case innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_UNSPECIFIED:
+	case nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN, nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART,
+		nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW, nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_DUMP_TRUNCATED,
+		nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_OVERFLOW, nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_REJECTED,
+		nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_TABLE_REMOVED:
+	case nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_UNSPECIFIED:
 		return g, errors.New("gap kind unspecified")
-	case innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT:
+	case nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT:
 		// The one kind the control plane derives itself: an agent cannot
 		// observe its own absence, so a reported claim of it is refused.
 		return g, errors.New("gap kind agent_silent is derived by the control plane, never reported")
@@ -406,7 +406,7 @@ func convertGap(wg *innerwallv1.EvidenceGap) (flowstore.Gap, error) {
 		return g, fmt.Errorf("unknown gap kind %d", wg.GetKind())
 	}
 	switch wg.GetSource() {
-	case innerwallv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED, innerwallv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK, innerwallv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG:
+	case nolateralv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED, nolateralv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK, nolateralv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG:
 	default:
 		return g, fmt.Errorf("unknown gap source %d", wg.GetSource())
 	}
@@ -430,7 +430,7 @@ func convertGap(wg *innerwallv1.EvidenceGap) (flowstore.Gap, error) {
 
 // convert validates one wire record and shapes it for storage. Times the
 // agent left unset default to the window bounds.
-func convert(fr *innerwallv1.FlowRecord, start, end time.Time) (flowstore.Record, error) {
+func convert(fr *nolateralv1.FlowRecord, start, end time.Time) (flowstore.Record, error) {
 	var rec flowstore.Record
 	src, err := netip.ParseAddr(fr.GetSrcAddress())
 	if err != nil {
@@ -444,8 +444,8 @@ func convert(fr *innerwallv1.FlowRecord, start, end time.Time) (flowstore.Record
 		return rec, fmt.Errorf("destination port %d out of range", fr.GetDstPort())
 	}
 	switch fr.GetProtocol() {
-	case innerwallv1.Protocol_PROTOCOL_TCP, innerwallv1.Protocol_PROTOCOL_UDP, innerwallv1.Protocol_PROTOCOL_ICMP:
-	case innerwallv1.Protocol_PROTOCOL_UNSPECIFIED:
+	case nolateralv1.Protocol_PROTOCOL_TCP, nolateralv1.Protocol_PROTOCOL_UDP, nolateralv1.Protocol_PROTOCOL_ICMP:
+	case nolateralv1.Protocol_PROTOCOL_UNSPECIFIED:
 		return rec, errors.New("protocol unspecified")
 	default:
 		return rec, fmt.Errorf("unknown protocol %d", fr.GetProtocol())
@@ -453,13 +453,13 @@ func convert(fr *innerwallv1.FlowRecord, start, end time.Time) (flowstore.Record
 	// Only inbound observation is produced in v1 (ADR-0010); a record
 	// claiming another direction is from an agent this control plane does
 	// not understand.
-	if fr.GetDirection() != innerwallv1.Direction_DIRECTION_INBOUND {
+	if fr.GetDirection() != nolateralv1.Direction_DIRECTION_INBOUND {
 		return rec, fmt.Errorf("direction %s is not accepted", fr.GetDirection())
 	}
 	switch fr.GetDecision() {
-	case innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED,
-		innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK, innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED:
-	case innerwallv1.PolicyDecision_POLICY_DECISION_UNSPECIFIED:
+	case nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED,
+		nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK, nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED:
+	case nolateralv1.PolicyDecision_POLICY_DECISION_UNSPECIFIED:
 		return rec, errors.New("decision unspecified")
 	default:
 		return rec, fmt.Errorf("unknown decision %d", fr.GetDecision())

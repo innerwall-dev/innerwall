@@ -28,7 +28,7 @@ import (
 	"github.com/nolateral/nolateral/internal/enroll"
 	"github.com/nolateral/nolateral/internal/enroll/enrolltest"
 	"github.com/nolateral/nolateral/internal/gateway"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 )
 
@@ -148,7 +148,7 @@ func TestDaemonStartsWithExpiredCredential(t *testing.T) {
 	svc := &enroll.Service{Store: st, Authority: authority, LeafTTL: time.Hour}
 	var renewCalls atomic.Int32
 	count := grpc.ChainUnaryInterceptor(func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
-		if info.FullMethod == innerwallv1.AgentService_RenewCredential_FullMethodName {
+		if info.FullMethod == nolateralv1.AgentService_RenewCredential_FullMethodName {
 			renewCalls.Add(1)
 		}
 		return handler(ctx, req)

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/readmodel"
 	"github.com/nolateral/nolateral/internal/registry"
@@ -31,9 +31,9 @@ func printWorkloadStatus(out io.Writer, wl *readmodel.Workload, now time.Time) {
 	}
 	p("sync state      %s\n", readmodel.SyncStateName(wl.Sync.State))
 	switch wl.Health.OwnedTable {
-	case innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT:
+	case nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT:
 		p("owned table     ABSENT since %s: enforcement removed on the host, nothing is enforced or observed\n", ago(wl.Health.OwnedTableAbsentSince, now))
-	case innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT, innerwallv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED:
+	case nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT, nolateralv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED:
 		p("owned table     %s\n", readmodel.OwnedTableStateName(wl.Health.OwnedTable))
 	default:
 		p("owned table     %s\n", readmodel.OwnedTableStateName(wl.Health.OwnedTable))

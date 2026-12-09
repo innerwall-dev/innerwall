@@ -10,7 +10,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/nolateral/nolateral/internal/enroll"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/registry"
 	"github.com/nolateral/nolateral/internal/store"
@@ -47,9 +47,9 @@ func newDesiredEstate(t *testing.T, h *harness, st *store.Store) *desiredEstate 
 	}
 	authoring := &policy.Authoring{Store: st, Renderer: renderer{h.engine}}
 	if err := authoring.CreateRuleset(ctx, &policy.Ruleset{Name: "web-to-db", Enabled: true, Scope: policy.Selector{"role": {"db"}}, Rules: []policy.Rule{{
-		Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+		Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 		Peers:   []policy.Peer{{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"web"}}}},
-		Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
+		Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
 	}}}); err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestSnapshotCarriesDesiredStateSegmentsAndSets(t *testing.T) {
 
 	held := e.db.held
 	d := held.desired.GetInbound()
-	if held.desired.GetTarget() != "host" || d.GetDirection() != innerwallv1.Direction_DIRECTION_INBOUND || d.GetRevision() == 0 || len(d.GetSegmentIds()) != 1 {
+	if held.desired.GetTarget() != "host" || d.GetDirection() != nolateralv1.Direction_DIRECTION_INBOUND || d.GetRevision() == 0 || len(d.GetSegmentIds()) != 1 {
 		t.Fatalf("snapshot desired state = %v", held.desired)
 	}
 	seg := held.segments[d.GetSegmentIds()[0]]
@@ -86,7 +86,7 @@ func TestSnapshotCarriesDesiredStateSegmentsAndSets(t *testing.T) {
 	setID := seg.GetRules()[0].GetSetIds()[0]
 	set := held.sets[setID]
 	if len(held.sets) != 1 || set == nil || !slices.Equal(set.GetMembers(), []string{"10.0.0.21", "10.0.0.22", "10.0.0.23"}) ||
-		set.GetElementType() != innerwallv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS || set.GetReach() != innerwallv1.Reach_REACH_EXACT {
+		set.GetElementType() != nolateralv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS || set.GetReach() != nolateralv1.Reach_REACH_EXACT {
 		t.Fatalf("snapshot sets = %v", held.sets)
 	}
 	if floor := d.GetBarrier()[setID]; floor == 0 || set.GetGeneration() < floor {
@@ -120,7 +120,7 @@ func TestMembershipChangeReachesOnlySubscribers(t *testing.T) {
 	}
 	before := e.db.held.sets[setID].GetGeneration()
 
-	e.webs[1].send(&innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_Inventory{Inventory: &innerwallv1.InventoryReport{Facts: facts("web-2", "10.0.0.99/24")}}})
+	e.webs[1].send(&nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_Inventory{Inventory: &nolateralv1.InventoryReport{Facts: facts("web-2", "10.0.0.99/24")}}})
 	got := e.db.expectUpdate()
 	if len(e.db.held.pieces) != 1 {
 		t.Fatalf("db-1 was sent %v, want one set change", pieceKinds(e.db.held.pieces))
@@ -136,11 +136,11 @@ func TestMembershipChangeReachesOnlySubscribers(t *testing.T) {
 	for _, a := range append([]*testAgent{e.other}, e.webs...) {
 		a.expectNothing(200 * time.Millisecond)
 	}
-	waitFor(t, st, e.db.id, "pending on the change", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_PENDING })
+	waitFor(t, st, e.db.id, "pending on the change", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_PENDING })
 
 	// The agent reports the change refused: it did not hold the base.
-	es := e.db.effective(0, innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED, "")
-	es.RefusedSetChanges = []*innerwallv1.RefusedSetChange{{SetId: setID, FromGeneration: before, ToGeneration: change.GetToGeneration(), HeldGeneration: 0}}
+	es := e.db.effective(0, nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED, "")
+	es.RefusedSetChanges = []*nolateralv1.RefusedSetChange{{SetId: setID, FromGeneration: before, ToGeneration: change.GetToGeneration(), HeldGeneration: 0}}
 	delete(e.db.held.sets, setID)
 	e.db.report(es)
 	e.db.expectUpdate()
@@ -154,7 +154,7 @@ func TestMembershipChangeReachesOnlySubscribers(t *testing.T) {
 	// Once the agent reports the set installed at the generation sent,
 	// the workload is synced.
 	e.db.applied()
-	waitFor(t, st, e.db.id, "synced", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED })
+	waitFor(t, st, e.db.id, "synced", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED })
 }
 
 // TestNewSegmentAndSetsPrecedeDesiredState: an authored rule that makes a
@@ -167,9 +167,9 @@ func TestNewSegmentAndSetsPrecedeDesiredState(t *testing.T) {
 	ctx := context.Background()
 	authoring := &policy.Authoring{Store: st, Renderer: renderer{h.engine}}
 	if err := authoring.CreateRuleset(ctx, &policy.Ruleset{Name: "other-to-db", Enabled: true, Scope: policy.Selector{"role": {"db"}}, Rules: []policy.Rule{{
-		Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+		Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 		Peers:   []policy.Peer{{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"other"}}}},
-		Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 22, End: 22}}}},
+		Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 22, End: 22}}}},
 	}}}); err != nil {
 		t.Fatal(err)
 	}
@@ -195,14 +195,14 @@ func TestDirectionWaitingForASetReadsPending(t *testing.T) {
 	e := newDesiredEstate(t, h, st)
 	e.db.applied()
 	rev := e.db.active
-	waitFor(t, st, e.db.id, "synced", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED })
+	waitFor(t, st, e.db.id, "synced", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED })
 
-	es := e.db.effective(rev, innerwallv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED, "waiting for 1 set at or above its floor")
+	es := e.db.effective(rev, nolateralv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED, "waiting for 1 set at or above its floor")
 	es.Inbound.DesiredRevision = rev + 1
-	es.Inbound.SetsBehindFloor = []*innerwallv1.SetBehindFloor{{SetId: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", Floor: 9, HeldGeneration: 0}}
+	es.Inbound.SetsBehindFloor = []*nolateralv1.SetBehindFloor{{SetId: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", Floor: 9, HeldGeneration: 0}}
 	e.db.report(es)
 	w := waitFor(t, st, e.db.id, "pending with the reason", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_PENDING && w.SyncError == "waiting for 1 set at or above its floor"
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_PENDING && w.SyncError == "waiting for 1 set at or above its floor"
 	})
 	if w.EffectiveRevision != rev || w.LastApplyFailedAt != nil {
 		t.Fatalf("waiting workload = effective %d, failed at %v; want %d and none", w.EffectiveRevision, w.LastApplyFailedAt, rev)
@@ -236,9 +236,9 @@ func TestOlderStreamReportNeverOverwritesNewer(t *testing.T) {
 	newer.connect(nil)
 	newer.expectHelloAck()
 	newer.expectSnapshot()
-	waitFor(t, st, newer.id, "pending on replica b", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_PENDING })
+	waitFor(t, st, newer.id, "pending on replica b", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_PENDING })
 	newer.applied()
-	waitFor(t, st, newer.id, "synced on replica b", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED })
+	waitFor(t, st, newer.id, "synced on replica b", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED })
 	stored, err := st.GetEffectiveState(ctx, newer.id, "host")
 	if err != nil || stored == nil {
 		t.Fatalf("stored = %v err=%v", stored, err)
@@ -252,7 +252,7 @@ func TestOlderStreamReportNeverOverwritesNewer(t *testing.T) {
 		t.Fatalf("older stream ended with %v, want Aborted as superseded", err)
 	}
 	w, err := st.LookupWorkload(ctx, newer.id)
-	if err != nil || w.SyncState != innerwallv1.SyncState_SYNC_STATE_SYNCED || w.SyncError != "" || w.LastApplyFailedAt != nil {
+	if err != nil || w.SyncState != nolateralv1.SyncState_SYNC_STATE_SYNCED || w.SyncError != "" || w.LastApplyFailedAt != nil {
 		t.Fatalf("the older stream's report landed: %+v err=%v", w, err)
 	}
 	if stored, err := st.GetEffectiveState(ctx, newer.id, "host"); err != nil || stored.Stream != newerStream || stored.Effective.GetInbound().GetReason() != "" {

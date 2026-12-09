@@ -13,7 +13,7 @@ import (
 	"github.com/nolateral/nolateral/internal/compiler"
 	"github.com/nolateral/nolateral/internal/fleet"
 	"github.com/nolateral/nolateral/internal/flowstore"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/registry"
@@ -62,7 +62,7 @@ func (t *modeChangeTx) RecordModeChange(ctx context.Context, rec *fleet.ModeChan
 }
 
 // SetWorkloadModes implements fleet.ModeChangeTx.
-func (t *modeChangeTx) SetWorkloadModes(ctx context.Context, ids []identity.WorkloadID, mode innerwallv1.EnforcementMode) (int, error) {
+func (t *modeChangeTx) SetWorkloadModes(ctx context.Context, ids []identity.WorkloadID, mode nolateralv1.EnforcementMode) (int, error) {
 	uuids := make([]uuid.UUID, 0, len(ids))
 	for _, id := range ids {
 		uuids = append(uuids, id.UUID())
@@ -81,7 +81,7 @@ func (s *Store) GetModeChange(ctx context.Context, id uuid.UUID) (*fleet.ModeCha
 	if err != nil {
 		return nil, fmt.Errorf("store: looking up mode change: %w", err)
 	}
-	rec := &fleet.ModeChangeRecord{ID: row.ID, CreatedAt: row.CreatedAt, TargetMode: innerwallv1.EnforcementMode(row.TargetMode), ExpectedMatchCount: int(row.ExpectedMatchCount), DesiredUpdated: int(row.DesiredUpdated)}
+	rec := &fleet.ModeChangeRecord{ID: row.ID, CreatedAt: row.CreatedAt, TargetMode: nolateralv1.EnforcementMode(row.TargetMode), ExpectedMatchCount: int(row.ExpectedMatchCount), DesiredUpdated: int(row.DesiredUpdated)}
 	if len(row.Selector) > 0 {
 		var sel map[string][]string
 		if err := json.Unmarshal(row.Selector, &sel); err != nil {
@@ -94,7 +94,7 @@ func (s *Store) GetModeChange(ctx context.Context, id uuid.UUID) (*fleet.ModeCha
 		return nil, fmt.Errorf("store: listing mode change workloads: %w", err)
 	}
 	for _, w := range workloads {
-		rec.Workloads = append(rec.Workloads, fleet.ModeChangeWorkload{ID: identity.FromUUID(w.WorkloadID), PreviousMode: innerwallv1.EnforcementMode(w.PreviousMode)})
+		rec.Workloads = append(rec.Workloads, fleet.ModeChangeWorkload{ID: identity.FromUUID(w.WorkloadID), PreviousMode: nolateralv1.EnforcementMode(w.PreviousMode)})
 	}
 	return rec, nil
 }

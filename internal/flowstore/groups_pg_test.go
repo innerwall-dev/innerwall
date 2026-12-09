@@ -8,15 +8,15 @@ import (
 	"time"
 
 	"github.com/nolateral/nolateral/internal/flowstore"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 const (
-	allowed    = innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED
-	wouldBlock = innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK
-	tcp        = innerwallv1.Protocol_PROTOCOL_TCP
+	allowed    = nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED
+	wouldBlock = nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK
+	tcp        = nolateralv1.Protocol_PROTOCOL_TCP
 )
 
 // TestRollupGroups checks every named grouping against the seeded fleet:
@@ -207,7 +207,7 @@ func TestRollupGroups(t *testing.T) {
 
 	t.Run("filters", func(t *testing.T) {
 		q := day
-		q.GroupBy, q.Direction = flowstore.GroupByRule, innerwallv1.Direction_DIRECTION_OUTBOUND
+		q.GroupBy, q.Direction = flowstore.GroupByRule, nolateralv1.Direction_DIRECTION_OUTBOUND
 		res, err := flows.RollupGroups(ctx, q)
 		if err != nil {
 			t.Fatal(err)
@@ -215,7 +215,7 @@ func TestRollupGroups(t *testing.T) {
 		if len(res.Groups) != 0 {
 			t.Fatalf("outbound groups = %+v; every seeded flow is inbound", res.Groups)
 		}
-		q.Direction, q.WorkloadIDs = innerwallv1.Direction_DIRECTION_INBOUND, []identity.WorkloadID{f.Web, f.Cache}
+		q.Direction, q.WorkloadIDs = nolateralv1.Direction_DIRECTION_INBOUND, []identity.WorkloadID{f.Web, f.Cache}
 		res, err = flows.RollupGroups(ctx, q)
 		if err != nil {
 			t.Fatal(err)
@@ -244,7 +244,7 @@ func TestRollupGroupsRuleWorkloadCount(t *testing.T) {
 	for _, start := range []time.Time{f.Window1, f.Window2} {
 		extra := flowstore.Window{WorkloadID: f.Cache, Start: start, End: start.Add(f.WindowLength), Records: []flowstore.Record{{
 			Peer: flowstore.Peer{Kind: flowstore.PeerWorkload, Key: f.Web.String()}, SrcAddress: f.WebAddr, DstAddress: f.CacheAddr, DstPort: 5432,
-			Protocol: tcp, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: allowed, MatchedRuleID: f.DBRuleID,
+			Protocol: tcp, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: allowed, MatchedRuleID: f.DBRuleID,
 			ConnectionCount: 5, ByteCount: 500, FirstSeen: start.Add(10 * time.Second), LastSeen: start.Add(f.WindowLength - 10*time.Second),
 		}}}
 		if _, err := flows.WriteWindow(ctx, extra); err != nil {
@@ -290,7 +290,7 @@ func TestRollupGroupsPeerService(t *testing.T) {
 	office := flowstore.Peer{Kind: flowstore.PeerAddressGroup, Key: f.Office.ID.String()}
 	extra := flowstore.Window{WorkloadID: f.Cache, Start: f.Window2, End: f.Window2.Add(f.WindowLength), Records: []flowstore.Record{{
 		Peer: office, SrcAddress: netip.MustParseAddr("192.0.2.7"), DstAddress: f.CacheAddr, DstPort: 5432,
-		Protocol: tcp, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: wouldBlock,
+		Protocol: tcp, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: wouldBlock,
 		ConnectionCount: 4, ByteCount: 1_200, FirstSeen: f.Window2.Add(10 * time.Second), LastSeen: f.Window2.Add(f.WindowLength - 10*time.Second),
 	}}}
 	if _, err := flows.WriteWindow(ctx, extra); err != nil {

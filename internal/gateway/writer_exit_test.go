@@ -12,7 +12,7 @@ import (
 
 	"github.com/nolateral/nolateral/internal/compiler"
 	"github.com/nolateral/nolateral/internal/contract"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/registry"
 )
@@ -24,7 +24,7 @@ import (
 type stalledStream struct {
 	grpc.ServerStream
 	ctx     context.Context
-	recv    chan *innerwallv1.SyncRequest
+	recv    chan *nolateralv1.SyncRequest
 	sending chan struct{}
 	release chan struct{}
 }
@@ -33,17 +33,17 @@ func newStalledStream(t *testing.T, id identity.WorkloadID) *stalledStream {
 	t.Helper()
 	s := &stalledStream{
 		ctx:     WithIdentity(context.Background(), id),
-		recv:    make(chan *innerwallv1.SyncRequest, 1),
+		recv:    make(chan *nolateralv1.SyncRequest, 1),
 		sending: make(chan struct{}, 1),
 		release: make(chan struct{}),
 	}
-	s.recv <- &innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_Hello{Hello: &innerwallv1.Hello{Agent: &innerwallv1.AgentInfo{Version: "test"}, ContractVersion: contract.Version}}}
+	s.recv <- &nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_Hello{Hello: &nolateralv1.Hello{Agent: &nolateralv1.AgentInfo{Version: "test"}, ContractVersion: contract.Version}}}
 	return s
 }
 
 func (s *stalledStream) Context() context.Context { return s.ctx }
 
-func (s *stalledStream) Recv() (*innerwallv1.SyncRequest, error) {
+func (s *stalledStream) Recv() (*nolateralv1.SyncRequest, error) {
 	m, ok := <-s.recv
 	if !ok {
 		return nil, io.EOF
@@ -51,7 +51,7 @@ func (s *stalledStream) Recv() (*innerwallv1.SyncRequest, error) {
 	return m, nil
 }
 
-func (s *stalledStream) Send(*innerwallv1.SyncResponse) error {
+func (s *stalledStream) Send(*nolateralv1.SyncResponse) error {
 	select {
 	case s.sending <- struct{}{}:
 	default:

@@ -17,7 +17,7 @@ import (
 	agentsync "github.com/nolateral/nolateral/internal/agent/sync"
 	"github.com/nolateral/nolateral/internal/ca/fileca"
 	"github.com/nolateral/nolateral/internal/enroll"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/storetest"
 )
 
@@ -111,7 +111,7 @@ func TestServeRefusesExpiredCredentialAfterRestart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	facts := &innerwallv1.HostFacts{Hostname: "grace-serve-1"}
+	facts := &nolateralv1.HostFacts{Hostname: "grace-serve-1"}
 	enrolled, err := credential.Enroll(ctx, key, credential.EnrollOptions{Server: gateway, Token: plain, BootstrapCA: bootstrap, Facts: facts})
 	if err != nil {
 		t.Fatal(err)
@@ -130,10 +130,10 @@ func TestServeRefusesExpiredCredentialAfterRestart(t *testing.T) {
 		Server:       gateway,
 		Holder:       holder,
 		Desired:      testDesiredPath(t),
-		Facts:        func() *innerwallv1.HostFacts { return facts },
+		Facts:        func() *nolateralv1.HostFacts { return facts },
 		BackoffBase:  50 * time.Millisecond,
 		BackoffCap:   250 * time.Millisecond,
-		OnSyncConfig: func(*innerwallv1.SyncConfig) { established <- struct{}{} },
+		OnSyncConfig: func(*nolateralv1.SyncConfig) { established <- struct{}{} },
 		Log:          slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})
 	daemonCtx, stopDaemon := context.WithCancel(ctx)
@@ -184,7 +184,7 @@ func TestServeRefusesExpiredCredentialAfterRestart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_ = stream.Send(&innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_Hello{Hello: &innerwallv1.Hello{Facts: facts}}})
+	_ = stream.Send(&nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_Hello{Hello: &nolateralv1.Hello{Facts: facts}}})
 	_, err = stream.Recv()
 	wantExpiredRefusal(t, "sync after the restart", err)
 	flows, err := client.ReportFlows(ctx)

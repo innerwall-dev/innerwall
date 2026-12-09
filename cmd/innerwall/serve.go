@@ -26,7 +26,7 @@ import (
 	"github.com/nolateral/nolateral/internal/fleet"
 	"github.com/nolateral/nolateral/internal/flowstore"
 	"github.com/nolateral/nolateral/internal/gateway"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/ingest"
 	"github.com/nolateral/nolateral/internal/operator"
 	"github.com/nolateral/nolateral/internal/policy"
@@ -343,6 +343,6 @@ func serve(ctx context.Context, args []string, logOut io.Writer) error {
 // syncFlowWindow is the flow window a sync configuration hands agents:
 // what ingest judges clock skew and agent silence by, the read model
 // whether telemetry is live, and a retirement which silence it closes.
-func syncFlowWindow(cfg *innerwallv1.SyncConfig) time.Duration {
+func syncFlowWindow(cfg *nolateralv1.SyncConfig) time.Duration {
 	return time.Duration(cfg.GetFlowAggregationWindowSeconds()) * time.Second
 }

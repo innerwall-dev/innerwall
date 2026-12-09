@@ -19,7 +19,7 @@ import (
 	"github.com/nolateral/nolateral/internal/agent/reconcile"
 	agentsync "github.com/nolateral/nolateral/internal/agent/sync"
 	"github.com/nolateral/nolateral/internal/cli"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // runDaemon runs the agent: the sync stream with its apply loop into the
@@ -135,7 +135,7 @@ func daemon(ctx context.Context, o daemonOptions) error {
 	reporter := &collect.Reporter{
 		Buffer: buffer,
 		Gaps:   gaps,
-		Dial: func(ctx context.Context) (innerwallv1.AgentServiceClient, io.Closer, error) {
+		Dial: func(ctx context.Context) (nolateralv1.AgentServiceClient, io.Closer, error) {
 			return agentsync.DialGRPC(ctx, o.server, holder)
 		},
 		Log: log.With("loop", "report"),
@@ -156,7 +156,7 @@ func daemon(ctx context.Context, o daemonOptions) error {
 		// The promotion estimate is counted at the inventory interval
 		// while a direction is simulated (ADR-0024 decision 12).
 		OnInventoryInterval: enf.host.ScheduleEstimates,
-		OnSyncConfig: func(cfg *innerwallv1.SyncConfig) {
+		OnSyncConfig: func(cfg *nolateralv1.SyncConfig) {
 			collector.SetConfig(cfg)
 			reporter.SetConfig(cfg)
 		},

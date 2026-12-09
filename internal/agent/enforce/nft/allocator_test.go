@@ -7,13 +7,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
-func rulesPolicy(ids ...string) *innerwallv1.WorkloadPolicy {
-	p := &innerwallv1.WorkloadPolicy{Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED}
+func rulesPolicy(ids ...string) *nolateralv1.WorkloadPolicy {
+	p := &nolateralv1.WorkloadPolicy{Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED}
 	for _, id := range ids {
-		p.InboundRules = append(p.InboundRules, &innerwallv1.ResolvedRule{RuleId: id, Protocol: innerwallv1.Protocol_PROTOCOL_TCP})
+		p.InboundRules = append(p.InboundRules, &nolateralv1.ResolvedRule{RuleId: id, Protocol: nolateralv1.Protocol_PROTOCOL_TCP})
 	}
 	return p
 }

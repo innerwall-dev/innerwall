@@ -7,7 +7,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/ingest"
 	"github.com/nolateral/nolateral/internal/registry"
 )
@@ -17,7 +17,7 @@ import (
 // cumulative accepted count returned when the agent closes the stream. The
 // reporting workload is the identity the interceptor derived from the
 // connection credential; the payload names nobody.
-func (s *Server) ReportFlows(stream innerwallv1.AgentService_ReportFlowsServer) error {
+func (s *Server) ReportFlows(stream nolateralv1.AgentService_ReportFlowsServer) error {
 	ctx := stream.Context()
 	id, ok := IdentityFromContext(ctx)
 	if !ok {
@@ -31,7 +31,7 @@ func (s *Server) ReportFlows(stream innerwallv1.AgentService_ReportFlowsServer) 
 	for {
 		req, err := stream.Recv()
 		if errors.Is(err, io.EOF) {
-			return stream.SendAndClose(&innerwallv1.ReportFlowsResponse{AcceptedRecords: accepted})
+			return stream.SendAndClose(&nolateralv1.ReportFlowsResponse{AcceptedRecords: accepted})
 		}
 		if err != nil {
 			return err

@@ -16,7 +16,7 @@ import (
 
 	"github.com/nolateral/nolateral/internal/agent/collect/conntrack"
 	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // Config configures one target's Reconciler.
@@ -113,9 +113,9 @@ type Reconciler struct {
 	// snapshot, a whole set or an applied change.
 	base map[string]bool
 	// refused are set changes refused since the last effective state.
-	refused []*innerwallv1.RefusedSetChange
+	refused []*nolateralv1.RefusedSetChange
 	// refusedDesired is the last desired state refused on this stream.
-	refusedDesired *innerwallv1.RefusedDesired
+	refusedDesired *nolateralv1.RefusedDesired
 	// failure is why the last convergence did not complete; transient
 	// says a later attempt may succeed.
 	failure   string
@@ -126,7 +126,7 @@ type Reconciler struct {
 	// kind is how the last successful attempt reached the kernel.
 	kind nft.ApplyKind
 	// last is the effective state last returned, without its refusals.
-	last *innerwallv1.EffectiveState
+	last *nolateralv1.EffectiveState
 	// pass is the reconciliation pass's bookkeeping, and wake rouses its
 	// worker; pool bounds the workers.
 	pass passState
@@ -271,7 +271,7 @@ func (r *Reconciler) Load(ctx context.Context) (bool, error) {
 	if err == nil {
 		if unknown := r.unknownFeatures(h.Features); len(unknown) > 0 {
 			err = fmt.Errorf("reconcile: persisted desired state requires features this agent does not know: %s", strings.Join(unknown, ","))
-			r.refusedDesired = &innerwallv1.RefusedDesired{Revision: h.Desired.Revision, UnknownFeatures: unknown}
+			r.refusedDesired = &nolateralv1.RefusedDesired{Revision: h.Desired.Revision, UnknownFeatures: unknown}
 		}
 	}
 	if err != nil {
@@ -338,7 +338,7 @@ func (r *Reconciler) BeginStream() {
 // refusal is carried by the next effective state. An error means the
 // state could not be persisted; nothing changed and the caller ends the
 // stream.
-func (r *Reconciler) Accept(u *innerwallv1.DesiredUpdate) (bool, error) {
+func (r *Reconciler) Accept(u *nolateralv1.DesiredUpdate) (bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	var (
@@ -347,7 +347,7 @@ func (r *Reconciler) Accept(u *innerwallv1.DesiredUpdate) (bool, error) {
 		bases    []string
 	)
 	switch p := u.GetPiece().(type) {
-	case *innerwallv1.DesiredUpdate_Snapshot:
+	case *nolateralv1.DesiredUpdate_Snapshot:
 		h, refusal := r.fromSnapshot(u.GetTarget(), p.Snapshot)
 		if refusal != nil {
 			r.refuseDesired(refusal)
@@ -357,9 +357,9 @@ func (r *Reconciler) Accept(u *innerwallv1.DesiredUpdate) (bool, error) {
 		for _, s := range p.Snapshot.GetSets() {
 			bases = append(bases, s.GetSetId())
 		}
-	case *innerwallv1.DesiredUpdate_Desired:
+	case *nolateralv1.DesiredUpdate_Desired:
 		if r.held == nil {
-			r.refuseDesired(&innerwallv1.RefusedDesired{Revision: p.Desired.GetInbound().GetRevision(), Reason: "a desired state arrived before any snapshot"})
+			r.refuseDesired(&nolateralv1.RefusedDesired{Revision: p.Desired.GetInbound().GetRevision(), Reason: "a desired state arrived before any snapshot"})
 			return false, nil
 		}
 		d, refusal := r.fromDesired(u.GetTarget(), p.Desired)
@@ -369,30 +369,30 @@ func (r *Reconciler) Accept(u *innerwallv1.DesiredUpdate) (bool, error) {
 		}
 		next = r.held.clone()
 		next.Desired, next.Features = d, slices.Clone(p.Desired.GetRequiredFeatures())
-	case *innerwallv1.DesiredUpdate_Segment:
+	case *nolateralv1.DesiredUpdate_Segment:
 		if r.held == nil {
 			return false, nil
 		}
 		seg, err := segmentFrom(p.Segment)
 		if err != nil {
-			r.refuseDesired(&innerwallv1.RefusedDesired{Revision: r.held.Desired.Revision, Reason: err.Error()})
+			r.refuseDesired(&nolateralv1.RefusedDesired{Revision: r.held.Desired.Revision, Reason: err.Error()})
 			return false, nil
 		}
 		next = r.held.clone()
 		next.Segments[seg.ID] = seg
-	case *innerwallv1.DesiredUpdate_Set:
+	case *nolateralv1.DesiredUpdate_Set:
 		if r.held == nil {
 			return false, nil
 		}
 		s, err := setFrom(p.Set)
 		if err != nil {
-			r.refuseDesired(&innerwallv1.RefusedDesired{Revision: r.held.Desired.Revision, Reason: err.Error()})
+			r.refuseDesired(&nolateralv1.RefusedDesired{Revision: r.held.Desired.Revision, Reason: err.Error()})
 			return false, nil
 		}
 		next = r.held.clone()
 		next.Sets[s.ID] = s
 		bases = append(bases, s.ID)
-	case *innerwallv1.DesiredUpdate_SetChange:
+	case *nolateralv1.DesiredUpdate_SetChange:
 		c := p.SetChange
 		var held *Set
 		if r.held != nil {
@@ -403,14 +403,14 @@ func (r *Reconciler) Accept(u *innerwallv1.DesiredUpdate) (bool, error) {
 			if held != nil && r.base[c.GetSetId()] {
 				gen = held.Generation
 			}
-			r.refused = append(r.refused, &innerwallv1.RefusedSetChange{SetId: c.GetSetId(), FromGeneration: c.GetFromGeneration(), ToGeneration: c.GetToGeneration(), HeldGeneration: gen})
+			r.refused = append(r.refused, &nolateralv1.RefusedSetChange{SetId: c.GetSetId(), FromGeneration: c.GetFromGeneration(), ToGeneration: c.GetToGeneration(), HeldGeneration: gen})
 			r.log.Warn("set change refused: its base is not held on this stream; the control plane resends the set whole",
 				"set", c.GetSetId(), "from_generation", c.GetFromGeneration(), "held_generation", gen)
 			return false, nil
 		}
 		s, err := applyChange(held, c)
 		if err != nil {
-			r.refused = append(r.refused, &innerwallv1.RefusedSetChange{SetId: c.GetSetId(), FromGeneration: c.GetFromGeneration(), ToGeneration: c.GetToGeneration(), HeldGeneration: held.Generation})
+			r.refused = append(r.refused, &nolateralv1.RefusedSetChange{SetId: c.GetSetId(), FromGeneration: c.GetFromGeneration(), ToGeneration: c.GetToGeneration(), HeldGeneration: held.Generation})
 			r.log.Warn("set change refused as malformed", "set", c.GetSetId(), "error", err)
 			return false, nil
 		}
@@ -433,13 +433,13 @@ func (r *Reconciler) Accept(u *innerwallv1.DesiredUpdate) (bool, error) {
 	for _, id := range bases {
 		r.base[id] = true
 	}
-	if _, ok := u.GetPiece().(*innerwallv1.DesiredUpdate_Desired); ok {
+	if _, ok := u.GetPiece().(*nolateralv1.DesiredUpdate_Desired); ok {
 		r.refusedDesired = nil
 	}
 	return snapshot, nil
 }
 
-func (r *Reconciler) refuseDesired(ref *innerwallv1.RefusedDesired) {
+func (r *Reconciler) refuseDesired(ref *nolateralv1.RefusedDesired) {
 	r.refusedDesired = ref
 	if len(ref.GetUnknownFeatures()) > 0 {
 		r.log.Error("desired state refused as incompatible: it requires features this agent does not know; nothing changed, effective state kept",
@@ -450,17 +450,17 @@ func (r *Reconciler) refuseDesired(ref *innerwallv1.RefusedDesired) {
 }
 
 // fromDesired validates a target desired state, the guard first.
-func (r *Reconciler) fromDesired(target string, d *innerwallv1.TargetDesiredState) (*Direction, *innerwallv1.RefusedDesired) {
+func (r *Reconciler) fromDesired(target string, d *nolateralv1.TargetDesiredState) (*Direction, *nolateralv1.RefusedDesired) {
 	rev := d.GetInbound().GetRevision()
 	if unknown := r.unknownFeatures(d.GetRequiredFeatures()); len(unknown) > 0 {
-		return nil, &innerwallv1.RefusedDesired{Revision: rev, UnknownFeatures: unknown}
+		return nil, &nolateralv1.RefusedDesired{Revision: rev, UnknownFeatures: unknown}
 	}
 	if d.GetTarget() != target || target != r.cfg.Target {
-		return nil, &innerwallv1.RefusedDesired{Revision: rev, Reason: fmt.Sprintf("the desired state is for target %q on a piece for %q", d.GetTarget(), target)}
+		return nil, &nolateralv1.RefusedDesired{Revision: rev, Reason: fmt.Sprintf("the desired state is for target %q on a piece for %q", d.GetTarget(), target)}
 	}
 	dir, err := directionFrom(d.GetInbound())
 	if err != nil {
-		return nil, &innerwallv1.RefusedDesired{Revision: rev, Reason: err.Error()}
+		return nil, &nolateralv1.RefusedDesired{Revision: rev, Reason: err.Error()}
 	}
 	return dir, nil
 }
@@ -470,7 +470,7 @@ func (r *Reconciler) fromDesired(target string, d *innerwallv1.TargetDesiredStat
 // the active direction, and the segments and sets it names that the
 // snapshot does not carry, so that structure keeps enforcing, and keeps
 // taking changes of membership, while the snapshot's revision waits.
-func (r *Reconciler) fromSnapshot(target string, s *innerwallv1.DesiredSnapshot) (*Held, *innerwallv1.RefusedDesired) {
+func (r *Reconciler) fromSnapshot(target string, s *nolateralv1.DesiredSnapshot) (*Held, *nolateralv1.RefusedDesired) {
 	d, refusal := r.fromDesired(target, s.GetDesired())
 	if refusal != nil {
 		return nil, refusal
@@ -479,14 +479,14 @@ func (r *Reconciler) fromSnapshot(target string, s *innerwallv1.DesiredSnapshot)
 	for _, seg := range s.GetSegments() {
 		v, err := segmentFrom(seg)
 		if err != nil {
-			return nil, &innerwallv1.RefusedDesired{Revision: d.Revision, Reason: err.Error()}
+			return nil, &nolateralv1.RefusedDesired{Revision: d.Revision, Reason: err.Error()}
 		}
 		h.Segments[v.ID] = v
 	}
 	for _, set := range s.GetSets() {
 		v, err := setFrom(set)
 		if err != nil {
-			return nil, &innerwallv1.RefusedDesired{Revision: d.Revision, Reason: err.Error()}
+			return nil, &nolateralv1.RefusedDesired{Revision: d.Revision, Reason: err.Error()}
 		}
 		h.Sets[v.ID] = v
 	}
@@ -534,7 +534,7 @@ func permanent(err error) bool {
 // backoff, and returns the effective state read back afterwards. It
 // always returns an effective state: the acknowledgement of this contract
 // follows every attempt.
-func (r *Reconciler) Converge(ctx context.Context) *innerwallv1.EffectiveState {
+func (r *Reconciler) Converge(ctx context.Context) *nolateralv1.EffectiveState {
 	var err error
 	for i := range r.cfg.Attempts {
 		if i > 0 {
@@ -561,7 +561,7 @@ func (r *Reconciler) Converge(ctx context.Context) *innerwallv1.EffectiveState {
 // back; it returns an effective state when there is something to say,
 // which is after a retry, or when the read-back differs from the last
 // effective state returned.
-func (r *Reconciler) Observe(ctx context.Context) (*innerwallv1.EffectiveState, bool) {
+func (r *Reconciler) Observe(ctx context.Context) (*nolateralv1.EffectiveState, bool) {
 	r.mu.Lock()
 	retry := r.transient && r.held != nil
 	if r.pass.pending != passNone && r.pass.snap != nil && !r.pass.running {
@@ -585,13 +585,13 @@ func (r *Reconciler) Observe(ctx context.Context) (*innerwallv1.EffectiveState, 
 
 // Effective reads the kernel back and returns the effective state,
 // changing nothing.
-func (r *Reconciler) Effective(ctx context.Context) *innerwallv1.EffectiveState {
+func (r *Reconciler) Effective(ctx context.Context) *nolateralv1.EffectiveState {
 	return r.compose(ctx)
 }
 
 // report composes the effective state, hands over the refusals it
 // carries, and remembers it.
-func (r *Reconciler) report(ctx context.Context) *innerwallv1.EffectiveState {
+func (r *Reconciler) report(ctx context.Context) *nolateralv1.EffectiveState {
 	eff := r.compose(ctx)
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -601,8 +601,8 @@ func (r *Reconciler) report(ctx context.Context) *innerwallv1.EffectiveState {
 	return eff
 }
 
-func withoutRefusals(e *innerwallv1.EffectiveState) *innerwallv1.EffectiveState {
-	c := proto.Clone(e).(*innerwallv1.EffectiveState) //nolint:forcetypeassert // Clone returns its argument's type
+func withoutRefusals(e *nolateralv1.EffectiveState) *nolateralv1.EffectiveState {
+	c := proto.Clone(e).(*nolateralv1.EffectiveState) //nolint:forcetypeassert // Clone returns its argument's type
 	c.RefusedSetChanges = nil
 	return c
 }
@@ -642,7 +642,7 @@ func (r *Reconciler) attempt(ctx context.Context) error {
 		target = nil
 		if a := held.Active; a != nil {
 			am, ab := held.waiting(a)
-			ab = slices.DeleteFunc(ab, func(b *innerwallv1.SetBehindFloor) bool { return b.GetHeldGeneration() > 0 })
+			ab = slices.DeleteFunc(ab, func(b *nolateralv1.SetBehindFloor) bool { return b.GetHeldGeneration() > 0 })
 			if len(am) == 0 && len(ab) == 0 && (!inst.Present || (hasRec && rec.Revision == a.Revision)) {
 				target = a
 			}
@@ -659,7 +659,7 @@ func (r *Reconciler) attempt(ctx context.Context) error {
 		}
 	}
 	var marks map[string]uint32
-	if target.Mode == innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED || target.Mode == innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION {
+	if target.Mode == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED || target.Mode == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION {
 		if marks, err = alloc.AllocateIDs(held.ruleIDs(target), installedRules); err != nil {
 			return errPermanent{err}
 		}
@@ -681,7 +681,7 @@ func (r *Reconciler) attempt(ctx context.Context) error {
 		}
 	}
 	stamp := DirectionStamp(target, r.cfg.Now())
-	kind, script, err := nft.PlanActivation(model, innerwallv1.Direction_DIRECTION_INBOUND, stamp, inst, prev, r.opts)
+	kind, script, err := nft.PlanActivation(model, nolateralv1.Direction_DIRECTION_INBOUND, stamp, inst, prev, r.opts)
 	if err != nil {
 		return errPermanent{err}
 	}
@@ -798,20 +798,20 @@ func installedRecord(inst nft.Installed) (nft.DirectionRecord, bool) {
 	if !inst.Current() || !inst.HasDirections {
 		return nft.DirectionRecord{}, false
 	}
-	rec, ok := inst.Directions[uint32(innerwallv1.Direction_DIRECTION_INBOUND)]
+	rec, ok := inst.Directions[uint32(nolateralv1.Direction_DIRECTION_INBOUND)]
 	return rec, ok
 }
 
 // compose reads the kernel back and describes it, beside what is held.
-func (r *Reconciler) compose(ctx context.Context) *innerwallv1.EffectiveState {
+func (r *Reconciler) compose(ctx context.Context) *nolateralv1.EffectiveState {
 	inst, readErr := r.cfg.Runner.Inspect(ctx, r.opts.Table)
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	in := &innerwallv1.DirectionEffective{Direction: innerwallv1.Direction_DIRECTION_INBOUND, Reconciliation: r.reconciliation(),
+	in := &nolateralv1.DirectionEffective{Direction: nolateralv1.Direction_DIRECTION_INBOUND, Reconciliation: r.reconciliation(),
 		PromotionEstimate: r.promotionEstimate()}
-	eff := &innerwallv1.EffectiveState{Target: r.cfg.Target, Inbound: in}
+	eff := &nolateralv1.EffectiveState{Target: r.cfg.Target, Inbound: in}
 	if r.refusedDesired != nil {
-		eff.Refused = proto.Clone(r.refusedDesired).(*innerwallv1.RefusedDesired) //nolint:forcetypeassert // Clone returns its argument's type
+		eff.Refused = proto.Clone(r.refusedDesired).(*nolateralv1.RefusedDesired) //nolint:forcetypeassert // Clone returns its argument's type
 	}
 	if readErr == nil {
 		if rec, ok := installedRecord(inst); ok {
@@ -825,30 +825,30 @@ func (r *Reconciler) compose(ctx context.Context) *innerwallv1.EffectiveState {
 				if full, ok := names[key]; ok {
 					id = full
 				}
-				eff.InstalledSets = append(eff.InstalledSets, &innerwallv1.InstalledSet{SetId: id, Generation: gen})
+				eff.InstalledSets = append(eff.InstalledSets, &nolateralv1.InstalledSet{SetId: id, Generation: gen})
 			}
-			slices.SortFunc(eff.InstalledSets, func(a, b *innerwallv1.InstalledSet) int { return strings.Compare(a.GetSetId(), b.GetSetId()) })
+			slices.SortFunc(eff.InstalledSets, func(a, b *nolateralv1.InstalledSet) int { return strings.Compare(a.GetSetId(), b.GetSetId()) })
 		}
 	}
 	switch {
 	case r.held == nil && r.loadErr != nil:
-		in.Activation, in.Reason = innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN, "the persisted desired state was not loaded: "+r.loadErr.Error()
+		in.Activation, in.Reason = nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN, "the persisted desired state was not loaded: "+r.loadErr.Error()
 		return eff
 	case r.held == nil:
-		in.Activation, in.Reason = innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN, "no desired state is held"
+		in.Activation, in.Reason = nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN, "no desired state is held"
 		return eff
 	case readErr != nil:
 		in.DesiredRevision = r.held.Desired.Revision
-		in.Activation, in.Reason = innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN, "reading the owned table back from the kernel: "+readErr.Error()
+		in.Activation, in.Reason = nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN, "reading the owned table back from the kernel: "+readErr.Error()
 		return eff
 	}
 	d := r.held.Desired
 	in.DesiredRevision = d.Revision
 	if in.GetRevision() == d.Revision && in.GetMode() == d.Mode {
-		in.Activation = innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED
+		in.Activation = nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED
 		return eff
 	}
-	in.Activation = innerwallv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED
+	in.Activation = nolateralv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED
 	missing, behind := r.held.waiting(d)
 	in.MissingSegmentIds, in.SetsBehindFloor = missing, behind
 	var why []string
@@ -897,32 +897,32 @@ func (r *Reconciler) keyNames() map[string]string {
 // connection older than any ruleset) and is OBSERVED. A connection whose
 // rule has since been removed is ALLOWED by the removed rule, named by its
 // own id: a freed value is not reused until the region is exhausted.
-func (r *Reconciler) Classify(mark uint32) (innerwallv1.PolicyDecision, string) {
+func (r *Reconciler) Classify(mark uint32) (nolateralv1.PolicyDecision, string) {
 	index := nft.RuleIndex(mark)
 	switch index {
 	case nft.WouldBlockIndex:
-		return innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK, ""
+		return nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK, ""
 	case nft.RevokedIndex:
 		// Revoked by the reconciliation pass: the chain drops its packets,
 		// and the log path counts each as a blocked attempt.
-		return innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED, ""
+		return nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED, ""
 	case nft.SystemIndex:
-		return innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, ""
+		return nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, ""
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if id, ok := r.alloc.Rule(index); ok {
-		return innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED, id
+		return nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED, id
 	}
-	return innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, ""
+	return nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, ""
 }
 
 // TerminalDecision is what a packet logged by the terminal rule means
 // under the mode installed: BLOCKED when enforced, WOULD_BLOCK when
 // simulated, unevaluated otherwise.
-func (r *Reconciler) TerminalDecision() innerwallv1.PolicyDecision {
+func (r *Reconciler) TerminalDecision() nolateralv1.PolicyDecision {
 	r.mu.Lock()
-	mode := innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY
+	mode := nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY
 	switch {
 	case r.prev != nil:
 		mode = r.prev.Mode
@@ -931,14 +931,14 @@ func (r *Reconciler) TerminalDecision() innerwallv1.PolicyDecision {
 	}
 	r.mu.Unlock()
 	switch mode {
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED:
-		return innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION:
-		return innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED:
-		return innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED:
+		return nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION:
+		return nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED:
+		return nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED
 	default:
-		return innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED
+		return nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED
 	}
 }
 

@@ -15,7 +15,7 @@ import (
 
 	"github.com/nolateral/nolateral/internal/agent/credential"
 	"github.com/nolateral/nolateral/internal/contract"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // ErrReenrollRequired is returned by Run when the control plane directs
@@ -36,7 +36,7 @@ var ErrContractVersion = errors.New("sync: the control plane speaks another cont
 
 // Dialer opens a connection to the control plane. The default dials gRPC
 // over the holder's TLS configuration; tests substitute a loopback.
-type Dialer func(ctx context.Context, server string, holder *credential.Holder) (innerwallv1.AgentServiceClient, io.Closer, error)
+type Dialer func(ctx context.Context, server string, holder *credential.Holder) (nolateralv1.AgentServiceClient, io.Closer, error)
 
 // Config configures a Daemon.
 type Config struct {
@@ -56,8 +56,8 @@ type Config struct {
 	Capabilities []string
 	// Facts and ListeningServices are collected for Hello and for every
 	// inventory report. Either may be nil.
-	Facts             func() *innerwallv1.HostFacts
-	ListeningServices func() []*innerwallv1.ListeningService
+	Facts             func() *nolateralv1.HostFacts
+	ListeningServices func() []*nolateralv1.ListeningService
 	Log               *slog.Logger
 	// BackoffBase and BackoffCap bound the reconnect wait: one second and
 	// five minutes when zero.
@@ -89,7 +89,7 @@ type Config struct {
 	// carried on every heartbeat, so a table removed behind the daemon's
 	// back (the local kill switch) is reported within one heartbeat.
 	// Unspecified when nil.
-	OwnedTable func(ctx context.Context) innerwallv1.OwnedTableState
+	OwnedTable func(ctx context.Context) nolateralv1.OwnedTableState
 	// OnInventoryInterval is called at every inventory interval while the
 	// stream is up, beside the inventory report; the desired-state path
 	// schedules its promotion estimate there (ADR-0024 decision 12). It
@@ -97,7 +97,7 @@ type Config struct {
 	OnInventoryInterval func()
 	// OnSyncConfig is called with the configuration in every HelloAck, so
 	// the other loops adopt the control plane's parameters.
-	OnSyncConfig func(*innerwallv1.SyncConfig)
+	OnSyncConfig func(*nolateralv1.SyncConfig)
 	// OnReconnect reports reconnect attempts and their scheduled wait; nil
 	// when unused.
 	OnReconnect func(attempt int, wait time.Duration)
@@ -139,7 +139,7 @@ func New(cfg Config) *Daemon {
 // DialGRPC is the production dialer: mutual TLS with the holder's
 // current credential, refreshed at each handshake. The flow reporter dials
 // with it too, on its own connection.
-func DialGRPC(_ context.Context, server string, holder *credential.Holder) (innerwallv1.AgentServiceClient, io.Closer, error) {
+func DialGRPC(_ context.Context, server string, holder *credential.Holder) (nolateralv1.AgentServiceClient, io.Closer, error) {
 	tlsCfg, err := holder.TLSConfig()
 	if err != nil {
 		return nil, nil, err
@@ -148,7 +148,7 @@ func DialGRPC(_ context.Context, server string, holder *credential.Holder) (inne
 	if err != nil {
 		return nil, nil, fmt.Errorf("sync: dialing %s: %w", server, err)
 	}
-	return innerwallv1.NewAgentServiceClient(conn), conn, nil
+	return nolateralv1.NewAgentServiceClient(conn), conn, nil
 }
 
 // Backoff returns the wait before reconnect attempt number attempt (1 for
@@ -212,10 +212,10 @@ func (d *Daemon) Run(ctx context.Context) error {
 // more than one goroutine.
 type sender struct {
 	mu     stdsync.Mutex
-	stream innerwallv1.AgentService_SyncClient
+	stream nolateralv1.AgentService_SyncClient
 }
 
-func (s *sender) send(msg *innerwallv1.SyncRequest) error {
+func (s *sender) send(msg *nolateralv1.SyncRequest) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.stream.Send(msg)
@@ -237,12 +237,12 @@ func (d *Daemon) runSession(ctx context.Context, onEstablished func()) error {
 	}
 	out := &sender{stream: stream}
 
-	var facts *innerwallv1.HostFacts
+	var facts *nolateralv1.HostFacts
 	if d.cfg.Facts != nil {
 		facts = d.cfg.Facts()
 	}
-	if err := out.send(&innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_Hello{Hello: &innerwallv1.Hello{
-		Agent:           &innerwallv1.AgentInfo{Version: d.cfg.AgentVersion, Capabilities: d.cfg.Capabilities},
+	if err := out.send(&nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_Hello{Hello: &nolateralv1.Hello{
+		Agent:           &nolateralv1.AgentInfo{Version: d.cfg.AgentVersion, Capabilities: d.cfg.Capabilities},
 		Facts:           facts,
 		ContractVersion: contract.Version,
 	}}}); err != nil {
@@ -252,7 +252,7 @@ func (d *Daemon) runSession(ctx context.Context, onEstablished func()) error {
 	// The reader goroutine owns Recv and applies updates inline, so
 	// application is strictly in stream order.
 	type inbound struct {
-		msg *innerwallv1.SyncResponse
+		msg *nolateralv1.SyncResponse
 		err error
 	}
 	msgs := make(chan inbound, 1)
@@ -267,7 +267,7 @@ func (d *Daemon) runSession(ctx context.Context, onEstablished func()) error {
 	}()
 
 	// HelloAck first, within the timeout.
-	var cfg *innerwallv1.SyncConfig
+	var cfg *nolateralv1.SyncConfig
 	select {
 	case <-ctx.Done():
 		return nil
@@ -319,7 +319,7 @@ func (d *Daemon) runSession(ctx context.Context, onEstablished func()) error {
 			}
 		case <-heartbeat.C:
 			d.checkRenewal()
-			if err := out.send(&innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_Heartbeat{Heartbeat: &innerwallv1.Heartbeat{
+			if err := out.send(&nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_Heartbeat{Heartbeat: &nolateralv1.Heartbeat{
 				UptimeSeconds:          uint64(d.uptime().Seconds()),
 				DroppedFlowRecords:     d.dropped(),
 				CredentialRenewalError: d.renewalError(),
@@ -332,14 +332,14 @@ func (d *Daemon) runSession(ctx context.Context, onEstablished func()) error {
 				return err
 			}
 		case <-inventory.C:
-			report := &innerwallv1.InventoryReport{}
+			report := &nolateralv1.InventoryReport{}
 			if d.cfg.Facts != nil {
 				report.Facts = d.cfg.Facts()
 			}
 			if d.cfg.ListeningServices != nil {
 				report.ListeningServices = d.cfg.ListeningServices()
 			}
-			if err := out.send(&innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_Inventory{Inventory: report}}); err != nil {
+			if err := out.send(&nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_Inventory{Inventory: report}}); err != nil {
 				return fmt.Errorf("sync: sending inventory: %w", err)
 			}
 			if d.cfg.OnInventoryInterval != nil {
@@ -363,11 +363,11 @@ func (d *Daemon) overruns() uint64 {
 	return 0
 }
 
-func (d *Daemon) ownedTable(ctx context.Context) innerwallv1.OwnedTableState {
+func (d *Daemon) ownedTable(ctx context.Context) nolateralv1.OwnedTableState {
 	if d.cfg.OwnedTable != nil {
 		return d.cfg.OwnedTable(ctx)
 	}
-	return innerwallv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED
+	return nolateralv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED
 }
 
 func (d *Daemon) renewalError() string {
@@ -402,23 +402,23 @@ func newTicker(seconds uint32) *time.Ticker {
 }
 
 // handle processes one server message.
-func (d *Daemon) handle(ctx context.Context, out *sender, sess *session, msg *innerwallv1.SyncResponse) error {
+func (d *Daemon) handle(ctx context.Context, out *sender, sess *session, msg *nolateralv1.SyncResponse) error {
 	switch m := msg.GetMsg().(type) {
-	case *innerwallv1.SyncResponse_DesiredUpdate:
+	case *nolateralv1.SyncResponse_DesiredUpdate:
 		return d.handleDesired(ctx, out, sess, m.DesiredUpdate)
-	case *innerwallv1.SyncResponse_Directive:
+	case *nolateralv1.SyncResponse_Directive:
 		switch m.Directive.GetDirective().(type) {
-		case *innerwallv1.Directive_Reconnect:
+		case *nolateralv1.Directive_Reconnect:
 			d.log.Info("control plane directed a reconnect")
 			return ErrReconnectDirected
-		case *innerwallv1.Directive_Reenroll:
+		case *nolateralv1.Directive_Reenroll:
 			d.log.Error("control plane directed re-enrollment; this daemon cannot enroll itself")
 			return ErrReenrollRequired
 		default:
 			d.log.Warn("ignoring unknown directive")
 			return nil
 		}
-	case *innerwallv1.SyncResponse_HelloAck:
+	case *nolateralv1.SyncResponse_HelloAck:
 		return errors.New("sync: unexpected second HelloAck")
 	default:
 		d.log.Warn("ignoring empty sync message")

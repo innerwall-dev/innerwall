@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files from the current rendering")
@@ -20,20 +20,20 @@ const (
 	rulePng = "0191e5c0-0000-7000-8000-000000000003/icmp"
 )
 
-func multiRule(mode innerwallv1.EnforcementMode) *innerwallv1.WorkloadPolicy {
-	return &innerwallv1.WorkloadPolicy{Version: 7, Mode: mode, InboundRules: []*innerwallv1.ResolvedRule{
+func multiRule(mode nolateralv1.EnforcementMode) *nolateralv1.WorkloadPolicy {
+	return &nolateralv1.WorkloadPolicy{Version: 7, Mode: mode, InboundRules: []*nolateralv1.ResolvedRule{
 		// Deliberately out of canonical order, with a duplicate peer and an
 		// unmasked prefix: the rendering canonicalizes first.
-		{RuleId: rulePng, Protocol: innerwallv1.Protocol_PROTOCOL_ICMP, PeerCidrs: []string{"10.0.0.0/8", "fd00::/64"}},
-		{RuleId: ruleWeb, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, PeerCidrs: []string{"10.0.0.20/32", "10.0.0.20", "fd00::20/128", "192.168.1.7/24"}, Ports: []*innerwallv1.PortRange{{Start: 443, End: 443}, {Start: 8000, End: 8010}, {Start: 80, End: 80}}},
-		{RuleId: ruleDNS, Protocol: innerwallv1.Protocol_PROTOCOL_UDP, PeerCidrs: []string{"10.0.0.0/24"}, Ports: []*innerwallv1.PortRange{{Start: 53, End: 53}}},
+		{RuleId: rulePng, Protocol: nolateralv1.Protocol_PROTOCOL_ICMP, PeerCidrs: []string{"10.0.0.0/8", "fd00::/64"}},
+		{RuleId: ruleWeb, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, PeerCidrs: []string{"10.0.0.20/32", "10.0.0.20", "fd00::20/128", "192.168.1.7/24"}, Ports: []*nolateralv1.PortRange{{Start: 443, End: 443}, {Start: 8000, End: 8010}, {Start: 80, End: 80}}},
+		{RuleId: ruleDNS, Protocol: nolateralv1.Protocol_PROTOCOL_UDP, PeerCidrs: []string{"10.0.0.0/24"}, Ports: []*nolateralv1.PortRange{{Start: 53, End: 53}}},
 	}}
 }
 
 // model models policy with a fresh allocation, which numbers rules in
 // canonical order from 1, and a fresh adapter, which starts every set at
 // generation 1: the numbering every golden file pins.
-func model(t *testing.T, policy *innerwallv1.WorkloadPolicy) *Inbound {
+func model(t *testing.T, policy *nolateralv1.WorkloadPolicy) *Inbound {
 	t.Helper()
 	marks, err := NewAllocator().Allocate(policy, nil)
 	if err != nil {
@@ -47,7 +47,7 @@ func model(t *testing.T, policy *innerwallv1.WorkloadPolicy) *Inbound {
 }
 
 // render renders the full build of policy's model.
-func render(t *testing.T, policy *innerwallv1.WorkloadPolicy, opts Options) string {
+func render(t *testing.T, policy *nolateralv1.WorkloadPolicy, opts Options) string {
 	t.Helper()
 	script, err := RenderFull(model(t, policy), opts)
 	if err != nil {
@@ -56,14 +56,14 @@ func render(t *testing.T, policy *innerwallv1.WorkloadPolicy, opts Options) stri
 	return script
 }
 
-func goldenCases() map[string]*innerwallv1.WorkloadPolicy {
-	return map[string]*innerwallv1.WorkloadPolicy{
-		"enforced":       multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED),
-		"simulation":     multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION),
-		"visibility":     multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY),
-		"empty-enforced": {Version: 1, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED},
-		"no-peers-any-port": {Version: 2, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, InboundRules: []*innerwallv1.ResolvedRule{
-			{RuleId: ruleWeb, Protocol: innerwallv1.Protocol_PROTOCOL_TCP},
+func goldenCases() map[string]*nolateralv1.WorkloadPolicy {
+	return map[string]*nolateralv1.WorkloadPolicy{
+		"enforced":       multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED),
+		"simulation":     multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION),
+		"visibility":     multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY),
+		"empty-enforced": {Version: 1, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED},
+		"no-peers-any-port": {Version: 2, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, InboundRules: []*nolateralv1.ResolvedRule{
+			{RuleId: ruleWeb, Protocol: nolateralv1.Protocol_PROTOCOL_TCP},
 		}},
 	}
 }
@@ -105,8 +105,8 @@ func TestRenderGolden(t *testing.T) {
 // identical line for line, so a simulation verdict is evidence about
 // exactly the ruleset enforcement would install for a new connection.
 func TestSimulationDiffersInTwoLines(t *testing.T) {
-	enforced := strings.Split(render(t, multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), Options{}), "\n")
-	simulated := strings.Split(render(t, multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION), Options{}), "\n")
+	enforced := strings.Split(render(t, multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), Options{}), "\n")
+	simulated := strings.Split(render(t, multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION), Options{}), "\n")
 	if len(enforced) != len(simulated)+1 {
 		t.Fatalf("line counts: enforced %d, simulated %d; want the enforced rendering one line longer", len(enforced), len(simulated))
 	}
@@ -160,7 +160,7 @@ func TestSimulationDiffersInTwoLines(t *testing.T) {
 // whatever rules the policy carries, and an unspecified mode renders the
 // same table.
 func TestVisibilityObservesOnly(t *testing.T) {
-	script := render(t, multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY), Options{Table: "iwtest", NflogGroup: 7})
+	script := render(t, multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY), Options{Table: "iwtest", NflogGroup: 7})
 	want := "table inet iwtest {}\n" +
 		"delete table inet iwtest\n" +
 		"table inet iwtest {\n" +
@@ -182,7 +182,7 @@ func TestVisibilityObservesOnly(t *testing.T) {
 			t.Fatalf("visibility rendering contains %q:\n%s", never, script)
 		}
 	}
-	unspecified := multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED)
+	unspecified := multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED)
 	if got := render(t, unspecified, Options{Table: "iwtest", NflogGroup: 7}); got != script {
 		t.Fatalf("unspecified mode renders differently from visibility:\n%s", got)
 	}
@@ -195,7 +195,7 @@ func TestVisibilityObservesOnly(t *testing.T) {
 // and prefixes in interval sets, rules in canonical order carrying the
 // rule id and mark in their comment, and the terminal rule last.
 func TestRenderStructure(t *testing.T) {
-	script := render(t, multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), Options{Table: "iwtest", NflogGroup: 7})
+	script := render(t, multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), Options{Table: "iwtest", NflogGroup: 7})
 	lines := strings.Split(strings.TrimSpace(script), "\n")
 	if lines[0] != "table inet iwtest {}" || lines[1] != "delete table inet iwtest" || lines[2] != "table inet iwtest {" ||
 		lines[3] != "\tcomment \""+LayoutMarker+"\"" || lines[4] != "\tmap "+GenerationMap+" {" {
@@ -291,7 +291,7 @@ func TestRenderStructure(t *testing.T) {
 // its mark write, whose verdict on an untracked packet is the chain's
 // policy of accept.
 func TestAdmitVerdictIndependentOfConnectionTracking(t *testing.T) {
-	for _, mode := range []innerwallv1.EnforcementMode{innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION} {
+	for _, mode := range []nolateralv1.EnforcementMode{nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION} {
 		t.Run(mode.String(), func(t *testing.T) {
 			lines := strings.Split(render(t, multiRule(mode), Options{}), "\n")
 			marking, untracked := 0, 0
@@ -318,7 +318,7 @@ func TestAdmitVerdictIndependentOfConnectionTracking(t *testing.T) {
 				t.Fatalf("marking accepts = %d, untracked accepts = %d, want one each per set and family", marking, untracked)
 			}
 			terminal := strings.TrimSpace(lines[len(lines)-4])
-			if mode == innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED {
+			if mode == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED {
 				if !strings.HasPrefix(terminal, "log ") || strings.Contains(terminal, "ct ") || !strings.Contains(terminal, " drop comment") {
 					t.Fatalf("enforced terminal rule = %q, want a log and a drop with no connection step", terminal)
 				}
@@ -341,7 +341,7 @@ func TestAdmitVerdictIndependentOfConnectionTracking(t *testing.T) {
 // rendered one does, for every value and any prior mark, so no earlier
 // region bits survive either way.
 func TestMarkWriteMask(t *testing.T) {
-	in := model(t, multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED))
+	in := model(t, multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED))
 	script, err := RenderFull(in, Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -406,7 +406,7 @@ func TestSetNameAndMarks(t *testing.T) {
 	if AdapterSetID(ruleWeb, ElementPrefixes) == id || AdapterSetID(ruleDNS, ElementHosts) == id {
 		t.Fatal("set ids collide across element types or rules")
 	}
-	marks, err := NewAllocator().Allocate(multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), nil)
+	marks, err := NewAllocator().Allocate(multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -416,7 +416,7 @@ func TestSetNameAndMarks(t *testing.T) {
 	// A rule the allocation gives no value is refused, never rendered
 	// with a made-up one.
 	delete(marks, ruleDNS)
-	if _, err := NewAdapter().Inbound(multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), marks, nil); !errors.Is(err, ErrUnallocatedRule) {
+	if _, err := NewAdapter().Inbound(multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), marks, nil); !errors.Is(err, ErrUnallocatedRule) {
 		t.Fatalf("modeling without a value for every rule: %v", err)
 	}
 }

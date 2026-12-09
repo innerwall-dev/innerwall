@@ -28,7 +28,7 @@ import (
 	"github.com/nolateral/nolateral/internal/enroll"
 	"github.com/nolateral/nolateral/internal/fleet"
 	"github.com/nolateral/nolateral/internal/gateway"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/registry"
@@ -155,29 +155,29 @@ type watchedPath struct {
 
 	mu          sync.Mutex
 	barriers    map[uint64]map[string]uint64 // revision -> kernel key -> floor
-	last        *innerwallv1.EffectiveState
+	last        *nolateralv1.EffectiveState
 	corruptNext bool
 }
 
 func (w *watchedPath) BeginStream() { w.inner.BeginStream() }
 
-func (w *watchedPath) Accept(u *innerwallv1.DesiredUpdate) (bool, error) {
-	var d *innerwallv1.DirectionDesired
+func (w *watchedPath) Accept(u *nolateralv1.DesiredUpdate) (bool, error) {
+	var d *nolateralv1.DirectionDesired
 	switch p := u.GetPiece().(type) {
-	case *innerwallv1.DesiredUpdate_Snapshot:
+	case *nolateralv1.DesiredUpdate_Snapshot:
 		d = p.Snapshot.GetDesired().GetInbound()
-	case *innerwallv1.DesiredUpdate_Desired:
+	case *nolateralv1.DesiredUpdate_Desired:
 		d = p.Desired.GetInbound()
-	case *innerwallv1.DesiredUpdate_SetChange:
+	case *nolateralv1.DesiredUpdate_SetChange:
 		w.mu.Lock()
 		corrupt := w.corruptNext
 		w.corruptNext = false
 		w.mu.Unlock()
 		if corrupt {
-			c := proto.Clone(p.SetChange).(*innerwallv1.PeerSetChange) //nolint:forcetypeassert // Clone returns its argument's type
+			c := proto.Clone(p.SetChange).(*nolateralv1.PeerSetChange) //nolint:forcetypeassert // Clone returns its argument's type
 			c.FromGeneration += 1000
 			c.ToGeneration += 1000
-			u = &innerwallv1.DesiredUpdate{Target: u.GetTarget(), Piece: &innerwallv1.DesiredUpdate_SetChange{SetChange: c}}
+			u = &nolateralv1.DesiredUpdate{Target: u.GetTarget(), Piece: &nolateralv1.DesiredUpdate_SetChange{SetChange: c}}
 		}
 	}
 	if d != nil {
@@ -192,26 +192,26 @@ func (w *watchedPath) Accept(u *innerwallv1.DesiredUpdate) (bool, error) {
 	return w.inner.Accept(u)
 }
 
-func (w *watchedPath) note(effs []*innerwallv1.EffectiveState) []*innerwallv1.EffectiveState {
+func (w *watchedPath) note(effs []*nolateralv1.EffectiveState) []*nolateralv1.EffectiveState {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	for _, e := range effs {
 		if e.GetTarget() == reconcile.HostTarget {
-			w.last = proto.Clone(e).(*innerwallv1.EffectiveState) //nolint:forcetypeassert // Clone returns its argument's type
+			w.last = proto.Clone(e).(*nolateralv1.EffectiveState) //nolint:forcetypeassert // Clone returns its argument's type
 		}
 	}
 	return effs
 }
 
-func (w *watchedPath) Converge(ctx context.Context, target string) []*innerwallv1.EffectiveState {
+func (w *watchedPath) Converge(ctx context.Context, target string) []*nolateralv1.EffectiveState {
 	return w.note(w.inner.Converge(ctx, target))
 }
 
-func (w *watchedPath) Observe(ctx context.Context) []*innerwallv1.EffectiveState {
+func (w *watchedPath) Observe(ctx context.Context) []*nolateralv1.EffectiveState {
 	return w.note(w.inner.Observe(ctx))
 }
 
-func (w *watchedPath) lastReported() *innerwallv1.EffectiveState {
+func (w *watchedPath) lastReported() *nolateralv1.EffectiveState {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return w.last
@@ -223,7 +223,7 @@ type e2eAgent struct {
 	name   string
 	id     identity.WorkloadID
 	labels []registry.Label
-	facts  atomic.Pointer[innerwallv1.HostFacts]
+	facts  atomic.Pointer[nolateralv1.HostFacts]
 	k      *nfttest.Kernel
 	rec    *reconcile.Reconciler
 	path   *watchedPath
@@ -302,7 +302,7 @@ func newConvergence(t *testing.T, seed uint64) *convergence {
 		t: t, ctx: ctx, st: st, rng: rand.New(rand.NewPCG(seed, 0xc0a1e5ce)), //nolint:gosec // test sequence
 		tokens: map[string]string{}, quiet: slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
-	syncCfg := &innerwallv1.SyncConfig{HeartbeatIntervalSeconds: 1, InventoryReportIntervalSeconds: 1, FlowAggregationWindowSeconds: 60, FlowBatchMaxRecords: 100}
+	syncCfg := &nolateralv1.SyncConfig{HeartbeatIntervalSeconds: 1, InventoryReportIntervalSeconds: 1, FlowAggregationWindowSeconds: 60, FlowBatchMaxRecords: 100}
 	for i := range 2 {
 		ev := newLossyEvents(st)
 		opt := func(d *gateway.Deps) { d.Events, d.SyncConfig, d.Log = ev, syncCfg, c.quiet }
@@ -361,8 +361,8 @@ func (c *convergence) rule(peer string, port uint32) policy.Rule {
 	if c.pick(4) == 0 {
 		p = policy.Peer{Kind: policy.PeerCIDR, CIDR: fmt.Sprintf("192.0.2.%d/32", c.pick(250))}
 	}
-	return policy.Rule{Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true, Peers: []policy.Peer{p},
-		Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: port, End: port}}}}}
+	return policy.Rule{Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true, Peers: []policy.Peer{p},
+		Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: port, End: port}}}}}
 }
 
 func (c *convergence) edit() string {
@@ -416,7 +416,7 @@ func (c *convergence) enroll(role string) {
 	// checked after every committed transaction, in the kernel's own
 	// record of what it enforces.
 	a.k.OnCommit = func(tb *nfttest.Table) {
-		rec, ok := tb.Dirs[uint32(innerwallv1.Direction_DIRECTION_INBOUND)]
+		rec, ok := tb.Dirs[uint32(nolateralv1.Direction_DIRECTION_INBOUND)]
 		if !ok {
 			return
 		}
@@ -439,9 +439,9 @@ func (c *convergence) enroll(role string) {
 	replicas := c.replicas
 	daemon := agentsync.New(agentsync.Config{
 		Server: "replica", Holder: holder, Desired: a.path, AgentVersion: "test", Log: c.quiet,
-		Facts:       func() *innerwallv1.HostFacts { return a.facts.Load() },
+		Facts:       func() *nolateralv1.HostFacts { return a.facts.Load() },
 		BackoffBase: 5 * time.Millisecond, BackoffCap: 40 * time.Millisecond, HelloTimeout: 5 * time.Second,
-		Dial: func(ctx context.Context, _ string, holder *credential.Holder) (innerwallv1.AgentServiceClient, io.Closer, error) {
+		Dial: func(ctx context.Context, _ string, holder *credential.Holder) (nolateralv1.AgentServiceClient, io.Closer, error) {
 			client, closer, err := agentsync.DialGRPC(ctx, replicas[dialRng.IntN(len(replicas))].addr, holder)
 			if err == nil {
 				a.connMu.Lock()
@@ -500,8 +500,8 @@ func (c *convergence) moveAddress() string {
 
 func (c *convergence) mode() string {
 	c.t.Helper()
-	modes := []innerwallv1.EnforcementMode{
-		innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED,
+	modes := []nolateralv1.EnforcementMode{
+		nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED,
 	}
 	a := c.agent()
 	if _, err := c.fleet.ChangeMode(c.ctx, fleet.ModeChangeRequest{WorkloadIDs: []identity.WorkloadID{a.id}, TargetMode: modes[c.pick(len(modes))], ExpectedMatchCount: 1}, true); err != nil {
@@ -637,12 +637,12 @@ func (c *convergence) diverges(a *e2eAgent) string {
 	d := target.Desired
 	eff := a.rec.Effective(c.ctx)
 	in := eff.GetInbound()
-	if in.GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED || in.GetRevision() != d.Revision || in.GetMode() != d.Mode {
+	if in.GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED || in.GetRevision() != d.Revision || in.GetMode() != d.Mode {
 		return fmt.Sprintf("effective %v, desired revision %d mode %v", in, d.Revision, d.Mode)
 	}
 	tb := a.k.Snapshot()
 	want := map[string]*compiler.PeerSet{}
-	if d.Mode == innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED || d.Mode == innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION {
+	if d.Mode == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED || d.Mode == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION {
 		for id, s := range target.Sets {
 			want[reconcile.KernelKey(id)] = s
 		}
@@ -677,14 +677,14 @@ func (c *convergence) diverges(a *e2eAgent) string {
 // activation instant (to the microsecond Postgres keeps), and every
 // installed set's generation. Refusals are reports of one moment, not
 // state, and are left out.
-func sameEffective(a, b *innerwallv1.EffectiveState) bool {
+func sameEffective(a, b *nolateralv1.EffectiveState) bool {
 	x, y := a.GetInbound(), b.GetInbound()
 	if x.GetRevision() != y.GetRevision() || x.GetDesiredRevision() != y.GetDesiredRevision() || x.GetMode() != y.GetMode() ||
 		x.GetActivation() != y.GetActivation() || x.GetReason() != y.GetReason() ||
 		!x.GetActivatedAt().AsTime().Truncate(time.Microsecond).Equal(y.GetActivatedAt().AsTime().Truncate(time.Microsecond)) {
 		return false
 	}
-	sets := func(e *innerwallv1.EffectiveState) map[string]uint64 {
+	sets := func(e *nolateralv1.EffectiveState) map[string]uint64 {
 		out := map[string]uint64{}
 		for _, s := range e.GetInstalledSets() {
 			out[s.GetSetId()] = s.GetGeneration()

@@ -23,25 +23,25 @@ import (
 	"github.com/nolateral/nolateral/internal/agent/reconcile"
 	agentsync "github.com/nolateral/nolateral/internal/agent/sync"
 	"github.com/nolateral/nolateral/internal/contract"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // fakeServer is a scriptable control plane: each Sync stream is handed to
 // the test as a conn, and the test drives it message by message.
 type fakeServer struct {
-	innerwallv1.UnimplementedAgentServiceServer
+	nolateralv1.UnimplementedAgentServiceServer
 	conns chan *conn
 }
 
 type conn struct {
-	stream innerwallv1.AgentService_SyncServer
-	in     chan *innerwallv1.SyncRequest
+	stream nolateralv1.AgentService_SyncServer
+	in     chan *nolateralv1.SyncRequest
 	closed chan struct{}
 	once   sync.Once
 }
 
-func (f *fakeServer) Sync(stream innerwallv1.AgentService_SyncServer) error {
-	c := &conn{stream: stream, in: make(chan *innerwallv1.SyncRequest, 64), closed: make(chan struct{})}
+func (f *fakeServer) Sync(stream nolateralv1.AgentService_SyncServer) error {
+	c := &conn{stream: stream, in: make(chan *nolateralv1.SyncRequest, 64), closed: make(chan struct{})}
 	go func() {
 		for {
 			m, err := stream.Recv()
@@ -62,14 +62,14 @@ func (f *fakeServer) Sync(stream innerwallv1.AgentService_SyncServer) error {
 
 func (c *conn) close() { c.once.Do(func() { close(c.closed) }) }
 
-func (c *conn) send(t *testing.T, msg *innerwallv1.SyncResponse) {
+func (c *conn) send(t *testing.T, msg *nolateralv1.SyncResponse) {
 	t.Helper()
 	if err := c.stream.Send(msg); err != nil {
 		t.Fatalf("send: %v", err)
 	}
 }
 
-func (c *conn) expect(t *testing.T) *innerwallv1.SyncRequest {
+func (c *conn) expect(t *testing.T) *nolateralv1.SyncRequest {
 	t.Helper()
 	select {
 	case m := <-c.in:
@@ -81,15 +81,15 @@ func (c *conn) expect(t *testing.T) *innerwallv1.SyncRequest {
 }
 
 // helloAck is a HelloAck from a control plane of this release.
-func helloAck(hb, inv uint32) *innerwallv1.SyncResponse {
+func helloAck(hb, inv uint32) *nolateralv1.SyncResponse {
 	return helloAckAt(contract.Version, hb, inv)
 }
 
 // helloAckAt is a HelloAck announcing contract version v; zero is the
 // HelloAck of a control plane that announces none.
-func helloAckAt(v, hb, inv uint32) *innerwallv1.SyncResponse {
-	return &innerwallv1.SyncResponse{Msg: &innerwallv1.SyncResponse_HelloAck{HelloAck: &innerwallv1.HelloAck{
-		Config: &innerwallv1.SyncConfig{HeartbeatIntervalSeconds: hb, InventoryReportIntervalSeconds: inv}, ContractVersion: v,
+func helloAckAt(v, hb, inv uint32) *nolateralv1.SyncResponse {
+	return &nolateralv1.SyncResponse{Msg: &nolateralv1.SyncResponse_HelloAck{HelloAck: &nolateralv1.HelloAck{
+		Config: &nolateralv1.SyncConfig{HeartbeatIntervalSeconds: hb, InventoryReportIntervalSeconds: inv}, ContractVersion: v,
 	}}}
 }
 
@@ -100,7 +100,7 @@ func startServer(t *testing.T) (*fakeServer, agentsync.Dialer) {
 	t.Helper()
 	srv := &fakeServer{conns: make(chan *conn, 8)}
 	g := grpc.NewServer()
-	innerwallv1.RegisterAgentServiceServer(g, srv)
+	nolateralv1.RegisterAgentServiceServer(g, srv)
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -108,12 +108,12 @@ func startServer(t *testing.T) (*fakeServer, agentsync.Dialer) {
 	go func() { _ = g.Serve(lis) }()
 	t.Cleanup(g.Stop)
 	addr := lis.Addr().String()
-	dial := func(context.Context, string, *credential.Holder) (innerwallv1.AgentServiceClient, io.Closer, error) {
+	dial := func(context.Context, string, *credential.Holder) (nolateralv1.AgentServiceClient, io.Closer, error) {
 		cc, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 		if err != nil {
 			return nil, nil, err
 		}
-		return innerwallv1.NewAgentServiceClient(cc), cc, nil
+		return nolateralv1.NewAgentServiceClient(cc), cc, nil
 	}
 	return srv, dial
 }
@@ -148,13 +148,13 @@ func TestReconnectIsFreshHelloWithBackoff(t *testing.T) {
 	srv, realDial := startServer(t)
 	var attempts atomic.Int32
 	failures := int32(3)
-	dial := func(ctx context.Context, server string, h *credential.Holder) (innerwallv1.AgentServiceClient, io.Closer, error) {
+	dial := func(ctx context.Context, server string, h *credential.Holder) (nolateralv1.AgentServiceClient, io.Closer, error) {
 		if attempts.Add(1) <= failures {
 			return nil, nil, errors.New("connection refused")
 		}
 		return realDial(ctx, server, h)
 	}
-	_ = startDaemon(t, agentsync.Config{Dial: dial, Facts: func() *innerwallv1.HostFacts { return &innerwallv1.HostFacts{Hostname: "h"} }})
+	_ = startDaemon(t, agentsync.Config{Dial: dial, Facts: func() *nolateralv1.HostFacts { return &nolateralv1.HostFacts{Hostname: "h"} }})
 	c := <-srv.conns
 	if got := attempts.Load(); got != failures+1 {
 		t.Fatalf("dial attempts = %d, want %d", got, failures+1)
@@ -181,7 +181,7 @@ func TestReconnectIsFreshHelloWithBackoff(t *testing.T) {
 	}
 	c2.send(t, helloAck(0, 0))
 	c2.send(t, desiredSnapshot(5))
-	if e := c2.expectEffective(t); e.GetInbound().GetRevision() != 5 || e.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED {
+	if e := c2.expectEffective(t); e.GetInbound().GetRevision() != 5 || e.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED {
 		t.Fatalf("effective state on the second stream = %v", e)
 	}
 }
@@ -212,21 +212,21 @@ func TestBackoffIsBoundedWithFullJitter(t *testing.T) {
 
 func TestHeartbeatAndInventoryFollowConfig(t *testing.T) {
 	srv, dial := startServer(t)
-	facts := &innerwallv1.HostFacts{Hostname: "h", Interfaces: []*innerwallv1.NetworkInterface{{Name: "eth0", Addresses: []string{"10.0.0.7/24"}}}}
+	facts := &nolateralv1.HostFacts{Hostname: "h", Interfaces: []*nolateralv1.NetworkInterface{{Name: "eth0", Addresses: []string{"10.0.0.7/24"}}}}
 	// The desired-state path schedules its promotion estimate at the
 	// inventory interval (ADR-0024 decision 12).
 	var intervals atomic.Int32
 	startDaemon(t, agentsync.Config{
 		Dial:                dial,
 		OnInventoryInterval: func() { intervals.Add(1) },
-		Facts:               func() *innerwallv1.HostFacts { return facts },
-		ListeningServices: func() []*innerwallv1.ListeningService {
-			return []*innerwallv1.ListeningService{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Port: 22}}
+		Facts:               func() *nolateralv1.HostFacts { return facts },
+		ListeningServices: func() []*nolateralv1.ListeningService {
+			return []*nolateralv1.ListeningService{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Port: 22}}
 		},
 		Uptime:         func() time.Duration { return 42 * time.Second },
 		SourceOverruns: func() uint64 { return 3 },
-		OwnedTable: func(context.Context) innerwallv1.OwnedTableState {
-			return innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT
+		OwnedTable: func(context.Context) nolateralv1.OwnedTableState {
+			return nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT
 		},
 	})
 	c := <-srv.conns
@@ -240,7 +240,7 @@ func TestHeartbeatAndInventoryFollowConfig(t *testing.T) {
 		select {
 		case m := <-c.in:
 			if hb := m.GetHeartbeat(); hb != nil {
-				if hb.GetUptimeSeconds() != 42 || hb.GetDroppedFlowRecords() != 0 || hb.GetSourceOverruns() != 3 || hb.GetOwnedTable() != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
+				if hb.GetUptimeSeconds() != 42 || hb.GetDroppedFlowRecords() != 0 || hb.GetSourceOverruns() != 3 || hb.GetOwnedTable() != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
 					t.Fatalf("heartbeat = %v", hb)
 				}
 				sawHeartbeat = true
@@ -308,7 +308,7 @@ func TestReenrollDirectiveStopsTheDaemon(t *testing.T) {
 	c := <-srv.conns
 	c.expect(t)
 	c.send(t, helloAck(0, 0))
-	c.send(t, &innerwallv1.SyncResponse{Msg: &innerwallv1.SyncResponse_Directive{Directive: &innerwallv1.Directive{Directive: &innerwallv1.Directive_Reenroll{Reenroll: &innerwallv1.Reenroll{}}}}})
+	c.send(t, &nolateralv1.SyncResponse{Msg: &nolateralv1.SyncResponse_Directive{Directive: &nolateralv1.Directive{Directive: &nolateralv1.Directive_Reenroll{Reenroll: &nolateralv1.Reenroll{}}}}})
 	select {
 	case err := <-done:
 		if !errors.Is(err, agentsync.ErrReenrollRequired) {
@@ -341,11 +341,11 @@ func TestDirectedReconnectRedialsImmediatelyWithoutBackoff(t *testing.T) {
 	c1.send(t, helloAck(0, 0))
 
 	// Control plane directs a reconnect.
-	c1.send(t, &innerwallv1.SyncResponse{
-		Msg: &innerwallv1.SyncResponse_Directive{
-			Directive: &innerwallv1.Directive{
-				Directive: &innerwallv1.Directive_Reconnect{
-					Reconnect: &innerwallv1.Reconnect{},
+	c1.send(t, &nolateralv1.SyncResponse{
+		Msg: &nolateralv1.SyncResponse_Directive{
+			Directive: &nolateralv1.Directive{
+				Directive: &nolateralv1.Directive_Reconnect{
+					Reconnect: &nolateralv1.Reconnect{},
 				},
 			},
 		},
@@ -384,7 +384,7 @@ func TestStreamEstablishmentResetsReconnectAttemptCounter(t *testing.T) {
 	}
 	reconnects := make(chan reconnectEvent, 8)
 
-	dial := func(ctx context.Context, server string, h *credential.Holder) (innerwallv1.AgentServiceClient, io.Closer, error) {
+	dial := func(ctx context.Context, server string, h *credential.Holder) (nolateralv1.AgentServiceClient, io.Closer, error) {
 		if dialAttempts.Add(1) <= failures {
 			return nil, nil, errors.New("connection refused")
 		}
@@ -519,7 +519,7 @@ func installed(t *testing.T, cfg agentsync.Config, features ...string) (srv *fak
 	}
 	c.send(t, helloAck(0, 0))
 	c.send(t, desiredSnapshot(1))
-	if e := c.expectEffective(t); e.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED {
+	if e := c.expectEffective(t); e.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED {
 		t.Fatalf("effective state = %v", e)
 	}
 	return srv, c, a
@@ -601,7 +601,7 @@ func TestUnknownRequiredFeatureRefusedBeforeAnyChange(t *testing.T) {
 	if e := c.expectEffective(t); !slices.Equal(e.GetRefused().GetUnknownFeatures(), []string{"future-a", "future-b"}) || e.GetInbound().GetRevision() != 1 {
 		t.Fatalf("effective state = %v, want the refusal with the unknown names", e)
 	}
-	c.send(t, desiredMsg(&innerwallv1.DesiredUpdate{Target: reconcile.HostTarget, Piece: &innerwallv1.DesiredUpdate_Desired{
+	c.send(t, desiredMsg(&nolateralv1.DesiredUpdate{Target: reconcile.HostTarget, Piece: &nolateralv1.DesiredUpdate_Desired{
 		Desired: desiredSnapshot(3, "future-a").GetDesiredUpdate().GetSnapshot().GetDesired(),
 	}}))
 	if e := c.expectEffective(t); !slices.Equal(e.GetRefused().GetUnknownFeatures(), []string{"future-a"}) || e.GetInbound().GetDesiredRevision() != 1 {

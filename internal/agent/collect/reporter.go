@@ -14,7 +14,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // DefaultBatchMax caps the records in one ReportFlowsRequest before the
@@ -25,7 +25,7 @@ const DefaultBatchMax = 1000
 // credential. The reporter dials for itself so that telemetry never shares
 // a connection's fate with the sync stream, and reconnects with its own
 // backoff (ADR-0015).
-type Dialer func(ctx context.Context) (innerwallv1.AgentServiceClient, io.Closer, error)
+type Dialer func(ctx context.Context) (nolateralv1.AgentServiceClient, io.Closer, error)
 
 // Reporter ships closed windows over ReportFlows: one stream per window,
 // one request per batch of at most the configured records, each stamped
@@ -73,7 +73,7 @@ func (r *Reporter) log() *slog.Logger {
 }
 
 // SetConfig adopts the control plane's batch cap.
-func (r *Reporter) SetConfig(cfg *innerwallv1.SyncConfig) {
+func (r *Reporter) SetConfig(cfg *nolateralv1.SyncConfig) {
 	if n := cfg.GetFlowBatchMaxRecords(); n > 0 {
 		r.batchMax.Store(int64(n))
 	}
@@ -199,17 +199,17 @@ func (r *Reporter) report(ctx context.Context, w *Window, gaps []Gap) (uint64, e
 
 // Batches splits a window into requests of at most batchMax records, each
 // carrying the window's bounds; an empty window is one request with none.
-func Batches(w *Window, batchMax int) []*innerwallv1.ReportFlowsRequest {
+func Batches(w *Window, batchMax int) []*nolateralv1.ReportFlowsRequest {
 	if batchMax <= 0 {
 		batchMax = DefaultBatchMax
 	}
 	if len(w.Records) == 0 {
-		return []*innerwallv1.ReportFlowsRequest{{WindowStart: timestamppb.New(w.Start), WindowEnd: timestamppb.New(w.End)}}
+		return []*nolateralv1.ReportFlowsRequest{{WindowStart: timestamppb.New(w.Start), WindowEnd: timestamppb.New(w.End)}}
 	}
-	var out []*innerwallv1.ReportFlowsRequest
+	var out []*nolateralv1.ReportFlowsRequest
 	for i := 0; i < len(w.Records); i += batchMax {
 		end := min(i+batchMax, len(w.Records))
-		out = append(out, &innerwallv1.ReportFlowsRequest{
+		out = append(out, &nolateralv1.ReportFlowsRequest{
 			WindowStart: timestamppb.New(w.Start),
 			WindowEnd:   timestamppb.New(w.End),
 			Records:     w.Records[i:end],

@@ -14,7 +14,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // TestGapsOpenCloseAndMerge checks the recorder: an interval opened at a
@@ -109,7 +109,7 @@ func TestGapsCutOpenShipsAnOngoingRemoval(t *testing.T) {
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 		t.Fatalf("after close = %+v, want %+v", got, want)
 	}
-	if w := got[0].Wire(); w.GetKind() != innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_TABLE_REMOVED || w.Source != innerwallv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED || w.Count != nil {
+	if w := got[0].Wire(); w.GetKind() != nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_TABLE_REMOVED || w.Source != nolateralv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED || w.Count != nil {
 		t.Fatalf("wire = %v", w)
 	}
 	var none *Gaps
@@ -163,11 +163,11 @@ func TestGapsTakeAndRestore(t *testing.T) {
 	}
 
 	w := first.Wire()
-	if w.GetKind() != innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN || w.GetSource() != innerwallv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK || w.Count != nil || !w.GetFrom().AsTime().Equal(at(0)) || !w.GetTo().AsTime().Equal(at(1)) {
+	if w.GetKind() != nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN || w.GetSource() != nolateralv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK || w.Count != nil || !w.GetFrom().AsTime().Equal(at(0)) || !w.GetTo().AsTime().Equal(at(1)) {
 		t.Fatalf("wire = %v", w)
 	}
 	w = Gap{Kind: GapBufferOverflow, Source: GapNoSource, From: at(0), To: at(60), Count: 0, HasCount: true}.Wire()
-	if w.GetKind() != innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW || w.GetSource() != innerwallv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED || w.Count == nil || w.GetCount() != 0 {
+	if w.GetKind() != nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW || w.GetSource() != nolateralv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED || w.Count == nil || w.GetCount() != 0 {
 		t.Fatalf("wire with a known zero count = %v", w)
 	}
 }
@@ -339,9 +339,9 @@ func TestBufferOverflowIsAGap(t *testing.T) {
 // fakeFlows is an AgentServiceClient whose ReportFlows records what is
 // sent and fails the stream when told to.
 type fakeFlows struct {
-	innerwallv1.AgentServiceClient
+	nolateralv1.AgentServiceClient
 	mu   sync.Mutex
-	sent []*innerwallv1.ReportFlowsRequest
+	sent []*nolateralv1.ReportFlowsRequest
 	fail bool
 }
 
@@ -350,24 +350,24 @@ type fakeFlowStream struct {
 	f *fakeFlows
 }
 
-func (f *fakeFlows) ReportFlows(context.Context, ...grpc.CallOption) (innerwallv1.AgentService_ReportFlowsClient, error) {
+func (f *fakeFlows) ReportFlows(context.Context, ...grpc.CallOption) (nolateralv1.AgentService_ReportFlowsClient, error) {
 	return &fakeFlowStream{f: f}, nil
 }
 
-func (s *fakeFlowStream) Send(req *innerwallv1.ReportFlowsRequest) error {
+func (s *fakeFlowStream) Send(req *nolateralv1.ReportFlowsRequest) error {
 	s.f.mu.Lock()
 	defer s.f.mu.Unlock()
 	s.f.sent = append(s.f.sent, req)
 	return nil
 }
 
-func (s *fakeFlowStream) CloseAndRecv() (*innerwallv1.ReportFlowsResponse, error) {
+func (s *fakeFlowStream) CloseAndRecv() (*nolateralv1.ReportFlowsResponse, error) {
 	s.f.mu.Lock()
 	defer s.f.mu.Unlock()
 	if s.f.fail {
 		return nil, errors.New("stream failed")
 	}
-	return &innerwallv1.ReportFlowsResponse{}, nil
+	return &nolateralv1.ReportFlowsResponse{}, nil
 }
 
 // TestReporterShipsGapsWithTheWindow checks the reporter: the gaps held
@@ -383,12 +383,12 @@ func TestReporterShipsGapsWithTheWindow(t *testing.T) {
 	flows := &fakeFlows{fail: true}
 	r := &Reporter{
 		Buffer: buf, Gaps: gaps, BackoffBase: time.Millisecond, BackoffCap: time.Millisecond,
-		Dial: func(context.Context) (innerwallv1.AgentServiceClient, io.Closer, error) {
+		Dial: func(context.Context) (nolateralv1.AgentServiceClient, io.Closer, error) {
 			return flows, io.NopCloser(nil), nil
 		},
 		Log: slog.New(slog.DiscardHandler),
 	}
-	r.SetConfig(&innerwallv1.SyncConfig{FlowBatchMaxRecords: 2})
+	r.SetConfig(&nolateralv1.SyncConfig{FlowBatchMaxRecords: 2})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan struct{})
@@ -411,7 +411,7 @@ func TestReporterShipsGapsWithTheWindow(t *testing.T) {
 	first := flows.sent[:3]
 	flows.fail = false
 	flows.mu.Unlock()
-	if len(first[0].GetGaps()) != 1 || len(first[1].GetGaps()) != 0 || first[0].GetGaps()[0].GetKind() != innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART {
+	if len(first[0].GetGaps()) != 1 || len(first[1].GetGaps()) != 0 || first[0].GetGaps()[0].GetKind() != nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART {
 		t.Fatalf("gaps on the first attempt = %v / %v", first[0].GetGaps(), first[1].GetGaps())
 	}
 
@@ -445,32 +445,32 @@ func TestReporterShipsGapsWithTheWindow(t *testing.T) {
 // reporter stamps after it opens a stream, so every delivered request was
 // stamped under the moved clock.
 type stampFlows struct {
-	innerwallv1.AgentServiceClient
+	nolateralv1.AgentServiceClient
 	mu        sync.Mutex
 	fail      bool
-	failed    [][]*innerwallv1.ReportFlowsRequest
-	delivered [][]*innerwallv1.ReportFlowsRequest
+	failed    [][]*nolateralv1.ReportFlowsRequest
+	delivered [][]*nolateralv1.ReportFlowsRequest
 }
 
 type stampStream struct {
 	grpc.ClientStream
 	f    *stampFlows
 	fail bool
-	sent []*innerwallv1.ReportFlowsRequest
+	sent []*nolateralv1.ReportFlowsRequest
 }
 
-func (f *stampFlows) ReportFlows(context.Context, ...grpc.CallOption) (innerwallv1.AgentService_ReportFlowsClient, error) {
+func (f *stampFlows) ReportFlows(context.Context, ...grpc.CallOption) (nolateralv1.AgentService_ReportFlowsClient, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return &stampStream{f: f, fail: f.fail}, nil
 }
 
-func (s *stampStream) Send(req *innerwallv1.ReportFlowsRequest) error {
+func (s *stampStream) Send(req *nolateralv1.ReportFlowsRequest) error {
 	s.sent = append(s.sent, req)
 	return nil
 }
 
-func (s *stampStream) CloseAndRecv() (*innerwallv1.ReportFlowsResponse, error) {
+func (s *stampStream) CloseAndRecv() (*nolateralv1.ReportFlowsResponse, error) {
 	s.f.mu.Lock()
 	defer s.f.mu.Unlock()
 	if s.fail {
@@ -478,7 +478,7 @@ func (s *stampStream) CloseAndRecv() (*innerwallv1.ReportFlowsResponse, error) {
 		return nil, errors.New("stream failed")
 	}
 	s.f.delivered = append(s.f.delivered, s.sent)
-	return &innerwallv1.ReportFlowsResponse{}, nil
+	return &nolateralv1.ReportFlowsResponse{}, nil
 }
 
 // TestReporterStampsTheClockAtEachSend checks that every request carries
@@ -500,12 +500,12 @@ func TestReporterStampsTheClockAtEachSend(t *testing.T) {
 			defer mu.Unlock()
 			return clock
 		},
-		Dial: func(context.Context) (innerwallv1.AgentServiceClient, io.Closer, error) {
+		Dial: func(context.Context) (nolateralv1.AgentServiceClient, io.Closer, error) {
 			return flows, io.NopCloser(nil), nil
 		},
 		Log: slog.New(slog.DiscardHandler),
 	}
-	r.SetConfig(&innerwallv1.SyncConfig{FlowBatchMaxRecords: 2})
+	r.SetConfig(&nolateralv1.SyncConfig{FlowBatchMaxRecords: 2})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan struct{})
@@ -540,7 +540,7 @@ func TestReporterStampsTheClockAtEachSend(t *testing.T) {
 	flows.mu.Unlock()
 
 	deadline = time.Now().Add(5 * time.Second)
-	var delivered []*innerwallv1.ReportFlowsRequest
+	var delivered []*nolateralv1.ReportFlowsRequest
 	for delivered == nil {
 		flows.mu.Lock()
 		if len(flows.delivered) > 0 {
@@ -571,25 +571,25 @@ func TestReporterStampsTheClockAtEachSend(t *testing.T) {
 // verdict decides from the window's bounds, and which keeps every
 // request sent.
 type verdictFlows struct {
-	innerwallv1.AgentServiceClient
+	nolateralv1.AgentServiceClient
 	mu      sync.Mutex
 	verdict func(start, end time.Time) error
-	sent    []*innerwallv1.ReportFlowsRequest
+	sent    []*nolateralv1.ReportFlowsRequest
 }
 
 type verdictStream struct {
 	grpc.ClientStream
 	f     *verdictFlows
-	first *innerwallv1.ReportFlowsRequest
+	first *nolateralv1.ReportFlowsRequest
 }
 
-func (f *verdictFlows) ReportFlows(context.Context, ...grpc.CallOption) (innerwallv1.AgentService_ReportFlowsClient, error) {
+func (f *verdictFlows) ReportFlows(context.Context, ...grpc.CallOption) (nolateralv1.AgentService_ReportFlowsClient, error) {
 	return &verdictStream{f: f}, nil
 }
 
 // Send ends the stream, as the control plane does, after a first request
 // it refuses: a later Send sees the end of the stream, not the refusal.
-func (s *verdictStream) Send(req *innerwallv1.ReportFlowsRequest) error {
+func (s *verdictStream) Send(req *nolateralv1.ReportFlowsRequest) error {
 	s.f.mu.Lock()
 	defer s.f.mu.Unlock()
 	if s.first == nil {
@@ -601,19 +601,19 @@ func (s *verdictStream) Send(req *innerwallv1.ReportFlowsRequest) error {
 	return nil
 }
 
-func (s *verdictStream) CloseAndRecv() (*innerwallv1.ReportFlowsResponse, error) {
+func (s *verdictStream) CloseAndRecv() (*nolateralv1.ReportFlowsResponse, error) {
 	s.f.mu.Lock()
 	defer s.f.mu.Unlock()
 	if err := s.f.verdict(s.first.GetWindowStart().AsTime(), s.first.GetWindowEnd().AsTime()); err != nil {
 		return nil, err
 	}
-	return &innerwallv1.ReportFlowsResponse{}, nil
+	return &nolateralv1.ReportFlowsResponse{}, nil
 }
 
-func (f *verdictFlows) sentFor(start time.Time) []*innerwallv1.ReportFlowsRequest {
+func (f *verdictFlows) sentFor(start time.Time) []*nolateralv1.ReportFlowsRequest {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	var out []*innerwallv1.ReportFlowsRequest
+	var out []*nolateralv1.ReportFlowsRequest
 	for _, req := range f.sent {
 		if req.GetWindowStart().AsTime().Equal(start) {
 			out = append(out, req)
@@ -658,12 +658,12 @@ func TestReporterDropsARejectedWindow(t *testing.T) {
 	}}
 	r := &Reporter{
 		Buffer: buf, Gaps: gaps, BackoffBase: time.Millisecond, BackoffCap: time.Millisecond,
-		Dial: func(context.Context) (innerwallv1.AgentServiceClient, io.Closer, error) {
+		Dial: func(context.Context) (nolateralv1.AgentServiceClient, io.Closer, error) {
 			return flows, io.NopCloser(nil), nil
 		},
 		Log: slog.New(slog.DiscardHandler),
 	}
-	r.SetConfig(&innerwallv1.SyncConfig{FlowBatchMaxRecords: 2})
+	r.SetConfig(&nolateralv1.SyncConfig{FlowBatchMaxRecords: 2})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan struct{})
@@ -691,11 +691,11 @@ func TestReporterDropsARejectedWindow(t *testing.T) {
 		t.Fatalf("gaps delivered = %v, want the carried restart gap and the rejection", delivered)
 	}
 	restart, rejected := delivered[0], delivered[1]
-	if restart.GetKind() != innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART || !restart.GetTo().AsTime().Equal(at(5)) {
+	if restart.GetKind() != nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART || !restart.GetTo().AsTime().Equal(at(5)) {
 		t.Fatalf("carried gap = %v", restart)
 	}
-	if rejected.GetKind() != innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_REJECTED || rejected.GetCount() != 4 ||
-		rejected.GetSource() != innerwallv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED ||
+	if rejected.GetKind() != nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_REJECTED || rejected.GetCount() != 4 ||
+		rejected.GetSource() != nolateralv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED ||
 		!rejected.GetFrom().AsTime().Equal(poison.End) || !rejected.GetTo().AsTime().Equal(poison.Start) {
 		t.Fatalf("rejection gap = %v, want 4 records over %v..%v", rejected, poison.End, poison.Start)
 	}

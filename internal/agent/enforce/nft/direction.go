@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // The direction map records, per direction, which structure the owned
@@ -17,7 +17,7 @@ import (
 // memory of what it meant to do.
 
 // DirectionMap is the map in the owned table that records each direction's
-// activation. Its key is the direction's number (innerwallv1.Direction) as
+// activation. Its key is the direction's number (nolateralv1.Direction) as
 // one 32-bit word, and its value five: the revision's 64 bits high then
 // low, the mode's number, and the activation instant's Unix nanoseconds
 // high then low. `nft list` prints an entry as
@@ -37,12 +37,12 @@ const ApplyRecord ApplyKind = "record"
 // DirectionRecord is one direction's entry in the direction map.
 type DirectionRecord struct {
 	Revision    uint64
-	Mode        innerwallv1.EnforcementMode
+	Mode        nolateralv1.EnforcementMode
 	ActivatedAt time.Time
 }
 
 // directionKey renders a direction as the direction map's key.
-func directionKey(d innerwallv1.Direction) string {
+func directionKey(d nolateralv1.Direction) string {
 	return fmt.Sprintf("0x%08x", uint32(d)) //nolint:gosec // an enum number
 }
 
@@ -94,7 +94,7 @@ func parseDirectionsJSON(out []byte) (map[uint32]DirectionRecord, error) {
 			at := int64(uint64(c[3])<<32 | uint64(c[4])) //nolint:gosec // the bits written by directionValue
 			recs[key] = DirectionRecord{
 				Revision:    uint64(c[0])<<32 | uint64(c[1]),
-				Mode:        innerwallv1.EnforcementMode(c[2]), //nolint:gosec // an enum number
+				Mode:        nolateralv1.EnforcementMode(c[2]), //nolint:gosec // an enum number
 				ActivatedAt: time.Unix(0, at).UTC(),
 			}
 		}
@@ -113,7 +113,7 @@ func parseDirectionsJSON(out []byte) (map[uint32]DirectionRecord, error) {
 // holding rec's revision and mode keeps the instant it has. A change that
 // leaves the chain and sets as they are and only moves the entry is
 // ApplyRecord.
-func PlanActivation(desired *Inbound, direction innerwallv1.Direction, rec DirectionRecord, installed Installed, prev *Inbound, opts Options) (ApplyKind, string, error) {
+func PlanActivation(desired *Inbound, direction nolateralv1.Direction, rec DirectionRecord, installed Installed, prev *Inbound, opts Options) (ApplyKind, string, error) {
 	kind, script, err := Plan(desired, installed, prev, opts)
 	if err != nil {
 		return ApplyNone, "", err

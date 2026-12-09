@@ -17,7 +17,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/nolateral/nolateral/internal/enroll"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/registry"
 )
@@ -26,11 +26,11 @@ import (
 // certificate. Every other full method name on this listener requires a
 // verified workload credential; the default is deny, so a new service can
 // never be exposed on the unauthenticated side by omission.
-var enrollmentServicePrefix = "/" + innerwallv1.EnrollmentService_ServiceDesc.ServiceName + "/"
+var enrollmentServicePrefix = "/" + nolateralv1.EnrollmentService_ServiceDesc.ServiceName + "/"
 
 // renewMethod is the one method an expired workload credential may call,
 // within the renewal grace (ADR-0016 as amended).
-const renewMethod = innerwallv1.AgentService_RenewCredential_FullMethodName
+const renewMethod = nolateralv1.AgentService_RenewCredential_FullMethodName
 
 type identityKey struct{}
 

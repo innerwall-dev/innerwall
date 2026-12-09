@@ -1,8 +1,8 @@
 syntax = "proto3";
 
-package innerwall.v1;
+package nolateral.v1;
 
-option go_package = "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1;innerwallv1";
+option go_package = "github.com/nolateral/nolateral/internal/gen/nolateral/v1;nolateralv1";
 
 // The agent-facing wire contract, split into two services along the
 // authentication boundary:
@@ -18,9 +18,9 @@ option go_package = "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v
 // the kernel (ADR-0024).
 
 import "google/protobuf/timestamp.proto";
-import "innerwall/v1/desired.proto";
-import "innerwall/v1/inventory.proto";
-import "innerwall/v1/policy.proto";
+import "nolateral/v1/desired.proto";
+import "nolateral/v1/inventory.proto";
+import "nolateral/v1/policy.proto";
 
 service EnrollmentService {
   // Exchange a provisioning token and a certificate signing request for a
@@ -200,7 +200,7 @@ message Heartbeat {
   // fell behind. Each is also reported as an EvidenceGap with its interval;
   // this is the live counter beside dropped_flow_records.
   uint64 source_overruns = 4;
-  // Whether the Innerwall-owned firewall table is in the kernel, read when
+  // Whether the NoLateral-owned firewall table is in the kernel, read when
   // this heartbeat is composed. Everything the agent enforces and observes
   // lives in that table, and the local kill switch removes it without the
   // control plane (ADR-0011), so the version the agent last acknowledged
@@ -216,7 +216,7 @@ enum OwnedTableState {
   // The owned table is in the kernel.
   OWNED_TABLE_STATE_PRESENT = 1;
   // The agent installed a policy and the owned table is gone from the
-  // kernel: nothing on the host is enforced or observed by Innerwall. The
+  // kernel: nothing on the host is enforced or observed by NoLateral. The
   // installed policy stays on disk, and the agent's next apply or restart
   // reinstalls it; the agent never reinstalls on its own, because removing
   // the table is the kill switch.

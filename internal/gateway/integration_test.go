@@ -15,7 +15,7 @@ import (
 
 	"github.com/nolateral/nolateral/internal/agent/credential"
 	"github.com/nolateral/nolateral/internal/enroll"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/storetest"
 )
@@ -49,7 +49,7 @@ func TestEnrollmentEndToEnd(t *testing.T) {
 		Server:      h.addr,
 		Token:       plain,
 		BootstrapCA: h.bundle,
-		Facts:       &innerwallv1.HostFacts{Hostname: "db-1"},
+		Facts:       &nolateralv1.HostFacts{Hostname: "db-1"},
 	})
 	if err != nil {
 		t.Fatal(err)

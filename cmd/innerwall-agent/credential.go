@@ -10,7 +10,7 @@ import (
 
 	"github.com/nolateral/nolateral/internal/agent/credential"
 	"github.com/nolateral/nolateral/internal/cli"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 )
 
@@ -73,7 +73,7 @@ func runEnroll(ctx context.Context, args []string) error {
 		Server:      *server,
 		Token:       *token,
 		BootstrapCA: anchor,
-		Facts:       &innerwallv1.HostFacts{Hostname: hostname},
+		Facts:       &nolateralv1.HostFacts{Hostname: hostname},
 	})
 	if err != nil {
 		return err

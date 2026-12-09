@@ -20,7 +20,7 @@ import (
 	"github.com/nolateral/nolateral/internal/enroll"
 	"github.com/nolateral/nolateral/internal/enroll/enrolltest"
 	"github.com/nolateral/nolateral/internal/gateway"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/ingest"
 	"github.com/nolateral/nolateral/internal/store"
 )
@@ -137,12 +137,12 @@ func TestAgentServiceRequiresClientCertificate(t *testing.T) {
 	csr, _ := credential.NewCSR(key)
 
 	// Unary: RenewCredential.
-	_, err := innerwallv1.NewAgentServiceClient(conn).RenewCredential(ctx, &innerwallv1.RenewCredentialRequest{CsrPem: csr})
+	_, err := nolateralv1.NewAgentServiceClient(conn).RenewCredential(ctx, &nolateralv1.RenewCredentialRequest{CsrPem: csr})
 	wantCode(t, err, codes.Unauthenticated)
 
 	// Streaming: Sync. The interceptor must reject before the (still
 	// unimplemented) handler is reached.
-	stream, err := innerwallv1.NewAgentServiceClient(conn).Sync(ctx)
+	stream, err := nolateralv1.NewAgentServiceClient(conn).Sync(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func TestAgentServiceRequiresClientCertificate(t *testing.T) {
 	wantCode(t, err, codes.Unauthenticated)
 
 	// Client-streaming: ReportFlows.
-	rf, err := innerwallv1.NewAgentServiceClient(conn).ReportFlows(ctx)
+	rf, err := nolateralv1.NewAgentServiceClient(conn).ReportFlows(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestAgentServiceRejectsCertificateWithoutIdentity(t *testing.T) {
 	conn := h.dial(t, &cred)
 	key, _ := credential.GenerateKey()
 	csr, _ := credential.NewCSR(key)
-	_, err = innerwallv1.NewAgentServiceClient(conn).RenewCredential(ctx, &innerwallv1.RenewCredentialRequest{CsrPem: csr})
+	_, err = nolateralv1.NewAgentServiceClient(conn).RenewCredential(ctx, &nolateralv1.RenewCredentialRequest{CsrPem: csr})
 	// The server certificate lacks the client-auth key usage, so the TLS
 	// handshake itself fails; either failure is a rejection, but never a
 	// renewal.
@@ -209,7 +209,7 @@ func TestAgentServiceRejectsCertificateFromForeignAuthority(t *testing.T) {
 		t.Fatal(err)
 	}
 	conn := h.dial(t, &cred)
-	_, err = innerwallv1.NewAgentServiceClient(conn).RenewCredential(ctx, &innerwallv1.RenewCredentialRequest{CsrPem: csr})
+	_, err = nolateralv1.NewAgentServiceClient(conn).RenewCredential(ctx, &nolateralv1.RenewCredentialRequest{CsrPem: csr})
 	if err == nil {
 		t.Fatal("credential from a foreign authority was accepted")
 	}
@@ -221,7 +221,7 @@ func TestEnrollRequiresValidToken(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	conn := h.dial(t, nil)
-	client := innerwallv1.NewEnrollmentServiceClient(conn)
+	client := nolateralv1.NewEnrollmentServiceClient(conn)
 	key, _ := credential.GenerateKey()
 	csr, _ := credential.NewCSR(key)
 
@@ -231,7 +231,7 @@ func TestEnrollRequiresValidToken(t *testing.T) {
 		"unknown":   mustToken(t),
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := client.Enroll(ctx, &innerwallv1.EnrollRequest{ProvisioningToken: tok, CsrPem: csr})
+			_, err := client.Enroll(ctx, &nolateralv1.EnrollRequest{ProvisioningToken: tok, CsrPem: csr})
 			wantCode(t, err, codes.Unauthenticated)
 		})
 	}
@@ -242,7 +242,7 @@ func TestEnrollRequiresValidToken(t *testing.T) {
 			t.Fatal(err)
 		}
 		time.Sleep(time.Millisecond)
-		_, err = client.Enroll(ctx, &innerwallv1.EnrollRequest{ProvisioningToken: plain, CsrPem: csr})
+		_, err = client.Enroll(ctx, &nolateralv1.EnrollRequest{ProvisioningToken: plain, CsrPem: csr})
 		wantCode(t, err, codes.Unauthenticated)
 		if st, _ := status.FromError(err); st.Message() != enroll.ErrTokenExpired.Error() {
 			t.Fatalf("message = %q", st.Message())
@@ -257,7 +257,7 @@ func TestEnrollRequiresValidToken(t *testing.T) {
 		if err := st.RevokeToken(ctx, tok.ID, time.Now()); err != nil {
 			t.Fatal(err)
 		}
-		_, err = client.Enroll(ctx, &innerwallv1.EnrollRequest{ProvisioningToken: plain, CsrPem: csr})
+		_, err = client.Enroll(ctx, &nolateralv1.EnrollRequest{ProvisioningToken: plain, CsrPem: csr})
 		wantCode(t, err, codes.Unauthenticated)
 		if st, _ := status.FromError(err); st.Message() != enroll.ErrTokenRevoked.Error() {
 			t.Fatalf("message = %q", st.Message())
@@ -274,7 +274,7 @@ func TestEnrollRequiresValidToken(t *testing.T) {
 		if err := st.CreateToken(ctx, enroll.Token{ID: uuid.New(), Hash: hash, Name: "legacy", Labels: []enroll.Label{{Key: "app", Value: "web env=lab"}}, CreatedAt: time.Now(), ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
 			t.Fatal(err)
 		}
-		_, err = client.Enroll(ctx, &innerwallv1.EnrollRequest{ProvisioningToken: plain, CsrPem: csr})
+		_, err = client.Enroll(ctx, &nolateralv1.EnrollRequest{ProvisioningToken: plain, CsrPem: csr})
 		wantCode(t, err, codes.FailedPrecondition)
 		if st, _ := status.FromError(err); !strings.HasPrefix(st.Message(), enroll.ErrTokenLabelsInvalid.Error()) || !strings.Contains(st.Message(), `"web env=lab"`) {
 			t.Fatalf("message = %q", st.Message())
@@ -286,7 +286,7 @@ func TestEnrollRequiresValidToken(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, err = client.Enroll(ctx, &innerwallv1.EnrollRequest{ProvisioningToken: plain, CsrPem: []byte("nope")})
+		_, err = client.Enroll(ctx, &nolateralv1.EnrollRequest{ProvisioningToken: plain, CsrPem: []byte("nope")})
 		wantCode(t, err, codes.InvalidArgument)
 	})
 }

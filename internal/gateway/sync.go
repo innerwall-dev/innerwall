@@ -17,7 +17,7 @@ import (
 	"github.com/nolateral/nolateral/internal/compiler"
 	"github.com/nolateral/nolateral/internal/contract"
 	"github.com/nolateral/nolateral/internal/enroll"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/registry"
 )
@@ -25,8 +25,8 @@ import (
 // DefaultSyncConfig is what the control plane hands every agent unless the
 // operator configures otherwise. Centralizing these means fleet-wide tuning
 // without an agent redeployment.
-func DefaultSyncConfig() *innerwallv1.SyncConfig {
-	return &innerwallv1.SyncConfig{
+func DefaultSyncConfig() *nolateralv1.SyncConfig {
+	return &nolateralv1.SyncConfig{
 		HeartbeatIntervalSeconds:       30,
 		InventoryReportIntervalSeconds: 300,
 		FlowAggregationWindowSeconds:   60,
@@ -86,7 +86,7 @@ type session struct {
 	stream uuid.UUID
 	ctx    context.Context
 	cancel context.CancelCauseFunc
-	send   chan *innerwallv1.SyncResponse
+	send   chan *nolateralv1.SyncResponse
 
 	mu sync.Mutex
 	// opened is set once the snapshot is queued; nothing else is sent
@@ -106,7 +106,7 @@ type session struct {
 
 // enqueue queues one message for the writer, preserving order under the
 // session lock, and gives up when the session ends.
-func (s *session) enqueue(msg *innerwallv1.SyncResponse) bool {
+func (s *session) enqueue(msg *nolateralv1.SyncResponse) bool {
 	select {
 	case s.send <- msg:
 		return true
@@ -121,7 +121,7 @@ var errQueueFull = errors.New("the stream's send queue stayed full")
 // offer queues msg like enqueue, but waits at most d for room. It returns
 // nil once msg is queued, and otherwise why it was not: the cause the
 // stream ended with, or errQueueFull.
-func (s *session) offer(msg *innerwallv1.SyncResponse, d time.Duration) error {
+func (s *session) offer(msg *nolateralv1.SyncResponse, d time.Duration) error {
 	if err := context.Cause(s.ctx); err != nil {
 		// A queue with room would otherwise take it, and the writer
 		// never send it.
@@ -296,7 +296,7 @@ func (r *sessions) all() []*session {
 // desired state, segments and sets, then changes pushed as renders
 // announce them, with effective state, inventory, and heartbeats flowing
 // up on the same stream.
-func (s *Server) Sync(stream innerwallv1.AgentService_SyncServer) error {
+func (s *Server) Sync(stream nolateralv1.AgentService_SyncServer) error {
 	ctx := stream.Context()
 	id, ok := IdentityFromContext(ctx)
 	if !ok {
@@ -353,7 +353,7 @@ func (s *Server) Sync(stream innerwallv1.AgentService_SyncServer) error {
 	}
 
 	sctx, cancel := context.WithCancelCause(ctx)
-	sess := &session{id: id, stream: uuid.New(), ctx: sctx, cancel: cancel, send: make(chan *innerwallv1.SyncResponse, sendQueueDepth), sent: newSentState()}
+	sess := &session{id: id, stream: uuid.New(), ctx: sctx, cancel: cancel, send: make(chan *nolateralv1.SyncResponse, sendQueueDepth), sent: newSentState()}
 	log = log.With("stream_id", sess.stream)
 	recorded, err := s.sessions.add(sess)
 	if err != nil {
@@ -425,7 +425,7 @@ func (s *Server) Sync(stream innerwallv1.AgentService_SyncServer) error {
 		}
 	}()
 
-	sess.enqueue(&innerwallv1.SyncResponse{Msg: &innerwallv1.SyncResponse_HelloAck{HelloAck: &innerwallv1.HelloAck{Config: s.syncConfig, ContractVersion: contract.Version}}})
+	sess.enqueue(&nolateralv1.SyncResponse{Msg: &nolateralv1.SyncResponse_HelloAck{HelloAck: &nolateralv1.HelloAck{Config: s.syncConfig, ContractVersion: contract.Version}}})
 
 	// Facts that changed the workload's addresses are a render trigger:
 	// the sets it belongs to resolve to those addresses. Rendering before
@@ -639,12 +639,12 @@ func (s *Server) writeFailed(log *slog.Logger, err error, what string) error {
 
 // handleMessage dispatches one agent message after Hello. The registry
 // writes it makes are conditioned on the workload not being retired.
-func (s *Server) handleMessage(ctx context.Context, log *slog.Logger, sess *session, msg *innerwallv1.SyncRequest) error {
+func (s *Server) handleMessage(ctx context.Context, log *slog.Logger, sess *session, msg *nolateralv1.SyncRequest) error {
 	now := s.now()
 	switch m := msg.GetMsg().(type) {
-	case *innerwallv1.SyncRequest_EffectiveState:
+	case *nolateralv1.SyncRequest_EffectiveState:
 		return s.handleEffective(ctx, log, sess, m.EffectiveState, now)
-	case *innerwallv1.SyncRequest_Inventory:
+	case *nolateralv1.SyncRequest_Inventory:
 		changed, err := s.registry.RecordFacts(ctx, sess.id, m.Inventory.GetFacts(), now)
 		if err != nil {
 			return s.writeFailed(log, err, "recording facts")
@@ -663,7 +663,7 @@ func (s *Server) handleMessage(ctx context.Context, log *slog.Logger, sess *sess
 			}
 		}
 		return nil
-	case *innerwallv1.SyncRequest_Heartbeat:
+	case *nolateralv1.SyncRequest_Heartbeat:
 		hb := m.Heartbeat
 		if err := s.registry.RecordHeartbeat(ctx, sess.id, registry.Heartbeat{
 			DroppedFlowRecords: hb.GetDroppedFlowRecords(), SourceOverruns: hb.GetSourceOverruns(),
@@ -672,13 +672,13 @@ func (s *Server) handleMessage(ctx context.Context, log *slog.Logger, sess *sess
 		}, now); err != nil {
 			return s.writeFailed(log, err, "recording heartbeat")
 		}
-		if hb.GetOwnedTable() == innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
+		if hb.GetOwnedTable() == nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
 			// Logged on every heartbeat that says so: the condition is the
 			// operator's to end, and until then the log keeps saying it.
 			log.Warn("agent reports its owned table gone from the kernel: nothing on this host is enforced or observed")
 		}
 		return nil
-	case *innerwallv1.SyncRequest_Hello:
+	case *nolateralv1.SyncRequest_Hello:
 		return status.Error(codes.InvalidArgument, "Hello is only valid as the first message of a stream")
 	default:
 		return status.Error(codes.InvalidArgument, "empty sync message")
@@ -701,7 +701,7 @@ func heartbeatUptime(seconds uint64) time.Duration {
 // refusal for unknown features withholds everything more on this stream
 // and is never answered with a snapshot (decisions 8, 14); a refused set
 // change is answered with the set whole, once.
-func (s *Server) handleEffective(ctx context.Context, log *slog.Logger, sess *session, es *innerwallv1.EffectiveState, now time.Time) error {
+func (s *Server) handleEffective(ctx context.Context, log *slog.Logger, sess *session, es *nolateralv1.EffectiveState, now time.Time) error {
 	if es.GetTarget() != hostTarget {
 		log.Warn("effective state for a target this control plane does not send; ignoring", "target", es.GetTarget(), "reason", es.GetRefused().GetReason())
 		return nil
@@ -878,7 +878,7 @@ func (s *Server) directReconnect(id identity.WorkloadID) {
 // A directive that cannot be queued is given up with a warning naming the
 // workload and why.
 func (s *Server) sendReconnect(sess *session) {
-	msg := &innerwallv1.SyncResponse{Msg: &innerwallv1.SyncResponse_Directive{Directive: &innerwallv1.Directive{Directive: &innerwallv1.Directive_Reconnect{Reconnect: &innerwallv1.Reconnect{}}}}}
+	msg := &nolateralv1.SyncResponse{Msg: &nolateralv1.SyncResponse_Directive{Directive: &nolateralv1.Directive{Directive: &nolateralv1.Directive_Reconnect{Reconnect: &nolateralv1.Reconnect{}}}}}
 	if err := sess.offer(msg, directiveQueueTimeout); err != nil {
 		s.log.Warn("reconnect directive not sent", "workload_id", sess.id, "reason", err)
 		return

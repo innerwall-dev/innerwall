@@ -1,8 +1,8 @@
 syntax = "proto3";
 
-package innerwall.v1;
+package nolateral.v1;
 
-option go_package = "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1;innerwallv1";
+option go_package = "github.com/nolateral/nolateral/internal/gen/nolateral/v1;nolateralv1";
 
 // Policy model, in two deliberately separate layers:
 //
@@ -20,7 +20,7 @@ option go_package = "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v
 // from what it was sent alone, and lets selector semantics evolve without
 // an agent upgrade.
 
-import "innerwall/v1/inventory.proto";
+import "nolateral/v1/inventory.proto";
 
 // ---------------------------------------------------------------------------
 // Authored model

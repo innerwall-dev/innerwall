@@ -17,7 +17,7 @@ import (
 	agentsync "github.com/nolateral/nolateral/internal/agent/sync"
 	"github.com/nolateral/nolateral/internal/fleet"
 	"github.com/nolateral/nolateral/internal/gateway"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/readmodel"
 	"github.com/nolateral/nolateral/internal/registry"
@@ -79,7 +79,7 @@ func TestSnapshotInstantOnEverySendingPath(t *testing.T) {
 
 	// Reconnect, as the directive asked.
 	a.disconnect()
-	waitFor(t, st, a.id, "offline", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_OFFLINE })
+	waitFor(t, st, a.id, "offline", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_OFFLINE })
 	a.connect(nil)
 	a.expectHelloAck()
 	a.expectSnapshot()
@@ -89,7 +89,7 @@ func TestSnapshotInstantOnEverySendingPath(t *testing.T) {
 	// Repair: a workload with no persisted policy is rendered once when
 	// its stream opens, and that snapshot is stamped like any other.
 	a.disconnect()
-	waitFor(t, st, a.id, "offline", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_OFFLINE })
+	waitFor(t, st, a.id, "offline", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_OFFLINE })
 	dropPersistedPolicy(t, a)
 	if p, err := st.GetWorkloadPolicy(ctx, a.id); err != nil || p != nil {
 		t.Fatalf("policy after drop = %v err = %v", p, err)
@@ -149,7 +149,7 @@ func TestDirectedReconnectFullLoop(t *testing.T) {
 	daemon := agentsync.New(agentsync.Config{
 		Server: h.addr, Holder: holder, AgentVersion: "test", Desired: desiredPath(t),
 		BackoffBase: 10 * time.Millisecond, BackoffCap: 50 * time.Millisecond,
-		Dial: func(ctx context.Context, server string, holder *credential.Holder) (innerwallv1.AgentServiceClient, io.Closer, error) {
+		Dial: func(ctx context.Context, server string, holder *credential.Holder) (nolateralv1.AgentServiceClient, io.Closer, error) {
 			dials.Add(1)
 			return agentsync.DialGRPC(ctx, server, holder)
 		},
@@ -159,7 +159,7 @@ func TestDirectedReconnectFullLoop(t *testing.T) {
 	go func() { done <- daemon.Run(dctx) }()
 
 	w := waitFor(t, st, a.id, "synced with an instant", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED && w.EffectiveRevision == 1 && w.LastSnapshotSentAt != nil
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED && w.EffectiveRevision == 1 && w.LastSnapshotSentAt != nil
 	})
 	first := *w.LastSnapshotSentAt
 	if n := dials.Load(); n != 1 {
@@ -187,10 +187,10 @@ func TestDirectedReconnectFullLoop(t *testing.T) {
 		t.Fatalf("read model instant = %+v err = %v", wl, err)
 	}
 	waitFor(t, st, a.id, "synced after the reconnect", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED && w.EffectiveRevision == 1
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED && w.EffectiveRevision == 1
 	})
 	if eff, err := st.GetEffectiveState(ctx, a.id, "host"); err != nil || eff == nil || eff.Effective.GetInbound().GetRevision() != 1 ||
-		eff.Effective.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED {
+		eff.Effective.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED {
 		t.Fatalf("stored effective state = %+v err = %v", eff, err)
 	}
 
@@ -201,7 +201,7 @@ func TestDirectedReconnectFullLoop(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatalf("daemon: %v", err)
 	}
-	w = waitFor(t, st, a.id, "offline", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_OFFLINE })
+	w = waitFor(t, st, a.id, "offline", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_OFFLINE })
 	_, err = svc.RequestReconnect(ctx, a.id)
 	var off *fleet.AgentOfflineError
 	if !errors.As(err, &off) || off.LastSeenAt == nil || !off.LastSeenAt.Equal(*w.LastSeenAt) {
@@ -422,7 +422,7 @@ func TestDirectedReconnectAcrossDeployTurnover(t *testing.T) {
 		}
 	}
 	synced := func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED && w.LastSnapshotSentAt != nil
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED && w.LastSnapshotSentAt != nil
 	}
 	// directed fires a directed reconnect once the workload reads synced
 	// and waits for the snapshot instant to move. A turnover leaves the
@@ -461,7 +461,7 @@ func TestDirectedReconnectAcrossDeployTurnover(t *testing.T) {
 	directed("a second directive")
 
 	stopNew()
-	waitFor(t, st, a.id, "offline", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_OFFLINE })
+	waitFor(t, st, a.id, "offline", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_OFFLINE })
 	stopRestarted := start("restarted")
 	directed("the directive after a restart")
 	stopRestarted()
@@ -506,7 +506,7 @@ func TestOfflineMarkNeverOverwritesNewerStream(t *testing.T) {
 	older.expectHelloAck()
 	older.expectSnapshot()
 	older.applied()
-	waitFor(t, st, older.id, "synced", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED })
+	waitFor(t, st, older.id, "synced", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED })
 
 	older.disconnect()
 	select {
@@ -519,11 +519,11 @@ func TestOfflineMarkNeverOverwritesNewerStream(t *testing.T) {
 	newer.expectHelloAck()
 	newer.expectSnapshot()
 	newer.applied()
-	waitFor(t, st, newer.id, "synced on the newer stream", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED })
+	waitFor(t, st, newer.id, "synced on the newer stream", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED })
 
 	// Past the offline mark's delay, the newer stream's state stands.
 	time.Sleep(2 * slow.delay)
-	if w, err := st.LookupWorkload(ctx, newer.id); err != nil || w.SyncState != innerwallv1.SyncState_SYNC_STATE_SYNCED {
+	if w, err := st.LookupWorkload(ctx, newer.id); err != nil || w.SyncState != nolateralv1.SyncState_SYNC_STATE_SYNCED {
 		t.Fatalf("workload with a live stream recorded %v (err %v)", w.SyncState, err)
 	}
 	reads := &readmodel.Reader{Store: st, Flows: st.Flows()}

@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // The document form is how an operator writes a ruleset: JSON with names
@@ -94,59 +94,59 @@ func NewNames(services []Service, groups []AddressGroup) Names {
 }
 
 // ParseProtocol parses a protocol name.
-func ParseProtocol(s string) (innerwallv1.Protocol, error) {
+func ParseProtocol(s string) (nolateralv1.Protocol, error) {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "tcp":
-		return innerwallv1.Protocol_PROTOCOL_TCP, nil
+		return nolateralv1.Protocol_PROTOCOL_TCP, nil
 	case "udp":
-		return innerwallv1.Protocol_PROTOCOL_UDP, nil
+		return nolateralv1.Protocol_PROTOCOL_UDP, nil
 	case "icmp":
-		return innerwallv1.Protocol_PROTOCOL_ICMP, nil
+		return nolateralv1.Protocol_PROTOCOL_ICMP, nil
 	default:
-		return innerwallv1.Protocol_PROTOCOL_UNSPECIFIED, fmt.Errorf("%w: %q", ErrBadProtocol, s)
+		return nolateralv1.Protocol_PROTOCOL_UNSPECIFIED, fmt.Errorf("%w: %q", ErrBadProtocol, s)
 	}
 }
 
 // ProtocolName is the inverse of ParseProtocol.
-func ProtocolName(p innerwallv1.Protocol) string {
+func ProtocolName(p nolateralv1.Protocol) string {
 	return strings.ToLower(strings.TrimPrefix(p.String(), "PROTOCOL_"))
 }
 
 // ParseDirection parses a direction name.
-func ParseDirection(s string) (innerwallv1.Direction, error) {
+func ParseDirection(s string) (nolateralv1.Direction, error) {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "inbound":
-		return innerwallv1.Direction_DIRECTION_INBOUND, nil
+		return nolateralv1.Direction_DIRECTION_INBOUND, nil
 	case "outbound":
-		return innerwallv1.Direction_DIRECTION_OUTBOUND, nil
+		return nolateralv1.Direction_DIRECTION_OUTBOUND, nil
 	case "":
-		return innerwallv1.Direction_DIRECTION_UNSPECIFIED, nil
+		return nolateralv1.Direction_DIRECTION_UNSPECIFIED, nil
 	default:
-		return innerwallv1.Direction_DIRECTION_UNSPECIFIED, fmt.Errorf("%w: %q", ErrBadDirection, s)
+		return nolateralv1.Direction_DIRECTION_UNSPECIFIED, fmt.Errorf("%w: %q", ErrBadDirection, s)
 	}
 }
 
 // DirectionName is the inverse of ParseDirection.
-func DirectionName(d innerwallv1.Direction) string {
+func DirectionName(d nolateralv1.Direction) string {
 	return strings.ToLower(strings.TrimPrefix(d.String(), "DIRECTION_"))
 }
 
 // ParseMode parses an enforcement mode name.
-func ParseMode(s string) (innerwallv1.EnforcementMode, error) {
+func ParseMode(s string) (nolateralv1.EnforcementMode, error) {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "visibility":
-		return innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, nil
+		return nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, nil
 	case "simulation":
-		return innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, nil
+		return nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, nil
 	case "enforced":
-		return innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, nil
+		return nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, nil
 	default:
-		return innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED, fmt.Errorf("policy: mode must be visibility, simulation, or enforced; got %q", s)
+		return nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED, fmt.Errorf("policy: mode must be visibility, simulation, or enforced; got %q", s)
 	}
 }
 
 // ModeName is the inverse of ParseMode.
-func ModeName(m innerwallv1.EnforcementMode) string {
+func ModeName(m nolateralv1.EnforcementMode) string {
 	return strings.ToLower(strings.TrimPrefix(m.String(), "ENFORCEMENT_MODE_"))
 }
 

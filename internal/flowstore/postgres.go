@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/store/db"
 )
@@ -209,8 +209,8 @@ func (p *Postgres) ListGaps(ctx context.Context, q GapQuery) ([]GapRow, error) {
 			WorkloadID: identity.FromUUID(r.WorkloadID),
 			ReceivedAt: r.ReceivedAt,
 			Gap: Gap{
-				Kind:   innerwallv1.EvidenceGapKind(r.Kind),
-				Source: innerwallv1.EvidenceSource(r.Source),
+				Kind:   nolateralv1.EvidenceGapKind(r.Kind),
+				Source: nolateralv1.EvidenceSource(r.Source),
 				From:   r.GapFrom,
 				To:     r.GapTo,
 			},
@@ -255,9 +255,9 @@ func windowRowFromDB(r *db.FlowWindow) WindowRow {
 			SrcAddress:      parseAddr(r.SrcAddress),
 			DstAddress:      parseAddr(r.DstAddress),
 			DstPort:         uint16(r.DstPort), //nolint:gosec // checked by the schema
-			Protocol:        innerwallv1.Protocol(r.Protocol),
-			Direction:       innerwallv1.Direction(r.Direction),
-			Decision:        innerwallv1.PolicyDecision(r.Decision),
+			Protocol:        nolateralv1.Protocol(r.Protocol),
+			Direction:       nolateralv1.Direction(r.Direction),
+			Decision:        nolateralv1.PolicyDecision(r.Decision),
 			MatchedRuleID:   r.MatchedRuleID,
 			ConnectionCount: uint64(r.ConnectionCount), //nolint:gosec // non-negative by construction
 			ByteCount:       uint64(r.ByteCount),       //nolint:gosec // non-negative by construction
@@ -289,8 +289,8 @@ func (p *Postgres) Rollup(ctx context.Context, q RollupQuery) ([]RollupRow, erro
 		out = append(out, RollupRow{
 			Peer:            Peer{Kind: PeerKind(r.PeerKind), Key: r.PeerKey},
 			DstPort:         uint16(r.DstPort), //nolint:gosec // checked by the schema
-			Protocol:        innerwallv1.Protocol(r.Protocol),
-			Decision:        innerwallv1.PolicyDecision(r.Decision),
+			Protocol:        nolateralv1.Protocol(r.Protocol),
+			Decision:        nolateralv1.PolicyDecision(r.Decision),
 			Workloads:       r.WorkloadCount,
 			ConnectionCount: uint64(r.ConnectionCount), //nolint:gosec // non-negative by construction
 			ByteCount:       uint64(r.ByteCount),       //nolint:gosec // non-negative by construction
@@ -302,7 +302,7 @@ func (p *Postgres) Rollup(ctx context.Context, q RollupQuery) ([]RollupRow, erro
 }
 
 // ListTotals implements FlowStore.
-func (p *Postgres) ListTotals(ctx context.Context, id identity.WorkloadID, decision innerwallv1.PolicyDecision) ([]Total, error) {
+func (p *Postgres) ListTotals(ctx context.Context, id identity.WorkloadID, decision nolateralv1.PolicyDecision) ([]Total, error) {
 	rows, err := p.q.ListFlowTotals(ctx, db.ListFlowTotalsParams{WorkloadID: id.UUID(), Decision: int32(decision)})
 	if err != nil {
 		return nil, fmt.Errorf("flowstore: listing totals: %w", err)
@@ -314,9 +314,9 @@ func (p *Postgres) ListTotals(ctx context.Context, id identity.WorkloadID, decis
 			WorkloadID:      identity.FromUUID(r.WorkloadID),
 			Peer:            Peer{Kind: PeerKind(r.PeerKind), Key: r.PeerKey, Labels: decodeLabels(r.PeerLabels)},
 			DstPort:         uint16(r.DstPort), //nolint:gosec // checked by the schema
-			Protocol:        innerwallv1.Protocol(r.Protocol),
-			Direction:       innerwallv1.Direction(r.Direction),
-			Decision:        innerwallv1.PolicyDecision(r.Decision),
+			Protocol:        nolateralv1.Protocol(r.Protocol),
+			Direction:       nolateralv1.Direction(r.Direction),
+			Decision:        nolateralv1.PolicyDecision(r.Decision),
 			MatchedRuleID:   r.MatchedRuleID,
 			FirstSeen:       r.FirstSeen,
 			LastSeen:        r.LastSeen,

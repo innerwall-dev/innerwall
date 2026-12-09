@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/nolateral/nolateral/internal/compiler"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/readmodel"
@@ -52,7 +52,7 @@ type ModeChangeTx interface {
 	RecordModeChange(ctx context.Context, rec *ModeChangeRecord) error
 	// SetWorkloadModes sets the desired mode of exactly the given
 	// workloads and reports how many were not already in it.
-	SetWorkloadModes(ctx context.Context, ids []identity.WorkloadID, mode innerwallv1.EnforcementMode) (int, error)
+	SetWorkloadModes(ctx context.Context, ids []identity.WorkloadID, mode nolateralv1.EnforcementMode) (int, error)
 }
 
 // Store is the persistence the fleet domain needs, implemented with
@@ -214,7 +214,7 @@ func rebase(err error, prefix string) error {
 type ModeChangeRequest struct {
 	Selector           policy.Selector
 	WorkloadIDs        []identity.WorkloadID
-	TargetMode         innerwallv1.EnforcementMode
+	TargetMode         nolateralv1.EnforcementMode
 	ExpectedMatchCount int
 }
 
@@ -222,7 +222,7 @@ type ModeChangeRequest struct {
 // held before the change.
 type ModeChangeWorkload struct {
 	ID           identity.WorkloadID
-	PreviousMode innerwallv1.EnforcementMode
+	PreviousMode nolateralv1.EnforcementMode
 }
 
 // ModeChangeRecord is the recorded intent: the request as submitted and
@@ -230,7 +230,7 @@ type ModeChangeWorkload struct {
 type ModeChangeRecord struct {
 	ID                 uuid.UUID
 	CreatedAt          time.Time
-	TargetMode         innerwallv1.EnforcementMode
+	TargetMode         nolateralv1.EnforcementMode
 	Selector           policy.Selector
 	ExpectedMatchCount int
 	Workloads          []ModeChangeWorkload
@@ -274,8 +274,8 @@ func validateModeChange(req *ModeChangeRequest, hasExpected bool) error {
 		}
 	}
 	switch req.TargetMode {
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED:
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED:
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED:
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED:
 		add("target_mode", ErrModeChangeMode, "")
 	default:
 		add("target_mode", ErrModeChangeMode, fmt.Sprintf("unknown mode %d", req.TargetMode))

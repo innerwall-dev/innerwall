@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/nolateral/nolateral/internal/flowstore"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/storetest"
 )
@@ -25,10 +25,10 @@ func TestGapsStoreReadAndPrune(t *testing.T) {
 	flows := s.Flows()
 	at := func(d time.Duration) time.Time { return f.Now.Add(d) }
 	seven := uint64(7)
-	overrun := flowstore.Gap{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN, Source: innerwallv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG, From: at(-2 * time.Hour), To: at(-119 * time.Minute)}
-	overflow := flowstore.Gap{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW, From: at(-3 * time.Hour), To: at(-170 * time.Minute), Count: &seven}
-	instant := flowstore.Gap{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_DUMP_TRUNCATED, Source: innerwallv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK, From: at(-30 * time.Minute), To: at(-30 * time.Minute), Count: &seven}
-	restart := flowstore.Gap{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART, Source: innerwallv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK, From: at(-10 * time.Minute), To: at(-5 * time.Minute)}
+	overrun := flowstore.Gap{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN, Source: nolateralv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG, From: at(-2 * time.Hour), To: at(-119 * time.Minute)}
+	overflow := flowstore.Gap{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW, From: at(-3 * time.Hour), To: at(-170 * time.Minute), Count: &seven}
+	instant := flowstore.Gap{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_DUMP_TRUNCATED, Source: nolateralv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK, From: at(-30 * time.Minute), To: at(-30 * time.Minute), Count: &seven}
+	restart := flowstore.Gap{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_RESTART, Source: nolateralv1.EvidenceSource_EVIDENCE_SOURCE_CONNTRACK, From: at(-10 * time.Minute), To: at(-5 * time.Minute)}
 
 	gapsOnly := flowstore.Window{WorkloadID: f.DB, Start: at(-time.Minute), End: f.Now, Gaps: []flowstore.Gap{overrun, overflow, instant}}
 	for range 2 {
@@ -109,7 +109,7 @@ func TestWindowOverflowGapStored(t *testing.T) {
 	f := storetest.SeedFleet(t, s)
 	flows := s.Flows()
 	dropped := uint64(1234)
-	gap := flowstore.Gap{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_OVERFLOW, From: f.Now.Add(-40 * time.Second), To: f.Now, Count: &dropped}
+	gap := flowstore.Gap{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_OVERFLOW, From: f.Now.Add(-40 * time.Second), To: f.Now, Count: &dropped}
 	if _, err := flows.WriteWindow(ctx, flowstore.Window{WorkloadID: f.DB, Start: f.Now.Add(-time.Minute), End: f.Now, Gaps: []flowstore.Gap{gap}}); err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestWindowOverflowGapStored(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != 1 || rows[0].Kind != gap.Kind || rows[0].Source != innerwallv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED || rows[0].Count == nil || *rows[0].Count != dropped {
+	if len(rows) != 1 || rows[0].Kind != gap.Kind || rows[0].Source != nolateralv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED || rows[0].Count == nil || *rows[0].Count != dropped {
 		t.Fatalf("stored window-overflow gap = %+v", rows)
 	}
 }
@@ -131,7 +131,7 @@ func TestWindowRejectedGapStored(t *testing.T) {
 	f := storetest.SeedFleet(t, s)
 	flows := s.Flows()
 	dropped := uint64(17)
-	gap := flowstore.Gap{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_REJECTED, From: f.Now.Add(-2 * time.Minute), To: f.Now.Add(-time.Minute), Count: &dropped}
+	gap := flowstore.Gap{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_REJECTED, From: f.Now.Add(-2 * time.Minute), To: f.Now.Add(-time.Minute), Count: &dropped}
 	if _, err := flows.WriteWindow(ctx, flowstore.Window{WorkloadID: f.DB, Start: f.Now.Add(-time.Minute), End: f.Now, Gaps: []flowstore.Gap{gap}}); err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func TestWindowRejectedGapStored(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != 1 || rows[0].Kind != gap.Kind || rows[0].Source != innerwallv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED || rows[0].Count == nil || *rows[0].Count != dropped {
+	if len(rows) != 1 || rows[0].Kind != gap.Kind || rows[0].Source != nolateralv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED || rows[0].Count == nil || *rows[0].Count != dropped {
 		t.Fatalf("stored window-rejected gap = %+v", rows)
 	}
 }
@@ -152,7 +152,7 @@ func TestTableRemovedGapStored(t *testing.T) {
 	s := storetest.Open(t)
 	f := storetest.SeedFleet(t, s)
 	flows := s.Flows()
-	gap := flowstore.Gap{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_TABLE_REMOVED, From: f.Now.Add(-3 * time.Minute), To: f.Now}
+	gap := flowstore.Gap{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_TABLE_REMOVED, From: f.Now.Add(-3 * time.Minute), To: f.Now}
 	if _, err := flows.WriteWindow(ctx, flowstore.Window{WorkloadID: f.DB, Start: f.Now.Add(-time.Minute), End: f.Now, Gaps: []flowstore.Gap{gap}}); err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestTableRemovedGapStored(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != 1 || rows[0].Kind != gap.Kind || rows[0].Source != innerwallv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED || rows[0].Count != nil {
+	if len(rows) != 1 || rows[0].Kind != gap.Kind || rows[0].Source != nolateralv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED || rows[0].Count != nil {
 		t.Fatalf("stored table-removed gap = %+v", rows)
 	}
 }

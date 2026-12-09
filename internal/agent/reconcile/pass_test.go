@@ -13,7 +13,7 @@ import (
 	"github.com/nolateral/nolateral/internal/agent/collect/conntrack"
 	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
 	"github.com/nolateral/nolateral/internal/agent/enforce/nft/nfttest"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 const local = "10.0.0.10"
@@ -91,7 +91,7 @@ func (t *table) has(id uint32) bool {
 
 // tcpIn is a TCP connection the peer src opened to the target's port 80.
 func tcpIn(id uint16, src string, mark uint32) conntrack.Conn {
-	return conntrack.Conn{ID: uint32(id), Mark: mark, Proto: 6, Protocol: innerwallv1.Protocol_PROTOCOL_TCP,
+	return conntrack.Conn{ID: uint32(id), Mark: mark, Proto: 6, Protocol: nolateralv1.Protocol_PROTOCOL_TCP,
 		Src: netip.MustParseAddr(src), Dst: netip.MustParseAddr(local), SrcPort: 40000 + id, DstPort: 80}
 }
 
@@ -137,13 +137,13 @@ func (g *passRig) pendingOnDisk() bool {
 func (g *passRig) enforce(members ...string) {
 	g.t.Helper()
 	eff := g.send(snap(desired(1, enforced, []string{"seg1"}, map[string]uint64{"A": 1}),
-		[]*innerwallv1.Segment{segment("seg1", tcpRule("a/tcp", 80, "A"))}, addrSet("A", 1, members...)))
+		[]*nolateralv1.Segment{segment("seg1", tcpRule("a/tcp", 80, "A"))}, addrSet("A", 1, members...)))
 	if eff.GetInbound().GetActivation() != committed {
 		g.t.Fatalf("enforce: %v", eff)
 	}
 }
 
-func counts(rc *innerwallv1.Reconciliation) [8]uint64 {
+func counts(rc *nolateralv1.Reconciliation) [8]uint64 {
 	return [8]uint64{rc.GetExamined(), rc.GetRetained(), rc.GetSkippedSystem(), rc.GetSkippedAmbiguous(), rc.GetRevoked(),
 		rc.GetDeletionsAttempted(), rc.GetDeletionsSucceeded(), rc.GetDeletionsFailed()}
 }
@@ -154,9 +154,9 @@ func counts(rc *innerwallv1.Reconciliation) [8]uint64 {
 func TestClassify(t *testing.T) {
 	in := &nft.Inbound{Mode: enforced,
 		Rules: []nft.Rule{
-			{ID: "web/tcp", Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []nft.PortRange{{Start: 80, End: 80}, {Start: 8000, End: 8010}}, Mark: 1, Sets: []string{"h"}},
-			{ID: "dns/udp", Protocol: innerwallv1.Protocol_PROTOCOL_UDP, Ports: []nft.PortRange{{Start: 53, End: 53}}, Mark: 2, Sets: []string{"p"}},
-			{ID: "ping/icmp", Protocol: innerwallv1.Protocol_PROTOCOL_ICMP, Mark: 3, Sets: []string{"p"}},
+			{ID: "web/tcp", Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []nft.PortRange{{Start: 80, End: 80}, {Start: 8000, End: 8010}}, Mark: 1, Sets: []string{"h"}},
+			{ID: "dns/udp", Protocol: nolateralv1.Protocol_PROTOCOL_UDP, Ports: []nft.PortRange{{Start: 53, End: 53}}, Mark: 2, Sets: []string{"p"}},
+			{ID: "ping/icmp", Protocol: nolateralv1.Protocol_PROTOCOL_ICMP, Mark: 3, Sets: []string{"p"}},
 		},
 		Sets: []nft.Set{
 			{ID: "h", Type: nft.ElementHosts, Members: []string{"10.0.0.1", "fd00::1"}, Generation: 1},
@@ -171,11 +171,11 @@ func TestClassify(t *testing.T) {
 		c := conntrack.Conn{Proto: proto, Src: netip.MustParseAddr(src), Dst: netip.MustParseAddr(dst), DstPort: port, Mark: mark}
 		switch proto {
 		case 6:
-			c.Protocol = innerwallv1.Protocol_PROTOCOL_TCP
+			c.Protocol = nolateralv1.Protocol_PROTOCOL_TCP
 		case 17:
-			c.Protocol = innerwallv1.Protocol_PROTOCOL_UDP
+			c.Protocol = nolateralv1.Protocol_PROTOCOL_UDP
 		case 1, 58:
-			c.Protocol = innerwallv1.Protocol_PROTOCOL_ICMP
+			c.Protocol = nolateralv1.Protocol_PROTOCOL_ICMP
 		}
 		return c
 	}
@@ -216,7 +216,7 @@ func TestClassify(t *testing.T) {
 			c.Related = true
 			return c
 		}(), passFull, skipAmbiguous},
-		{"invalid address", conntrack.Conn{Proto: 6, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Dst: netip.MustParseAddr(local)}, passFull, skipAmbiguous},
+		{"invalid address", conntrack.Conn{Proto: 6, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Dst: netip.MustParseAddr(local)}, passFull, skipAmbiguous},
 	} {
 		if got := classify(c.conn, isLocal, j, c.kind); got != c.want {
 			t.Errorf("%s: verdict %d, want %d", c.name, got, c.want)
@@ -241,7 +241,7 @@ func TestClassify(t *testing.T) {
 // to an enforced direction, or one leaving it, needs.
 func TestPassFor(t *testing.T) {
 	base := &nft.Inbound{Mode: enforced,
-		Rules: []nft.Rule{{ID: "a/tcp", Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []nft.PortRange{{Start: 80, End: 90}}, Mark: 1, Sets: []string{"s"}}},
+		Rules: []nft.Rule{{ID: "a/tcp", Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []nft.PortRange{{Start: 80, End: 90}}, Mark: 1, Sets: []string{"s"}}},
 		Sets:  []nft.Set{{ID: "s", Type: nft.ElementHosts, Members: []string{"10.0.0.1", "10.0.0.2"}, Generation: 1}},
 	}
 	with := func(f func(*nft.Inbound)) *nft.Inbound {
@@ -282,7 +282,7 @@ func TestPassRevokesRemovedPeer(t *testing.T) {
 	g := newPassRig(t,
 		tcpIn(1, "10.0.0.1", nft.RuleMark(1)|0x2a),
 		tcpIn(2, "10.0.0.2", nft.RuleMark(1)),
-		conntrack.Conn{ID: 3, Mark: nft.SystemIndex << nft.MarkShift, Proto: 6, Protocol: innerwallv1.Protocol_PROTOCOL_TCP,
+		conntrack.Conn{ID: 3, Mark: nft.SystemIndex << nft.MarkShift, Proto: 6, Protocol: nolateralv1.Protocol_PROTOCOL_TCP,
 			Src: netip.MustParseAddr("10.0.0.1"), Dst: netip.MustParseAddr(local), DstPort: 22},
 	)
 	g.enforce("10.0.0.1", "10.0.0.2")
@@ -303,7 +303,7 @@ func TestPassRevokesRemovedPeer(t *testing.T) {
 	if installed(eff)[sid("A")] != 2 {
 		t.Fatalf("installed after the retry = %v", installed(eff))
 	}
-	if rc := eff.GetInbound().GetReconciliation(); rc.GetState() != innerwallv1.ReconciliationState_RECONCILIATION_STATE_PENDING || rc.GetRevision() != 1 {
+	if rc := eff.GetInbound().GetReconciliation(); rc.GetState() != nolateralv1.ReconciliationState_RECONCILIATION_STATE_PENDING || rc.GetRevision() != 1 {
 		t.Fatalf("reconciliation before the pass = %v", rc)
 	}
 	if eff.GetInbound().GetActivation() != committed {
@@ -311,7 +311,7 @@ func TestPassRevokesRemovedPeer(t *testing.T) {
 	}
 
 	rc := g.r.RunPending(context.Background())
-	if rc.GetState() != innerwallv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE || rc.GetRevision() != 1 ||
+	if rc.GetState() != nolateralv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE || rc.GetRevision() != 1 ||
 		counts(rc) != [8]uint64{3, 1, 1, 0, 1, 0, 0, 0} || rc.GetStartedAt() == nil || rc.GetFinishedAt() == nil {
 		t.Fatalf("pass = %v", rc)
 	}
@@ -327,7 +327,7 @@ func TestPassRevokesRemovedPeer(t *testing.T) {
 	if g.pendingOnDisk() {
 		t.Fatal("the pending record outlived the pass")
 	}
-	if eff := g.r.Effective(context.Background()); eff.GetInbound().GetReconciliation().GetState() != innerwallv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE {
+	if eff := g.r.Effective(context.Background()); eff.GetInbound().GetReconciliation().GetState() != nolateralv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE {
 		t.Fatalf("effective reconciliation = %v", eff.GetInbound().GetReconciliation())
 	}
 
@@ -343,7 +343,7 @@ func TestPassRevokesRemovedPeer(t *testing.T) {
 	// enforced mode.
 	g.conns.conns = append(g.conns.conns, tcpIn(4, "10.0.0.7", nft.RevokedMark))
 	g.send(snap(desired(2, simulation, []string{"seg1"}, map[string]uint64{"A": 3}),
-		[]*innerwallv1.Segment{segment("seg1", tcpRule("a/tcp", 80, "A"))}, addrSet("A", 3, "10.0.0.1", "10.0.0.2")))
+		[]*nolateralv1.Segment{segment("seg1", tcpRule("a/tcp", 80, "A"))}, addrSet("A", 3, "10.0.0.1", "10.0.0.2")))
 	rc = g.r.RunPending(context.Background())
 	if counts(rc) != [8]uint64{1, 0, 0, 0, 0, 1, 1, 0} || g.conns.has(4) || rc.GetRevision() != 2 {
 		t.Fatalf("leaving enforced: pass %v", rc)
@@ -367,11 +367,11 @@ func TestPendingPassResumesAfterRestart(t *testing.T) {
 	if err := g.r.Restore(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if eff := g.r.Effective(context.Background()); eff.GetInbound().GetReconciliation().GetState() != innerwallv1.ReconciliationState_RECONCILIATION_STATE_PENDING {
+	if eff := g.r.Effective(context.Background()); eff.GetInbound().GetReconciliation().GetState() != nolateralv1.ReconciliationState_RECONCILIATION_STATE_PENDING {
 		t.Fatalf("after the restart: %v", eff.GetInbound().GetReconciliation())
 	}
 	rc := g.r.RunPending(context.Background())
-	if rc.GetState() != innerwallv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE || g.conns.mark(1) != nft.RevokedMark || g.conns.mark(2) != nft.RuleMark(1) {
+	if rc.GetState() != nolateralv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE || g.conns.mark(1) != nft.RevokedMark || g.conns.mark(2) != nft.RuleMark(1) {
 		t.Fatalf("resumed pass = %v; marks %#x %#x", rc, g.conns.mark(1), g.conns.mark(2))
 	}
 	if g.pendingOnDisk() {
@@ -412,7 +412,7 @@ func TestPendingPassResumesAfterRestart(t *testing.T) {
 	if err := g.r.Restore(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if rc := g.r.RunPending(context.Background()); rc.GetState() != innerwallv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE || rc.GetExamined() != 2 {
+	if rc := g.r.RunPending(context.Background()); rc.GetState() != nolateralv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE || rc.GetExamined() != 2 {
 		t.Fatalf("pass after a corrupt record = %v", rc)
 	}
 }
@@ -440,7 +440,7 @@ func TestSupersededPassStops(t *testing.T) {
 		}
 	}
 	first, end := g.r.runPass(context.Background(), passFull, g.r.pass.snap, false)
-	if end != passSuperseded || first.GetState() != innerwallv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE || first.GetExamined() != 1 {
+	if end != passSuperseded || first.GetState() != nolateralv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE || first.GetExamined() != 1 {
 		t.Fatalf("superseded pass = %v, end %d", first, end)
 	}
 	if g.conns.mark(2) != nft.RuleMark(1) {
@@ -448,7 +448,7 @@ func TestSupersededPassStops(t *testing.T) {
 	}
 	g.hook = nil
 	rc := g.r.RunPending(context.Background())
-	if rc.GetState() != innerwallv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE || g.conns.mark(2) != nft.RuleMark(1) || g.conns.mark(1) != nft.RevokedMark {
+	if rc.GetState() != nolateralv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE || g.conns.mark(2) != nft.RuleMark(1) || g.conns.mark(1) != nft.RevokedMark {
 		t.Fatalf("pass after the restore = %v; marks %#x %#x", rc, g.conns.mark(1), g.conns.mark(2))
 	}
 	if g.pendingOnDisk() {
@@ -466,13 +466,13 @@ func TestPassReportsFailureAndLimit(t *testing.T) {
 	g.send(pieceChange("A", 1, 2, nil, []string{"10.0.0.1"}))
 	g.conns.listErr = errors.New("netlink is unhappy")
 	rc := g.r.RunPending(context.Background())
-	if rc.GetState() != innerwallv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE || rc.GetReason() == "" || !g.pendingOnDisk() {
+	if rc.GetState() != nolateralv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE || rc.GetReason() == "" || !g.pendingOnDisk() {
 		t.Fatalf("failed pass = %v, pending %v", rc, g.pendingOnDisk())
 	}
 	g.conns.listErr = nil
 	g.r.cfg.PassLimit = 2
 	rc = g.r.RunPending(context.Background())
-	if rc.GetState() != innerwallv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE || rc.GetExamined() != 2 || g.pendingOnDisk() {
+	if rc.GetState() != nolateralv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE || rc.GetExamined() != 2 || g.pendingOnDisk() {
 		t.Fatalf("limited pass = %v, pending %v", rc, g.pendingOnDisk())
 	}
 }

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // ApplyKind says how an apply reached the kernel.
@@ -47,7 +47,7 @@ type Installed struct {
 	// only the desired-state path writes.
 	HasDirections bool
 	// Directions maps each direction the map records (by its
-	// innerwallv1.Direction number) to the revision, mode and instant of
+	// nolateralv1.Direction number) to the revision, mode and instant of
 	// its activation.
 	Directions map[uint32]DirectionRecord
 }
@@ -157,7 +157,7 @@ func Plan(desired *Inbound, installed Installed, prev *Inbound, opts Options) (A
 
 // otherChain names the base chain a state of mode does not use, which a
 // change of mode between visibility and the two modes with sets removes.
-func otherChain(mode innerwallv1.EnforcementMode) string {
+func otherChain(mode nolateralv1.EnforcementMode) string {
 	if carriesSets(mode) {
 		return ObserveChainName
 	}

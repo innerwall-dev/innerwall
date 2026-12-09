@@ -11,7 +11,7 @@ import (
 
 	"github.com/nolateral/nolateral/internal/cli"
 	"github.com/nolateral/nolateral/internal/fleet"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/policy"
 	"github.com/nolateral/nolateral/internal/readmodel"
@@ -90,7 +90,7 @@ func runWorkloadList(ctx context.Context, args []string) error {
 			// Retired is a state of its own, not a sync state; the
 			// stored one is only the last the stream recorded (ADR-0023).
 			sync = "RETIRED " + wl.RetiredAt.UTC().Format(time.RFC3339)
-		} else if wl.OwnedTable == innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
+		} else if wl.OwnedTable == nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
 			// The revision stands reported; the table it was installed
 			// in is gone (issue #64).
 			sync += ", ENFORCEMENT REMOVED"
@@ -123,11 +123,11 @@ func runWorkloadCounts(ctx context.Context, args []string) error {
 	}
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
 	_, _ = fmt.Fprintf(w, "removed\t%d\n", counts.Removed)
-	for _, state := range []innerwallv1.SyncState{
-		innerwallv1.SyncState_SYNC_STATE_DEGRADED,
-		innerwallv1.SyncState_SYNC_STATE_OFFLINE,
-		innerwallv1.SyncState_SYNC_STATE_PENDING,
-		innerwallv1.SyncState_SYNC_STATE_SYNCED,
+	for _, state := range []nolateralv1.SyncState{
+		nolateralv1.SyncState_SYNC_STATE_DEGRADED,
+		nolateralv1.SyncState_SYNC_STATE_OFFLINE,
+		nolateralv1.SyncState_SYNC_STATE_PENDING,
+		nolateralv1.SyncState_SYNC_STATE_SYNCED,
 	} {
 		_, _ = fmt.Fprintf(w, "%s\t%d\n", readmodel.SyncStateName(state), counts.BySync[state])
 	}

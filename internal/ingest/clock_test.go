@@ -11,7 +11,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/registry"
 )
@@ -25,8 +25,8 @@ import (
 func TestReadClock(t *testing.T) {
 	window := time.Minute
 	at := time.Date(2026, 10, 11, 12, 0, 0, 0, time.UTC)
-	req := func(end time.Duration, sent *time.Duration) *innerwallv1.ReportFlowsRequest {
-		r := &innerwallv1.ReportFlowsRequest{WindowStart: timestamppb.New(at.Add(end - window)), WindowEnd: timestamppb.New(at.Add(end))}
+	req := func(end time.Duration, sent *time.Duration) *nolateralv1.ReportFlowsRequest {
+		r := &nolateralv1.ReportFlowsRequest{WindowStart: timestamppb.New(at.Add(end - window)), WindowEnd: timestamppb.New(at.Add(end))}
 		if sent != nil {
 			r.SentAt = timestamppb.New(at.Add(*sent))
 		}
@@ -35,7 +35,7 @@ func TestReadClock(t *testing.T) {
 	d := func(x time.Duration) *time.Duration { return &x }
 	cases := []struct {
 		name       string
-		req        *innerwallv1.ReportFlowsRequest
+		req        *nolateralv1.ReportFlowsRequest
 		offset     time.Duration
 		measuredBy string
 		skewed     bool
@@ -88,10 +88,10 @@ func TestIngestRecordsClockSkew(t *testing.T) {
 		Log: slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelWarn})),
 	}
 	behind := now.Add(-72 * time.Minute)
-	record := &innerwallv1.FlowRecord{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 5432, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, ConnectionCount: 1}
-	skewed := &innerwallv1.ReportFlowsRequest{
+	record := &nolateralv1.FlowRecord{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 5432, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, ConnectionCount: 1}
+	skewed := &nolateralv1.ReportFlowsRequest{
 		WindowStart: timestamppb.New(behind.Add(-time.Minute)), WindowEnd: timestamppb.New(behind), SentAt: timestamppb.New(behind),
-		Records: []*innerwallv1.FlowRecord{record},
+		Records: []*nolateralv1.FlowRecord{record},
 	}
 	res, err := svc.Ingest(context.Background(), db.ID, skewed)
 	if err != nil {
@@ -111,7 +111,7 @@ func TestIngestRecordsClockSkew(t *testing.T) {
 	}
 
 	logged.Reset()
-	inStep := &innerwallv1.ReportFlowsRequest{WindowStart: timestamppb.New(now.Add(-time.Minute)), WindowEnd: timestamppb.New(now), SentAt: timestamppb.New(now.Add(time.Second))}
+	inStep := &nolateralv1.ReportFlowsRequest{WindowStart: timestamppb.New(now.Add(-time.Minute)), WindowEnd: timestamppb.New(now), SentAt: timestamppb.New(now.Add(time.Second))}
 	if _, err := svc.Ingest(context.Background(), db.ID, inStep); err != nil {
 		t.Fatal(err)
 	}
@@ -150,9 +150,9 @@ func TestIngestReadsTheClockBeforeTheBounds(t *testing.T) {
 	}
 	// Opened in step; the clock fell back 30 minutes before it closed.
 	stepped := now.Add(-30 * time.Minute)
-	inverted := &innerwallv1.ReportFlowsRequest{
+	inverted := &nolateralv1.ReportFlowsRequest{
 		WindowStart: timestamppb.New(now.Add(-time.Minute)), WindowEnd: timestamppb.New(stepped), SentAt: timestamppb.New(stepped),
-		Records: []*innerwallv1.FlowRecord{{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 5432, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, ConnectionCount: 1}},
+		Records: []*nolateralv1.FlowRecord{{SrcAddress: "10.0.0.20", DstAddress: "10.0.0.10", DstPort: 5432, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, ConnectionCount: 1}},
 	}
 	if _, err := svc.Ingest(context.Background(), db.ID, inverted); err != ErrInvalidWindow { //nolint:errorlint // sentinel returned directly
 		t.Fatalf("inverted window: err = %v, want ErrInvalidWindow", err)
@@ -170,7 +170,7 @@ func TestIngestReadsTheClockBeforeTheBounds(t *testing.T) {
 	}
 
 	logged.Reset()
-	if _, err := svc.Ingest(context.Background(), db.ID, &innerwallv1.ReportFlowsRequest{}); err != ErrInvalidWindow { //nolint:errorlint // sentinel returned directly
+	if _, err := svc.Ingest(context.Background(), db.ID, &nolateralv1.ReportFlowsRequest{}); err != ErrInvalidWindow { //nolint:errorlint // sentinel returned directly
 		t.Fatalf("bare report: err = %v, want ErrInvalidWindow", err)
 	}
 	if len(clock.calls) != 1 || logged.Len() != 0 {

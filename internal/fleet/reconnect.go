@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 	"github.com/nolateral/nolateral/internal/registry"
 )
@@ -71,7 +71,7 @@ func (s *Service) RequestReconnect(ctx context.Context, id identity.WorkloadID) 
 	if w.RetiredAt != nil {
 		return nil, &registry.RetiredError{ID: id, RetiredAt: *w.RetiredAt}
 	}
-	if w.Sync.State == innerwallv1.SyncState_SYNC_STATE_OFFLINE {
+	if w.Sync.State == nolateralv1.SyncState_SYNC_STATE_OFFLINE {
 		return nil, &AgentOfflineError{LastSeenAt: w.Health.LastSeenAt}
 	}
 	if err := s.Directives.DirectReconnect(ctx, id); err != nil {

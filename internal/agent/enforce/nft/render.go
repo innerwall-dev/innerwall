@@ -71,7 +71,7 @@ import (
 	"fmt"
 	"strings"
 
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // DefaultTable is the name of the owned table.
@@ -211,7 +211,7 @@ func SetName(setID string, v6 bool) string {
 }
 
 // chainOf names the base chain a state of mode installs.
-func chainOf(mode innerwallv1.EnforcementMode) string {
+func chainOf(mode nolateralv1.EnforcementMode) string {
 	if carriesSets(mode) {
 		return ChainName
 	}
@@ -293,7 +293,7 @@ func chainRules(in *Inbound, group uint16) []string {
 		return []string{"ct state new counter accept comment \"innerwall observation visibility\""}
 	}
 	rules := []string{"iif \"lo\" accept"}
-	if in.Mode == innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED {
+	if in.Mode == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED {
 		// A connection the reconciliation pass revoked is refused, every
 		// packet, ahead of the established accept, with the terminal
 		// rule's log and drop, so traffic cut by revocation reaches the
@@ -317,16 +317,16 @@ func chainRules(in *Inbound, group uint16) []string {
 		}
 	}
 	switch in.Mode {
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED:
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED:
 		rules = append(rules, fmt.Sprintf("log prefix \"%s\" group %d drop comment \"innerwall terminal enforced\"", LogPrefix, group))
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION:
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION:
 		// The log and the counter come before the mark write. A packet
 		// with no connection entry (untracked traffic) ends the rule at
 		// the mark write's read of the connection mark, so it is logged
 		// and counted first, then falls to the chain's policy, which is
 		// accept: the same verdict, and the recording stays complete.
 		rules = append(rules, fmt.Sprintf("log prefix \"%s\" group %d counter ct mark set (ct mark & 0x%08x) | 0x%08x accept comment \"innerwall terminal simulation\"", LogPrefix, group, ForeignMask, WouldBlockMark))
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED:
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED:
 		// Handled above.
 	}
 	return rules
@@ -361,11 +361,11 @@ func admit(family, set, match, ruleID string, index uint32) []string {
 // sets and rules. Enforced and simulated tables do; a visibility table,
 // which is also what an unspecified mode renders, holds only the
 // observation chain. It is the one place that says so.
-func carriesSets(mode innerwallv1.EnforcementMode) bool {
+func carriesSets(mode nolateralv1.EnforcementMode) bool {
 	switch mode {
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION:
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION:
 		return true
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED:
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED:
 		return false
 	default:
 		return false
@@ -395,15 +395,15 @@ type l4 struct{ v4, v6 string }
 // of the protocol; ICMP has none and matches the family's ICMP protocol.
 func l4Match(r Rule) l4 {
 	switch r.Protocol {
-	case innerwallv1.Protocol_PROTOCOL_TCP:
+	case nolateralv1.Protocol_PROTOCOL_TCP:
 		m := ports("tcp", r.Ports)
 		return l4{m, m}
-	case innerwallv1.Protocol_PROTOCOL_UDP:
+	case nolateralv1.Protocol_PROTOCOL_UDP:
 		m := ports("udp", r.Ports)
 		return l4{m, m}
-	case innerwallv1.Protocol_PROTOCOL_ICMP:
+	case nolateralv1.Protocol_PROTOCOL_ICMP:
 		return l4{"meta l4proto icmp", "meta l4proto ipv6-icmp"}
-	case innerwallv1.Protocol_PROTOCOL_UNSPECIFIED:
+	case nolateralv1.Protocol_PROTOCOL_UNSPECIFIED:
 		fallthrough
 	default:
 		// Unrenderable protocol: a match no packet satisfies rather than

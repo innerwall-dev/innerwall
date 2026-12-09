@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/nolateral/nolateral/internal/flowstore"
-	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 	"github.com/nolateral/nolateral/internal/identity"
 )
 
@@ -21,8 +21,8 @@ type FlowsRequest struct {
 	Workload  identity.WorkloadID
 	From      time.Time
 	To        time.Time
-	Verdict   innerwallv1.PolicyDecision
-	Direction innerwallv1.Direction
+	Verdict   nolateralv1.PolicyDecision
+	Direction nolateralv1.Direction
 	Peer      string
 	Service   *Service
 	Cursor    string
@@ -39,8 +39,8 @@ type Flow struct {
 	SrcAddress      netip.Addr
 	DstAddress      netip.Addr
 	Service         Service
-	Direction       innerwallv1.Direction
-	Verdict         innerwallv1.PolicyDecision
+	Direction       nolateralv1.Direction
+	Verdict         nolateralv1.PolicyDecision
 	Rule            *RuleRef
 	ConnectionCount uint64
 	ByteCount       uint64
