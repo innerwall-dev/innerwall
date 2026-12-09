@@ -13,11 +13,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	"github.com/nolateral/nolateral/internal/enroll"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // TestEnrollmentEndToEnd runs the complete loop against Postgres and a real

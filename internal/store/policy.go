@@ -10,9 +10,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/store/db"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/store/db"
 )
 
 var _ policy.Store = (*Store)(nil)

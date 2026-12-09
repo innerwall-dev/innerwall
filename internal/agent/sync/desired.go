@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // DesiredPath is the agent's desired-state path (ADR-0024): desired state

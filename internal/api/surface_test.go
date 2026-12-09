@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/api"
-	"github.com/innerwall-dev/innerwall/internal/authn"
-	"github.com/innerwall-dev/innerwall/internal/operator"
-	"github.com/innerwall-dev/innerwall/internal/operator/operatortest"
+	"github.com/nolateral/nolateral/internal/api"
+	"github.com/nolateral/nolateral/internal/authn"
+	"github.com/nolateral/nolateral/internal/operator"
+	"github.com/nolateral/nolateral/internal/operator/operatortest"
 )
 
 // TestSurfaceComposition pins the composition the listener is built from:

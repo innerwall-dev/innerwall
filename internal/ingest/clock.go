@@ -3,7 +3,7 @@ package ingest
 import (
 	"time"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // ClockSkewWindows is the clock-skew tolerance in flow aggregation

@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // HostTarget is the id of the one target this release programs: the

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // kernelOf is what the kernel reads back as after in was installed whole

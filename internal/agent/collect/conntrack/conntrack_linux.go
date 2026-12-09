@@ -33,8 +33,8 @@ import (
 	"github.com/ti-mo/netfilter"
 	"golang.org/x/sys/unix"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/collect"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/collect"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // acctPath is where the kernel says whether it accounts bytes per

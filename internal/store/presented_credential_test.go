@@ -10,11 +10,11 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/store"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/store"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // presentedCredentialMigration is the migration that added the stamp.

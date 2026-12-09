@@ -12,13 +12,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	agentsync "github.com/innerwall-dev/innerwall/internal/agent/sync"
-	"github.com/innerwall-dev/innerwall/internal/ca/fileca"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	agentsync "github.com/nolateral/nolateral/internal/agent/sync"
+	"github.com/nolateral/nolateral/internal/ca/fileca"
+	"github.com/nolateral/nolateral/internal/enroll"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // logBuffer collects a log written from many goroutines.

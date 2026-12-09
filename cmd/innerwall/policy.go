@@ -15,14 +15,14 @@ import (
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/encoding/protojson"
 
-	"github.com/innerwall-dev/innerwall/internal/cli"
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/fleet"
-	"github.com/innerwall-dev/innerwall/internal/gateway"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/store"
+	"github.com/nolateral/nolateral/internal/cli"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/fleet"
+	"github.com/nolateral/nolateral/internal/gateway"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/store"
 )
 
 // authoring opens the store and builds the authoring surface over it. Every

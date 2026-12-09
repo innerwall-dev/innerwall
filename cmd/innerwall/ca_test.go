@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/ca"
-	"github.com/innerwall-dev/innerwall/internal/ca/fileca"
+	"github.com/nolateral/nolateral/internal/ca"
+	"github.com/nolateral/nolateral/internal/ca/fileca"
 )
 
 var discard = slog.New(slog.NewTextHandler(io.Discard, nil))

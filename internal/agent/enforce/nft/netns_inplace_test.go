@@ -28,9 +28,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	"github.com/innerwall-dev/innerwall/internal/agent/reconcile"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	"github.com/nolateral/nolateral/internal/agent/reconcile"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 const (

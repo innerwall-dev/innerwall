@@ -12,9 +12,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/cli"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/store"
+	"github.com/nolateral/nolateral/internal/cli"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/store"
 )
 
 // labelFlags collects repeated --label key=value flags.

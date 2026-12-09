@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // The document form is how an operator writes a ruleset: JSON with names

@@ -25,7 +25,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/innerwall-dev/innerwall/internal/buildinfo"
+	"github.com/nolateral/nolateral/internal/buildinfo"
 )
 
 // version names this build: the tag when there is one and the commit, from

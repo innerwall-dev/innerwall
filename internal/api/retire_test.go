@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/innerwall-dev/innerwall/internal/api"
-	"github.com/innerwall-dev/innerwall/internal/identity"
+	"github.com/nolateral/nolateral/internal/api"
+	"github.com/nolateral/nolateral/internal/identity"
 )
 
 // TestRetireEndpoint covers POST /workloads/{id}/retire (ADR-0023): the

@@ -11,18 +11,18 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/api"
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/enroll/enrolltest"
-	"github.com/innerwall-dev/innerwall/internal/fleet"
-	"github.com/innerwall-dev/innerwall/internal/fleet/fleettest"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/readmodel/readmodeltest"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/api"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/enroll/enrolltest"
+	"github.com/nolateral/nolateral/internal/fleet"
+	"github.com/nolateral/nolateral/internal/fleet/fleettest"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/readmodel/readmodeltest"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // writeSurface is a surface with every domain behind it over one

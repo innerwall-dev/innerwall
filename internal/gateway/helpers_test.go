@@ -6,8 +6,8 @@ import (
 	"encoding/pem"
 	"testing"
 
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/identity"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/identity"
 )
 
 func mustID(t *testing.T) identity.WorkloadID {

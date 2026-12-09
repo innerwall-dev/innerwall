@@ -10,11 +10,11 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/innerwall-dev/innerwall/internal/api"
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/readmodel/readmodeltest"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/api"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/readmodel/readmodeltest"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // contract is the hand-authored operator surface contract, as far as

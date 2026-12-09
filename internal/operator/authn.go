@@ -3,7 +3,7 @@ package operator
 import (
 	"context"
 
-	"github.com/innerwall-dev/innerwall/internal/authn"
+	"github.com/nolateral/nolateral/internal/authn"
 )
 
 // NewAuthenticator composes the operator domain's verifiers, one per

@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // The applier works on its own model of a target's inbound state: rules

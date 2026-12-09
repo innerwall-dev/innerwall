@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/innerwall-dev/innerwall/internal/store"
+	"github.com/nolateral/nolateral/internal/store"
 )
 
 // EnvDatabaseURL names the environment variable that points tests at a

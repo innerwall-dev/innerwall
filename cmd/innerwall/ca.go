@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/ca"
-	"github.com/innerwall-dev/innerwall/internal/ca/fileca"
-	"github.com/innerwall-dev/innerwall/internal/cli"
+	"github.com/nolateral/nolateral/internal/ca"
+	"github.com/nolateral/nolateral/internal/ca/fileca"
+	"github.com/nolateral/nolateral/internal/cli"
 )
 
 // defaultServerTTL is the lifetime of the listener certificate `ca init`

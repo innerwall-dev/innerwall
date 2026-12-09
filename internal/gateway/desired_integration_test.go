@@ -9,12 +9,12 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/store"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/enroll"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/store"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // desiredEstate is db-1, in the scope of one ruleset that admits every

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/innerwall-dev/innerwall/internal/authn"
+	"github.com/nolateral/nolateral/internal/authn"
 )
 
 // TestCommandContextPlacesThePrincipal pins the command line's entry path:

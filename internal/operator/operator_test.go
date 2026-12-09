@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/operator"
-	"github.com/innerwall-dev/innerwall/internal/operator/operatortest"
+	"github.com/nolateral/nolateral/internal/operator"
+	"github.com/nolateral/nolateral/internal/operator/operatortest"
 )
 
 func ptr(s string) *string { return &s }

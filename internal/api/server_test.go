@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/api"
-	"github.com/innerwall-dev/innerwall/internal/buildinfo"
-	"github.com/innerwall-dev/innerwall/internal/operator"
-	"github.com/innerwall-dev/innerwall/internal/operator/operatortest"
+	"github.com/nolateral/nolateral/internal/api"
+	"github.com/nolateral/nolateral/internal/buildinfo"
+	"github.com/nolateral/nolateral/internal/operator"
+	"github.com/nolateral/nolateral/internal/operator/operatortest"
 )
 
 const testPassword = "a perfectly fine password"

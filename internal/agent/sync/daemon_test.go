@@ -18,12 +18,12 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	"github.com/innerwall-dev/innerwall/internal/agent/reconcile"
-	agentsync "github.com/innerwall-dev/innerwall/internal/agent/sync"
-	"github.com/innerwall-dev/innerwall/internal/contract"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	"github.com/nolateral/nolateral/internal/agent/reconcile"
+	agentsync "github.com/nolateral/nolateral/internal/agent/sync"
+	"github.com/nolateral/nolateral/internal/contract"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // fakeServer is a scriptable control plane: each Sync stream is handed to

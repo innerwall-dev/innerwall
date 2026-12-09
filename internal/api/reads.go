@@ -3,8 +3,8 @@ package api
 import (
 	"net/http"
 
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/readmodel"
 )
 
 // The read endpoints (M3.2). Each handler reads its parameters, calls one

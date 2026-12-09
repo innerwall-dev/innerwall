@@ -10,8 +10,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft/nfttest"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft/nfttest"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // The property test drives one reconciler with a simulated control plane

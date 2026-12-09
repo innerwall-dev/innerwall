@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/authn"
-	"github.com/innerwall-dev/innerwall/internal/operator"
+	"github.com/nolateral/nolateral/internal/authn"
+	"github.com/nolateral/nolateral/internal/operator"
 )
 
 // SessionCookie is the name of the cookie that carries a session identifier.

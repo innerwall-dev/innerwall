@@ -6,7 +6,7 @@ import (
 )
 
 func info(mainVersion, rev, modified string) *debug.BuildInfo {
-	bi := &debug.BuildInfo{Main: debug.Module{Path: "github.com/innerwall-dev/innerwall", Version: mainVersion}}
+	bi := &debug.BuildInfo{Main: debug.Module{Path: "github.com/nolateral/nolateral", Version: mainVersion}}
 	if rev != "" {
 		bi.Settings = append(bi.Settings, debug.BuildSetting{Key: "vcs", Value: "git"}, debug.BuildSetting{Key: "vcs.revision", Value: rev})
 	}

@@ -102,7 +102,7 @@ info:
     progress resource.
   contact:
     name: Innerwall maintainers
-    url: https://github.com/innerwall-dev/innerwall
+    url: https://github.com/nolateral/nolateral
   license:
     name: Apache-2.0
     identifier: Apache-2.0

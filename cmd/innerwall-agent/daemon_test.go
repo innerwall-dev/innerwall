@@ -19,17 +19,17 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/collect"
-	"github.com/innerwall-dev/innerwall/internal/agent/collect/conntrack"
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	"github.com/innerwall-dev/innerwall/internal/ca"
-	"github.com/innerwall-dev/innerwall/internal/ca/fileca"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/enroll/enrolltest"
-	"github.com/innerwall-dev/innerwall/internal/gateway"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
+	"github.com/nolateral/nolateral/internal/agent/collect"
+	"github.com/nolateral/nolateral/internal/agent/collect/conntrack"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	"github.com/nolateral/nolateral/internal/ca"
+	"github.com/nolateral/nolateral/internal/ca/fileca"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/enroll/enrolltest"
+	"github.com/nolateral/nolateral/internal/gateway"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/identity"
 )
 
 // recordingRunner stands in for nft: it records every script, reports

@@ -5,12 +5,12 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/authn"
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/ingest"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/authn"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/ingest"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // RetireSubject is what a retirement reads from the workload's row, under

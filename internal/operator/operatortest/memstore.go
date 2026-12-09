@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/operator"
+	"github.com/nolateral/nolateral/internal/operator"
 )
 
 // MemStore is an in-memory operator.Store for exercising the domain and the

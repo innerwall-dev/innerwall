@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/store/db"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/store/db"
 )
 
 var _ compiler.Store = (*Store)(nil)

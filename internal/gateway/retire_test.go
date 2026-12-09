@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
+	"github.com/nolateral/nolateral/internal/compiler"
 )
 
 // streamEndedRetired is the gateway's line for a stream it ended because

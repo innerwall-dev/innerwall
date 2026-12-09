@@ -7,11 +7,11 @@ import (
 	"sort"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/store/db"
+	"github.com/nolateral/nolateral/internal/compiler"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/store/db"
 )
 
 // The persisted effective-state structure (ADR-0024 decisions 2, 3, 4,

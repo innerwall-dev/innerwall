@@ -9,17 +9,17 @@ import (
 	"os"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/collect"
-	"github.com/innerwall-dev/innerwall/internal/agent/collect/conntrack"
-	"github.com/innerwall-dev/innerwall/internal/agent/collect/nflog"
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	"github.com/innerwall-dev/innerwall/internal/agent/inventory"
-	"github.com/innerwall-dev/innerwall/internal/agent/reconcile"
-	agentsync "github.com/innerwall-dev/innerwall/internal/agent/sync"
-	"github.com/innerwall-dev/innerwall/internal/cli"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/collect"
+	"github.com/nolateral/nolateral/internal/agent/collect/conntrack"
+	"github.com/nolateral/nolateral/internal/agent/collect/nflog"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	"github.com/nolateral/nolateral/internal/agent/enforce"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	"github.com/nolateral/nolateral/internal/agent/inventory"
+	"github.com/nolateral/nolateral/internal/agent/reconcile"
+	agentsync "github.com/nolateral/nolateral/internal/agent/sync"
+	"github.com/nolateral/nolateral/internal/cli"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // runDaemon runs the agent: the sync stream with its apply loop into the

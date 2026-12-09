@@ -11,7 +11,7 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce"
+	"github.com/nolateral/nolateral/internal/agent/enforce"
 )
 
 // FormatVersion is the format of the persisted desired state this agent

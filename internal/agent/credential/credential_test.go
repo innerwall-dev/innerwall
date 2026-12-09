@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/innerwall-dev/innerwall/internal/ca"
+	"github.com/nolateral/nolateral/internal/ca"
 )
 
 func TestStoreModesAndRoundTrip(t *testing.T) {

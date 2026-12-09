@@ -11,7 +11,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/collect"
+	"github.com/nolateral/nolateral/internal/agent/collect"
 )
 
 // TestOverrunIsRecoveredAndRecorded checks the log source's overrun path

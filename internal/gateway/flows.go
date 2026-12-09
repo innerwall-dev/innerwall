@@ -7,9 +7,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/ingest"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/ingest"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // ReportFlows implements the flow telemetry stream (ADR-0015): one

@@ -16,8 +16,8 @@ import (
 	"github.com/ti-mo/netfilter"
 	"golang.org/x/sys/unix"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/collect"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/collect"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 func flow(src, dst string, proto uint8, dport uint16, mark uint32, bytesOrig, bytesReply uint64) *ct.Flow {

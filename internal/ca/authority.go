@@ -16,7 +16,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/identity"
+	"github.com/nolateral/nolateral/internal/identity"
 )
 
 // Authority is the signing boundary for workload credentials. Enrollment and

@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // probeTimeout bounds one read of the kernel's tables, so a heartbeat is

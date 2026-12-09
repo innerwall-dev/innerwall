@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // The names the command line and the operator surface both speak for the

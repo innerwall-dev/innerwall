@@ -37,7 +37,7 @@ builds:
     # The version is the tag as internal/buildinfo reports it everywhere,
     # v-prefixed: the same string a source build of the tag reports.
     ldflags:
-      - -s -w -X github.com/innerwall-dev/innerwall/internal/buildinfo.version=v{{ .Version }} -X github.com/innerwall-dev/innerwall/internal/buildinfo.commit={{ .FullCommit }}
+      - -s -w -X github.com/nolateral/nolateral/internal/buildinfo.version=v{{ .Version }} -X github.com/nolateral/nolateral/internal/buildinfo.commit={{ .FullCommit }}
     mod_timestamp: "{{ .CommitTimestamp }}"
 
   - id: innerwall-agent
@@ -53,7 +53,7 @@ builds:
     flags:
       - -trimpath
     ldflags:
-      - -s -w -X github.com/innerwall-dev/innerwall/internal/buildinfo.version=v{{ .Version }} -X github.com/innerwall-dev/innerwall/internal/buildinfo.commit={{ .FullCommit }}
+      - -s -w -X github.com/nolateral/nolateral/internal/buildinfo.version=v{{ .Version }} -X github.com/nolateral/nolateral/internal/buildinfo.commit={{ .FullCommit }}
     mod_timestamp: "{{ .CommitTimestamp }}"
 
 archives:
@@ -111,11 +111,11 @@ dockers:
     dockerfile: Dockerfile.release
     use: buildx
     image_templates:
-      - "ghcr.io/innerwall-dev/innerwall:{{ .Version }}-amd64"
+      - "ghcr.io/nolateral/nolateral:{{ .Version }}-amd64"
     build_flag_templates:
       - --platform=linux/amd64
       - --label=org.opencontainers.image.title=innerwall
-      - --label=org.opencontainers.image.source=https://github.com/innerwall-dev/innerwall
+      - --label=org.opencontainers.image.source=https://github.com/nolateral/nolateral
       - --label=org.opencontainers.image.licenses=Apache-2.0
       - --label=org.opencontainers.image.version=v{{ .Version }}
       - --label=org.opencontainers.image.revision={{ .FullCommit }}
@@ -128,21 +128,21 @@ dockers:
     dockerfile: Dockerfile.release
     use: buildx
     image_templates:
-      - "ghcr.io/innerwall-dev/innerwall:{{ .Version }}-arm64"
+      - "ghcr.io/nolateral/nolateral:{{ .Version }}-arm64"
     build_flag_templates:
       - --platform=linux/arm64
       - --label=org.opencontainers.image.title=innerwall
-      - --label=org.opencontainers.image.source=https://github.com/innerwall-dev/innerwall
+      - --label=org.opencontainers.image.source=https://github.com/nolateral/nolateral
       - --label=org.opencontainers.image.licenses=Apache-2.0
       - --label=org.opencontainers.image.version=v{{ .Version }}
       - --label=org.opencontainers.image.revision={{ .FullCommit }}
       - --label=org.opencontainers.image.created={{ .CommitDate }}
 
 docker_manifests:
-  - name_template: "ghcr.io/innerwall-dev/innerwall:{{ .Version }}"
+  - name_template: "ghcr.io/nolateral/nolateral:{{ .Version }}"
     image_templates:
-      - "ghcr.io/innerwall-dev/innerwall:{{ .Version }}-amd64"
-      - "ghcr.io/innerwall-dev/innerwall:{{ .Version }}-arm64"
+      - "ghcr.io/nolateral/nolateral:{{ .Version }}-amd64"
+      - "ghcr.io/nolateral/nolateral:{{ .Version }}-arm64"
 
 # Signs the manifest list by digest, keyless, as the checksums are.
 docker_signs:

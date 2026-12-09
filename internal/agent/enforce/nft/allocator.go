@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce"
+	"github.com/nolateral/nolateral/internal/agent/enforce"
 )
 
 // MarksFileName is the file in the agent state directory, beside the

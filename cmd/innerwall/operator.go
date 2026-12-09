@@ -15,8 +15,8 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/term"
 
-	"github.com/innerwall-dev/innerwall/internal/cli"
-	"github.com/innerwall-dev/innerwall/internal/operator"
+	"github.com/nolateral/nolateral/internal/cli"
+	"github.com/nolateral/nolateral/internal/operator"
 )
 
 // The operator commands are the command-line half of the operator surface

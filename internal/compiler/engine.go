@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/identity"
+	"github.com/nolateral/nolateral/internal/identity"
 )
 
 // Tx is the store's side of one render: everything is read and written

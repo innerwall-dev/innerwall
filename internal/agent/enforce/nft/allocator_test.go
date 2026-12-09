@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 func rulesPolicy(ids ...string) *innerwallv1.WorkloadPolicy {

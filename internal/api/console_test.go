@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/innerwall-dev/innerwall/internal/api"
+	"github.com/nolateral/nolateral/internal/api"
 )
 
 // consoleTree is a built console as Vite lays it out: an entry point, a

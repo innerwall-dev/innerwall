@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/innerwall-dev/innerwall/internal/policy"
+	"github.com/nolateral/nolateral/internal/policy"
 )
 
 func TestLabelGrammar(t *testing.T) {

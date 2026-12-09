@@ -10,13 +10,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	"github.com/innerwall-dev/innerwall/internal/agent/reconcile"
-	"github.com/innerwall-dev/innerwall/internal/agent/reconcile/reconciletest"
-	"github.com/innerwall-dev/innerwall/internal/contract"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/rendered"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	"github.com/nolateral/nolateral/internal/agent/reconcile"
+	"github.com/nolateral/nolateral/internal/agent/reconcile/reconciletest"
+	"github.com/nolateral/nolateral/internal/contract"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/rendered"
 )
 
 // testAgent is a minimal sync client: it enrolls, opens the stream, sends

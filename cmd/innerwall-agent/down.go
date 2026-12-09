@@ -7,9 +7,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	"github.com/innerwall-dev/innerwall/internal/agent/reconcile"
-	"github.com/innerwall-dev/innerwall/internal/cli"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	"github.com/nolateral/nolateral/internal/agent/reconcile"
+	"github.com/nolateral/nolateral/internal/cli"
 )
 
 // runDown is the local kill switch (ADR-0011): it deletes the owned

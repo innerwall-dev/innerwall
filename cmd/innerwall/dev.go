@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/cli"
-	"github.com/innerwall-dev/innerwall/internal/store"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/cli"
+	"github.com/nolateral/nolateral/internal/store"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // runDev is the development-only command set, compiled in with the dev

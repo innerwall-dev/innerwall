@@ -5,8 +5,8 @@ import (
 	"flag"
 	"fmt"
 
-	"github.com/innerwall-dev/innerwall/internal/cli"
-	"github.com/innerwall-dev/innerwall/internal/store"
+	"github.com/nolateral/nolateral/internal/cli"
+	"github.com/nolateral/nolateral/internal/store"
 )
 
 func runMigrate(ctx context.Context, args []string) error {

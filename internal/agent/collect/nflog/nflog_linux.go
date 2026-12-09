@@ -12,8 +12,8 @@ import (
 	nfl "github.com/florianl/go-nflog/v2"
 	"golang.org/x/sys/unix"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/collect"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/collect"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // Source subscribes to one netlink log group and emits an observation per

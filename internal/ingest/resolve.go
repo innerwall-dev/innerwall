@@ -4,9 +4,9 @@ import (
 	"net/netip"
 	"sort"
 
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // Index resolves source addresses to peers as the registry stands at one

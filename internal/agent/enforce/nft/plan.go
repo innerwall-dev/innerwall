@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // ApplyKind says how an apply reached the kernel.

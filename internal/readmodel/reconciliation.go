@@ -3,7 +3,7 @@ package readmodel
 import (
 	"time"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // ReconciliationState is where a direction's reconciliation pass over

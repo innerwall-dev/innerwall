@@ -41,7 +41,7 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/innerwall-dev/innerwall
+        - github.com/nolateral/nolateral
   exclusions:
     paths:
       - internal/gen

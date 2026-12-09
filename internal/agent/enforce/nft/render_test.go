@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files from the current rendering")

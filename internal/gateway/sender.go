@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/compiler"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // The sender (ADR-0024 decision 7). Every stream starts from a full

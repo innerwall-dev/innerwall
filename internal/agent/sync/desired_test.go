@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft/nfttest"
-	"github.com/innerwall-dev/innerwall/internal/agent/reconcile"
-	agentsync "github.com/innerwall-dev/innerwall/internal/agent/sync"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft/nfttest"
+	"github.com/nolateral/nolateral/internal/agent/reconcile"
+	agentsync "github.com/nolateral/nolateral/internal/agent/sync"
+	innerwallv1 "github.com/nolateral/nolateral/internal/gen/innerwall/v1"
 )
 
 // The daemon's desired-state path, over the model of the owned table:
