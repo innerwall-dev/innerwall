@@ -18,7 +18,7 @@ Three facts shape how the change is made.
 
 ## Decision
 
-1. **The product is named NoLateral, and every identifier derived from the name changes with it.** Prose spells the name `NoLateral`; code, paths, packages, identifiers and every other machine-read form spell it `nolateral`, and a short form, where one is needed, is `nl`.
+1. **The product is named NoLateral, and every identifier derived from the name changes with it.** Prose spells the name `NoLateral`; code, paths, packages, identifiers and every other machine-read form spell it `nolateral`. The token prefixes shorten it to `nl`; no command takes a short name, because `nl` is already a command on the hosts the agent runs on.
 
    | What | Earlier | Now |
    | --- | --- | --- |
