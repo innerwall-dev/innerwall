@@ -40,9 +40,9 @@ builds:
       - -s -w -X github.com/nolateral/nolateral/internal/buildinfo.version=v{{ .Version }} -X github.com/nolateral/nolateral/internal/buildinfo.commit={{ .FullCommit }}
     mod_timestamp: "{{ .CommitTimestamp }}"
 
-  - id: innerwall-agent
-    main: ./cmd/innerwall-agent
-    binary: innerwall-agent
+  - id: nolateral-agent
+    main: ./cmd/nolateral-agent
+    binary: nolateral-agent
     env:
       - CGO_ENABLED=0
     goos:
@@ -65,10 +65,10 @@ archives:
       - tar.gz
     files:
       - LICENSE
-  - id: innerwall-agent
+  - id: nolateral-agent
     ids:
-      - innerwall-agent
-    name_template: "innerwall-agent_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+      - nolateral-agent
+    name_template: "nolateral-agent_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     formats:
       - tar.gz
     files:

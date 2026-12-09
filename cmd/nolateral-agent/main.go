@@ -1,4 +1,4 @@
-// Command innerwall-agent runs on each workload. It observes flows and
+// Command nolateral-agent runs on each workload. It observes flows and
 // programs the host's native firewall from desired state pushed by the control
 // plane. It dials out only, never listens, never self-updates, and fails
 // static: losing the control plane changes nothing on the host (ADR-0011).
@@ -47,15 +47,15 @@ func exitCode() int {
 	case errors.Is(err, flag.ErrHelp):
 		return 2
 	default:
-		fmt.Fprintln(os.Stderr, "innerwall-agent:", err)
+		fmt.Fprintln(os.Stderr, "nolateral-agent:", err)
 		return 1
 	}
 }
 
 func usage() {
-	fmt.Fprintf(os.Stderr, `innerwall-agent %s
+	fmt.Fprintf(os.Stderr, `nolateral-agent %s
 
-usage: innerwall-agent <command> [flags]
+usage: nolateral-agent <command> [flags]
 
 commands:
   enroll     exchange a provisioning token for a workload credential
@@ -64,7 +64,7 @@ commands:
   down       local kill switch: delete the owned nftables table (root outranks the platform)
   version    print the version
 
-Run "innerwall-agent <command> -h" for the flags of a command.
+Run "nolateral-agent <command> -h" for the flags of a command.
 `, version)
 }
 
@@ -83,7 +83,7 @@ func run(ctx context.Context, args []string) error {
 	case "down":
 		return runDown(ctx, args[1:])
 	case "version":
-		fmt.Println("innerwall-agent", version)
+		fmt.Println("nolateral-agent", version)
 		return nil
 	case "-h", "--help", "help":
 		usage()

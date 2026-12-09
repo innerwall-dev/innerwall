@@ -18,12 +18,12 @@ const (
 	envToken    = "INNERWALL_TOKEN"
 	envStateDir = "INNERWALL_AGENT_STATE_DIR"
 
-	defaultStateDir = "/var/lib/innerwall-agent"
+	defaultStateDir = "/var/lib/nolateral-agent"
 	callTimeout     = 30 * time.Second
 )
 
 func runEnroll(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall-agent enroll", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral-agent enroll", flag.ContinueOnError)
 	server := fs.String("server", "", "control-plane address, host:port")
 	token := fs.String("token", "", "provisioning token (default $"+envToken+", which keeps it out of the process list)")
 	bootstrapCA := fs.String("bootstrap-ca", "", "PEM trust anchor for the control plane, delivered out of band with the token; empty uses the system trust store")
@@ -99,7 +99,7 @@ func runEnroll(ctx context.Context, args []string) error {
 }
 
 func runRenew(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall-agent renew", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral-agent renew", flag.ContinueOnError)
 	server := fs.String("server", "", "control-plane address, host:port")
 	stateDir := fs.String("state-dir", stateDirDefault(), "directory holding the key, credential, and bundle")
 	if err := cli.Parse(fs, args, 0); err != nil {

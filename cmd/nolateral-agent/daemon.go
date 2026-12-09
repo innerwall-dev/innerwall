@@ -33,10 +33,10 @@ import (
 // everything else resumes on the fresh credential (ADR-0016 as amended).
 // It exits when the control plane directs re-enrollment, or when the host
 // was enrolled again underneath it; it never enrolls itself. Exiting
-// leaves the kernel rules in place; only `innerwall-agent down` removes
+// leaves the kernel rules in place; only `nolateral-agent down` removes
 // them.
 func runDaemon(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall-agent daemon", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral-agent daemon", flag.ContinueOnError)
 	server := fs.String("server", "", "control-plane address, host:port")
 	stateDir := fs.String("state-dir", stateDirDefault(), "directory holding the key, credential, bundle, mark allocation, and persisted desired state")
 	bufferRecords := fs.Int("flow-buffer-records", collect.DefaultBufferRecords, "flow records held in memory while the control plane is unreachable; the oldest are dropped beyond this")
@@ -175,7 +175,7 @@ func daemon(ctx context.Context, o daemonOptions) error {
 	go func() { _ = reporter.Run(ctx) }()
 	select {
 	case <-ctx.Done():
-		log.Info("agent stopping; the kernel rules stay in place (innerwall-agent down removes them)")
+		log.Info("agent stopping; the kernel rules stay in place (nolateral-agent down removes them)")
 		return nil
 	case err := <-errc:
 		return err

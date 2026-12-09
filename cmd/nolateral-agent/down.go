@@ -17,7 +17,7 @@ import (
 // host outranks the platform, and the command says exactly what it did
 // and what happens next.
 func runDown(ctx context.Context, args []string) error {
-	fs := flag.NewFlagSet("innerwall-agent down", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nolateral-agent down", flag.ContinueOnError)
 	stateDir := fs.String("state-dir", stateDirDefault(), "directory holding the persisted desired state")
 	table := fs.String("nft-table", nft.DefaultTable, "name of the owned nftables table")
 	if err := cli.Parse(fs, args, 0); err != nil {

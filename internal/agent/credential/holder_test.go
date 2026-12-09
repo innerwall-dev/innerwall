@@ -416,7 +416,7 @@ func TestRenewerNoticesExpiryOnElapsedTime(t *testing.T) {
 }
 
 // TestRenewerStopsWhenReenrolled enrolls the state directory again under
-// a running renewer, as `innerwall-agent enroll` over an expired
+// a running renewer, as `nolateral-agent enroll` over an expired
 // credential does: the renewer stops with ErrReenrolled rather than
 // renewing the old identity or writing its certificate beside the new
 // key.
