@@ -1,6 +1,6 @@
 # Policy
 
-How Innerwall policy is shaped, what a workload ends up holding, and how to author it without surprises. The decisions behind it are ADR-0010 (inbound only), ADR-0018 and ADR-0024 (rendering, revisions and set generations), ADR-0020 and ADR-0024 (what the kernel holds), and ADR-0022 (the label grammar).
+How NoLateral policy is shaped, what a workload ends up holding, and how to author it without surprises. The decisions behind it are ADR-0010 (inbound only), ADR-0018 and ADR-0024 (rendering, revisions and set generations), ADR-0020 and ADR-0024 (what the kernel holds), and ADR-0022 (the label grammar).
 
 ## Read this first: the scope is the destination
 
@@ -56,7 +56,7 @@ Each tier's ruleset says who may reach that tier and on what. Reading a ruleset 
 
 ## Authoring
 
-Policy is edited live: there is no draft and no estate-wide policy version. Every write is conditioned on the version its author read, and a write against a version that has moved is refused with the current one. The console's rule and scope saves say how many workloads they apply to, and apply at once. The console writes services and address groups from the policy rail's definitions lists. The command line writes the same objects (`innerwall ruleset create -f`, `ruleset update`, `service create`, `address-group create`; see [the command-line reference](reference/innerwall-cli.md#ruleset)) through the same domain functions, under the same admission. Writing a tier's first ruleset step by step, including the peer input's three forms, is in [writing the first ruleset](guides/first-ruleset.md).
+Policy is edited live: there is no draft and no estate-wide policy version. Every write is conditioned on the version its author read, and a write against a version that has moved is refused with the current one. The console's rule and scope saves say how many workloads they apply to, and apply at once. The console writes services and address groups from the policy rail's definitions lists. The command line writes the same objects (`nolateral ruleset create -f`, `ruleset update`, `service create`, `address-group create`; see [the command-line reference](reference/nolateral-cli.md#ruleset)) through the same domain functions, under the same admission. Writing a tier's first ruleset step by step, including the peer input's three forms, is in [writing the first ruleset](guides/first-ruleset.md).
 
 **The dry run.** In the policy editor, **Dry run** submits every ruleset as read, with the unsaved edits in place, and shows each workload whose rendered policy would change: the rules it would gain, lose, or see changed. It never writes and never gates a save. Run it after editing a scope or a rule and before saving: if the list holds workloads outside the tier, the rule is in the wrong ruleset or the scope is too broad.
 

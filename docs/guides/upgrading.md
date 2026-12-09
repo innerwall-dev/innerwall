@@ -14,7 +14,7 @@ An upgrade that keeps the database and the authority directory keeps everything:
 - the flow history, evidence gaps, and totals.
 
 > [!CAUTION]
-> With Docker Compose, the database lives in the `pgdata` volume and the signing authority (with the operator certificate) in the `innerwall-state` volume. `docker compose down -v`, or deleting either volume, destroys it: every workload, policy, token, and flow, and the authority every agent's credential chains to. Agents would then have to be enrolled again, each as a new workload. Never remove the volumes to upgrade.
+> With Docker Compose, the database lives in the `pgdata` volume and the signing authority (with the operator certificate) in the `nolateral-state` volume. `docker compose down -v`, or deleting either volume, destroys it: every workload, policy, token, and flow, and the authority every agent's credential chains to. Agents would then have to be enrolled again, each as a new workload. Never remove the volumes to upgrade.
 
 ## Order
 
@@ -28,16 +28,16 @@ A control plane and an agent of different contract versions do not synchronize. 
 ### Docker Compose
 
 1. **Check out the new release.** In the checkout the stack runs from: `git fetch --tags`, then `git checkout <release-tag>`, so the compose file is the release's.
-2. **Name the new image.** In `.env`, set `INNERWALL_IMAGE=ghcr.io/innerwall-dev/innerwall:<version>`, the tag without its `v`.
+2. **Name the new image.** In `.env`, set `NOLATERAL_IMAGE=ghcr.io/nolateral/nolateral:<version>`, the tag without its `v`.
 3. **Restart on it.** `docker compose up -d` pulls the image and recreates the control-plane container. The compose file runs `serve --migrate`, so pending migrations are applied before it serves. Keep the volumes. A stack that runs an image built from the checkout is rebuilt and restarted with `make dev` instead.
-4. **Confirm the version.** The account popover in the console shows the control plane's version, as does `docker compose exec innerwall /innerwall version`.
+4. **Confirm the version.** The account popover in the console shows the control plane's version, as does `docker compose exec nolateral /nolateral version`.
 
 ### Release binaries
 
-1. **Install the new release.** Download, verify, and install the new `innerwall` as [versioning and install](../reference/versioning-and-install.md#download-verify-install) shows. Built from source instead: check out the tag and run `make console` and `make build`.
-2. **Apply the migrations.** `innerwall migrate` (or start with `serve --migrate`).
+1. **Install the new release.** Download, verify, and install the new `nolateral` as [versioning and install](../reference/versioning-and-install.md#download-verify-install) shows. Built from source instead: check out the tag and run `make console` and `make build`.
+2. **Apply the migrations.** `nolateral migrate` (or start with `serve --migrate`).
 3. **Restart** each control-plane process on the new binary, with the same flags, database, and `--ca-dir`.
-4. **Confirm the version** with `innerwall version` or the console's account popover.
+4. **Confirm the version** with `nolateral version` or the console's account popover.
 <!-- /tabs -->
 
 ## While it is down
@@ -49,12 +49,12 @@ A control plane and an agent of different contract versions do not synchronize. 
 
 ## The agents
 
-Agents never update themselves (ADR-0011). On each host, download and verify the new release's `innerwall-agent` ([versioning and install](../reference/versioning-and-install.md#download-verify-install)), then replace the binary and restart the daemon:
+Agents never update themselves (ADR-0011). On each host, download and verify the new release's `nolateral-agent` ([versioning and install](../reference/versioning-and-install.md#download-verify-install)), then replace the binary and restart the daemon:
 
 ```sh
-sudo systemctl stop innerwall-agent        # or however the daemon is run on the host
-sudo install -m 0755 innerwall-agent /usr/local/bin/innerwall-agent
-sudo systemctl start innerwall-agent
+sudo systemctl stop nolateral-agent        # or however the daemon is run on the host
+sudo install -m 0755 nolateral-agent /usr/local/bin/nolateral-agent
+sudo systemctl start nolateral-agent
 ```
 
 The kernel rules stay in place while the daemon is stopped, and the restarted daemon restores its persisted desired state before it dials, so the host is enforced throughout. The workload's Agent column shows the new version once it has reconnected. Running the daemon as a service is in [multi-host evaluation](../deploy/multi-host-evaluation.md#run-the-agent-as-a-service).
@@ -72,7 +72,7 @@ v0.7.0 speaks contract version 1. A v0.6 agent announces no contract version, wh
 
 ### What the control plane does at upgrade
 
-`serve --migrate` (or `innerwall migrate`) applies migrations 00020 to 00024 before the control plane serves:
+`serve --migrate` (or `nolateral migrate`) applies migrations 00020 to 00024 before the control plane serves:
 
 - **00020** adds the structure the render keeps: peer sets with their generations and members, content-addressed segments, each workload's inbound desired state (revision, segments, mode, barrier), the label index, and the record of what the last render saw.
 - **00021** adds the refusal that stands between a workload and its policy: a contract version refusal with both versions, or a desired state naming features the agent does not know.
@@ -86,7 +86,7 @@ On start, the control plane renders every workload once, so each has a persisted
 
 ### What a v0.6 agent does against the upgraded control plane
 
-The control plane ends its sync stream before sending anything, with a refusal that names both versions: `contract version mismatch: the agent speaks contract version 0 and the control plane speaks contract version 1; they synchronize only at the same version, so upgrade both to one release; the agent keeps enforcing the state it holds`. The workload reads **Degraded** with that refusal (`sync.refusal` in the API, the refusal line of `innerwall workload status`), and the control plane logs `sync stream refused: the agent speaks another contract version` at warning level.
+The control plane ends its sync stream before sending anything, with a refusal that names both versions: `contract version mismatch: the agent speaks contract version 0 and the control plane speaks contract version 1; they synchronize only at the same version, so upgrade both to one release; the agent keeps enforcing the state it holds`. The workload reads **Degraded** with that refusal (`sync.refusal` in the API, the refusal line of `nolateral workload status`), and the control plane logs `sync stream refused: the agent speaks another contract version` at warning level.
 
 The v0.6 agent logs the refusal, keeps enforcing the table it installed from its persisted policy, and redials with its backoff, at most about five minutes apart; across a restart or a reboot it restores that policy as it always did. Its flow reports and credential renewals travel on calls of their own, which the contract version does not gate, so its flows keep arriving and its credential keeps renewing. It receives nothing on the stream, though: a policy edit, a label change, a mode change, or a peer's retirement made meanwhile does not reach that host until its agent is upgraded.
 
@@ -104,4 +104,4 @@ An agent upgraded before its control plane is in the mirror position: it applies
 
 ### The operator API and the console
 
-The workload read no longer carries a per-workload policy version. `applied_version`, `latest_version` and `latest_rendered_at` are removed from `GET /api/v1/workloads` and `GET /api/v1/workloads/{id}`; their nearest values are `sync.inbound.effective.revision` (the revision the kernel enforces, as the agent read it back), `sync.inbound.desired.revision` and `sync.inbound.desired.rendered_at`. A set's membership changes advance its generation and no revision, so automation that compared the two version numbers to detect drift reads `sync.state` instead, or compares the revisions and looks at `sync.inbound.effective.sets_behind_floor` ([operator API](../reference/operator-api.md#effective-state-on-the-workload-read)). The rendered-policy read keeps its shape; its `version` is now the desired revision. The console's Workloads table shows an **Effective** revision where it showed an applied version, and `innerwall workload list` an `EFFECTIVE/DESIRED` column.
+The workload read no longer carries a per-workload policy version. `applied_version`, `latest_version` and `latest_rendered_at` are removed from `GET /api/v1/workloads` and `GET /api/v1/workloads/{id}`; their nearest values are `sync.inbound.effective.revision` (the revision the kernel enforces, as the agent read it back), `sync.inbound.desired.revision` and `sync.inbound.desired.rendered_at`. A set's membership changes advance its generation and no revision, so automation that compared the two version numbers to detect drift reads `sync.state` instead, or compares the revisions and looks at `sync.inbound.effective.sets_behind_floor` ([operator API](../reference/operator-api.md#effective-state-on-the-workload-read)). The rendered-policy read keeps its shape; its `version` is now the desired revision. The console's Workloads table shows an **Effective** revision where it showed an applied version, and `nolateral workload list` an `EFFECTIVE/DESIRED` column.

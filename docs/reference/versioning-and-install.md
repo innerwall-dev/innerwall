@@ -1,6 +1,6 @@
 # Versioning and install
 
-What a build says it is, where each version shows, and how Innerwall is installed.
+What a build says it is, where each version shows, and how NoLateral is installed.
 
 ## Install from a release
 
@@ -8,25 +8,25 @@ Each release carries both binaries, the control-plane image, and what is needed 
 
 | Asset | What it is |
 |---|---|
-| `innerwall_<version>_<os>_<arch>.tar.gz` | The control plane, console embedded, for `linux` and `darwin` on `amd64` and `arm64` |
-| `innerwall-agent_<version>_linux_<arch>.tar.gz` | The agent, for `linux` only, on `amd64` and `arm64` |
+| `nolateral_<version>_<os>_<arch>.tar.gz` | The control plane, console embedded, for `linux` and `darwin` on `amd64` and `arm64` |
+| `nolateral-agent_<version>_linux_<arch>.tar.gz` | The agent, for `linux` only, on `amd64` and `arm64` |
 | `<archive>.spdx.json` | An SPDX SBOM for each archive |
 | `checksums.txt` | The SHA-256 of every archive and SBOM |
 | `checksums.txt.sig`, `checksums.txt.pem` | The cosign signature over `checksums.txt`, and the certificate it was made with |
-| `ghcr.io/innerwall-dev/innerwall:<version>` | The control-plane image, for `linux/amd64` and `linux/arm64`, signed |
+| `ghcr.io/nolateral/nolateral:<version>` | The control-plane image, for `linux/amd64` and `linux/arm64`, signed |
 
-`<version>` is the tag without its `v`: release `v0.7.0` carries `innerwall-agent_0.7.0_linux_amd64.tar.gz` and the image `ghcr.io/innerwall-dev/innerwall:0.7.0`. Each archive holds the binary and `LICENSE`. Images are tagged by version only; nothing is tagged `latest`.
+`<version>` is the tag without its `v`: release `v0.7.0` carries `nolateral-agent_0.7.0_linux_amd64.tar.gz` and the image `ghcr.io/nolateral/nolateral:0.7.0`. Each archive holds the binary and `LICENSE`. Images are tagged by version only; nothing is tagged `latest`.
 
 Signing is keyless. No signing key exists to leak: the certificate names the release workflow, at the tag, as the signer, and the signature is recorded in the public transparency log. Verifying takes two checks. The signature proves `checksums.txt` came from that workflow at that tag, and the checksum proves the archive is the one the file lists.
 
 ### Download, verify, install
 
-Set the release and the asset (for the control plane, `innerwall_${VERSION}_<os>_<arch>.tar.gz`), and download it with the checksum file, its signature, and its certificate:
+Set the release and the asset (for the control plane, `nolateral_${VERSION}_<os>_<arch>.tar.gz`), and download it with the checksum file, its signature, and its certificate:
 
 ```sh
 VERSION=0.7.0
-ASSET=innerwall-agent_${VERSION}_linux_amd64.tar.gz
-base=https://github.com/innerwall-dev/innerwall/releases/download/v$VERSION
+ASSET=nolateral-agent_${VERSION}_linux_amd64.tar.gz
+base=https://github.com/nolateral/nolateral/releases/download/v$VERSION
 for f in "$ASSET" checksums.txt checksums.txt.sig checksums.txt.pem; do curl -fsSLO "$base/$f"; done
 ```
 
@@ -34,7 +34,7 @@ Verify the checksum file's signature with cosign 2.x. It prints `Verified OK` on
 
 ```sh
 cosign verify-blob checksums.txt --signature checksums.txt.sig --certificate checksums.txt.pem \
-  --certificate-identity "https://github.com/innerwall-dev/innerwall/.github/workflows/release.yml@refs/tags/v$VERSION" \
+  --certificate-identity "https://github.com/nolateral/nolateral/.github/workflows/release.yml@refs/tags/v$VERSION" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -48,19 +48,19 @@ Install the binary:
 
 ```sh
 tar -xzf "$ASSET"
-sudo install -m 0755 innerwall-agent /usr/local/bin/innerwall-agent    # the control plane: innerwall
+sudo install -m 0755 nolateral-agent /usr/local/bin/nolateral-agent    # the control plane: nolateral
 ```
 
 A host without cosign can be served by a machine that has it: verify there, copy the archive and `checksums.txt` to the host, and repeat the checksum line on the host.
 
 > [!NOTE]
-> On macOS, a binary downloaded by a browser carries the quarantine attribute, and the system refuses to run it. Clear it after verifying: `xattr -d com.apple.quarantine innerwall`. A download made with `curl` carries no quarantine attribute.
+> On macOS, a binary downloaded by a browser carries the quarantine attribute, and the system refuses to run it. Clear it after verifying: `xattr -d com.apple.quarantine nolateral`. A download made with `curl` carries no quarantine attribute.
 
-**The image.** The [quickstart](../../README.md#with-docker-compose) runs it with Docker Compose by naming it in `.env` as `INNERWALL_IMAGE`. The image is signed by the same workflow, by digest; to verify it before running it:
+**The image.** The [quickstart](../../README.md#with-docker-compose) runs it with Docker Compose by naming it in `.env` as `NOLATERAL_IMAGE`. The image is signed by the same workflow, by digest; to verify it before running it:
 
 ```sh
-cosign verify ghcr.io/innerwall-dev/innerwall:0.7.0 \
-  --certificate-identity https://github.com/innerwall-dev/innerwall/.github/workflows/release.yml@refs/tags/v0.7.0 \
+cosign verify ghcr.io/nolateral/nolateral:0.7.0 \
+  --certificate-identity https://github.com/nolateral/nolateral/.github/workflows/release.yml@refs/tags/v0.7.0 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -73,20 +73,20 @@ The agent runs on Linux only, as root, with nftables. Running the control plane 
 Build from source when no release asset fits: another architecture, an unreleased commit, or a tree with changes. Building needs Go (the version `go.mod` names) and, for the console, Node 22:
 
 ```sh
-git clone https://github.com/innerwall-dev/innerwall.git
-cd innerwall
+git clone https://github.com/nolateral/nolateral.git
+cd nolateral
 git checkout v0.7.0   # the release to build; without it, the build is of main
 make console    # builds the console into ui/dist/
-make build      # bin/innerwall and bin/innerwall-agent, the console embedded
+make build      # bin/nolateral and bin/nolateral-agent, the console embedded
 ```
 
 `make build-noconsole` builds both binaries without Node; that control plane serves the API and no console. Both binaries are static (`CGO_ENABLED=0`), so the agent can be built for another Linux architecture on the build machine and copied to the host:
 
 ```sh
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o bin/linux-arm64/ ./cmd/innerwall-agent
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o bin/linux-arm64/ ./cmd/nolateral-agent
 ```
 
-`make dev` is the same fallback for the Docker Compose stack: it builds the control-plane image from the checkout, names it `innerwall:dev`, and runs it, whatever `.env` names. A plain `docker compose up -d` never builds; it runs the image `.env` names, as pulled.
+`make dev` is the same fallback for the Docker Compose stack: it builds the control-plane image from the checkout, names it `nolateral:dev`, and runs it, whatever `.env` names. A plain `docker compose up -d` never builds; it runs the image `.env` names, as pulled.
 
 ## Version strings
 
@@ -107,10 +107,10 @@ Untracked files count as uncommitted changes. A checkout holding a file git does
 
 | Where | What |
 |---|---|
-| `innerwall version`, `innerwall-agent version` | The binary's own version. |
+| `nolateral version`, `nolateral-agent version` | The binary's own version. |
 | The `control plane serving` and `agent starting` log lines | The same string, at start. |
 | The console's account popover | The control plane's version, from `GET /api/v1/me`. Like every read but login, it answers only an authenticated caller, so the version is not disclosed to anyone who has not signed in. |
-| The Workloads table's Agent column, the workload page, `innerwall workload status` | Each agent's version, as the agent reports it on its sync stream. |
+| The Workloads table's Agent column, the workload page, `nolateral workload status` | Each agent's version, as the agent reports it on its sync stream. |
 
 ## Upgrading
 

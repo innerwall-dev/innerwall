@@ -21,19 +21,19 @@ Promotion starts from a ruleset's simulation review ([reading a simulation revie
 
 ![The promote dialog over a review that is not safe: the cost restated, the workloads included and skipped, and the acknowledgment the enforce button waits on](../img/console/04-simulation-review-promote-dialog-dark.png "Promoting past an unsafe verdict: the cost is restated, and enforcing waits on the acknowledgment.")
 
-**Rolling back is the same action in reverse:** change the workloads' mode back to simulation (the fleet's **Change mode for selected…**, the **change…** beside the mode on the workload page, or `innerwall workload set-mode <workload-id> simulation`). Nothing is dropped from the moment the agent applies it, and the agent deletes the connection-tracking entry of every session it had revoked, so each such session's next packet is judged afresh. A TCP session that was cut has usually been given up by its ends by then; a rollback does not bring it back.
+**Rolling back is the same action in reverse:** change the workloads' mode back to simulation (the fleet's **Change mode for selected…**, the **change…** beside the mode on the workload page, or `nolateral workload set-mode <workload-id> simulation`). Nothing is dropped from the moment the agent applies it, and the agent deletes the connection-tracking entry of every session it had revoked, so each such session's next packet is judged afresh. A TCP session that was cut has usually been given up by its ends by then; a rollback does not bring it back.
 
 > [!WARNING]
-> The console gates every change to enforced, wherever it starts. The fleet's **Change mode for selected…** and the **change…** beside the mode on the workload page give each workload the change would move the verdict the review composes for that workload alone, over the review's default range (the last 24 hours), and when any of them is not safe or never simulated, the dialog counts them ("No simulation evidence for N of M selected", "Not safe to enforce for N of M selected"), names the workloads behind each count, and enforces only after the same explicit acknowledgment a promotion past an unsafe verdict takes. It is the deliberate way to enforce what the review would not offer, such as a re-enrolled host whose previous identity earned enforcement; promote through the review otherwise. Changes to visibility or simulation stay one step. The gate is the console's: `innerwall workload set-mode` and `POST /api/v1/mode-changes` set any mode, enforced included, in one step. A change to enforced through either is not checked against any evidence and asks for no acknowledgment, even for a workload with no simulation evidence at all, and each says so in its help and its description. A server-side evidence guard is on the [roadmap](../../ROADMAP.md).
+> The console gates every change to enforced, wherever it starts. The fleet's **Change mode for selected…** and the **change…** beside the mode on the workload page give each workload the change would move the verdict the review composes for that workload alone, over the review's default range (the last 24 hours), and when any of them is not safe or never simulated, the dialog counts them ("No simulation evidence for N of M selected", "Not safe to enforce for N of M selected"), names the workloads behind each count, and enforces only after the same explicit acknowledgment a promotion past an unsafe verdict takes. It is the deliberate way to enforce what the review would not offer, such as a re-enrolled host whose previous identity earned enforcement; promote through the review otherwise. Changes to visibility or simulation stay one step. The gate is the console's: `nolateral workload set-mode` and `POST /api/v1/mode-changes` set any mode, enforced included, in one step. A change to enforced through either is not checked against any evidence and asks for no acknowledgment, even for a workload with no simulation evidence at all, and each says so in its help and its description. A server-side evidence guard is on the [roadmap](../../ROADMAP.md).
 
 ## What enforcement looks like on the host
 
-The agent owns one nftables table, `inet innerwall`, and touches nothing outside it (ADR-0003, ADR-0020, ADR-0024). Every piece of desired state it receives is written durably to its state directory first, then applied to the kernel in place, one transaction at a time, and acknowledged with the effective state it reads back from the kernel. A change of structure refills the chain and changes the sets it references in one transaction; a change of membership alone updates the sets' elements and nothing else. No mixture of revisions is ever installed.
+The agent owns one nftables table, `inet nolateral`, and touches nothing outside it (ADR-0003, ADR-0020, ADR-0024). Every piece of desired state it receives is written durably to its state directory first, then applied to the kernel in place, one transaction at a time, and acknowledged with the effective state it reads back from the kernel. A change of structure refills the chain and changes the sets it references in one transaction; a change of membership alone updates the sets' elements and nothing else. No mixture of revisions is ever installed.
 
 In outline, the table an enforced workload holds:
 
-```text title="inet innerwall (outline)"
-table inet innerwall {
+```text title="inet nolateral (outline)"
+table inet nolateral {
 	map generations { … }
 	map directions { … }
 	set s_<set-key>_v4 { type ipv4_addr; elements = { <peer addresses> } }
@@ -41,13 +41,13 @@ table inet innerwall {
 	chain inbound {
 		type filter hook input priority filter + 10; policy accept;
 		iif "lo" accept
-		ct mark & 0xffff0000 == 0xfffd0000 log prefix "innerwall " group 200 drop comment "innerwall revoked"
+		ct mark & 0xffff0000 == 0xfffd0000 log prefix "nolateral " group 200 drop comment "nolateral revoked"
 		ct state established,related accept
 		ip saddr @s_<set-key>_v4 tcp dport { 5432 } ct state untracked accept
 		ip saddr @s_<set-key>_v4 tcp dport { 5432 } ct mark set (ct mark & 0x0000ffff) | <rule mark> accept
 		ip6 saddr @s_<set-key>_v6 tcp dport { 5432 } ct state untracked accept
 		ip6 saddr @s_<set-key>_v6 tcp dport { 5432 } ct mark set (ct mark & 0x0000ffff) | <rule mark> accept
-		log prefix "innerwall " group 200 drop
+		log prefix "nolateral " group 200 drop
 	}
 }
 ```
@@ -61,7 +61,7 @@ table inet innerwall {
 - **The terminal rule** logs every new inbound connection no rule admitted to netlink log group 200 and, enforced, drops it. In simulation the same rule accepts instead (and marks the connection as would-block), and the revoked refusal is absent: those are the two lines simulation and enforcement differ in. In visibility the table holds a single `observe` chain that engages connection tracking and accepts everything.
 - **The host's own firewall** is untouched. The chain runs at input priority `filter + 10`, after the host's own filter chains, and a packet must be accepted by both.
 
-Inspect it with `sudo nft list table inet innerwall`. The kernel prints its own formatting of the same rules.
+Inspect it with `sudo nft list table inet nolateral`. The kernel prints its own formatting of the same rules.
 
 ## Connections already open
 
@@ -81,7 +81,7 @@ Policy distribution never waits for a pass: the agent records the pending work d
 
 **What it never touches.** Connections the host itself opened (the agent's own stream to the control plane among them), loopback, connections with no local address or with both ends local, connections carrying the management and system mark value, connections whose addresses or ports the host's kernel rewrites (a published container port, a local port redirect), connections another connection expected (a protocol helper's data channel), and anything whose protocol, direction or peer it cannot establish. Connections the host opened are counted as retained, the management and system value as skipped system, and the rest as skipped ambiguous. A session through a rewritten address or port is therefore never cut by the pass: it ends when it ends, and new connections are judged by the rules as always.
 
-**What it reports.** The workload's effective state carries the pass apart from activation: activation says the rules are applied, the pass says what was done with connections already open. The pass reports its state (pending, running, complete, incomplete), the revision it judged against, when it started and finished, why it is incomplete, and how many connections it examined, retained, skipped as system, skipped as ambiguous and revoked, how many revocations failed, and how many deletions it attempted, and of those how many succeeded and failed. A workload whose rules are applied reads synced while its pass is still pending. The workload page shows the pass in the **reconciliation** row of the Policy card, `innerwall workload status` in its `reconciliation` line and the API in `sync.inbound.reconciliation` ([states](../reference/states.md#sync-states)).
+**What it reports.** The workload's effective state carries the pass apart from activation: activation says the rules are applied, the pass says what was done with connections already open. The pass reports its state (pending, running, complete, incomplete), the revision it judged against, when it started and finished, why it is incomplete, and how many connections it examined, retained, skipped as system, skipped as ambiguous and revoked, how many revocations failed, and how many deletions it attempted, and of those how many succeeded and failed. A workload whose rules are applied reads synced while its pass is still pending. The workload page shows the pass in the **reconciliation** row of the Policy card, `nolateral workload status` in its `reconciliation` line and the API in `sync.inbound.reconciliation` ([states](../reference/states.md#sync-states)).
 
 **Its limits.**
 
@@ -100,7 +100,7 @@ The pass guarantees that restrictive rules are installed and that matching conne
 
 The simulation review shows which new connections enforcement would refuse. It says nothing about sessions already open, because established traffic is never evaluated again; yet promotion cuts those the rules do not admit. So while a workload is in simulation, its agent runs the same pass with writes off and reports how many live connections enforcement would revoke (ADR-0024 decision 12).
 
-**What it is.** The pass the agent would run right after promotion, judged against the rules it simulates as if they were enforced, with the same classification and the same bounds, changing nothing: no connection is marked or deleted. The count is the number of connections a peer opened that those rules would not admit. The promote dialog sums it over the workloads it would move and shows it as an estimate, with the age of the oldest count and how many workloads reported one. `innerwall workload status` prints a workload's own, and the workload read carries it as `sync.inbound.promotion_estimate` (`revocations`, `counted_at`, `revision`, `incomplete`), null when there is none.
+**What it is.** The pass the agent would run right after promotion, judged against the rules it simulates as if they were enforced, with the same classification and the same bounds, changing nothing: no connection is marked or deleted. The count is the number of connections a peer opened that those rules would not admit. The promote dialog sums it over the workloads it would move and shows it as an estimate, with the age of the oldest count and how many workloads reported one. `nolateral workload status` prints a workload's own, and the workload read carries it as `sync.inbound.promotion_estimate` (`revocations`, `counted_at`, `revision`, `incomplete`), null when there is none.
 
 **When it is counted.** After each activation of the simulated direction (the move to simulation, a change of its rules, and the rebuild of the table after a reboot or the kill switch), and at the agent's inventory interval, every five minutes, while its sync stream is up. A change of membership alone does not recount; the next interval does. Nothing asks the agent for it, and policy distribution never waits for it. An agent that has just restarted onto a table it finds intact reports none until its next interval. The estimate disappears as soon as the workload leaves simulation.
 
@@ -128,19 +128,19 @@ An agent fails static: never open, never closed (ADR-0011).
 Root on the host can remove enforcement at any time, without the control plane:
 
 ```sh
-sudo /usr/local/bin/innerwall-agent down
+sudo /usr/local/bin/nolateral-agent down
 ```
 
 It deletes the owned table and nothing else, and says what it did and what happens next:
 
 ```text
 ENFORCEMENT REMOVED FROM THIS HOST.
-The owned nftables table "innerwall" was deleted. This agent no longer evaluates or drops any inbound connection; every other firewall table on the host is untouched.
+The owned nftables table "nolateral" was deleted. This agent no longer evaluates or drops any inbound connection; every other firewall table on the host is untouched.
 ```
 
 The persisted desired state stays on disk, so the removal lasts only until the agent's next convergence:
 
-- **A running daemon** reinstalls the table on the next piece of desired state it receives, and on any new sync stream, because every stream begins with a snapshot; on an enforced workload a full reconciliation pass follows ([connections already open](#connections-already-open)). **Resend snapshot** on the workload (or `innerwall workload resend-snapshot`) is therefore the way to restore enforcement from the console.
+- **A running daemon** reinstalls the table on the next piece of desired state it receives, and on any new sync stream, because every stream begins with a snapshot; on an enforced workload a full reconciliation pass follows ([connections already open](#connections-already-open)). **Resend snapshot** on the workload (or `nolateral workload resend-snapshot`) is therefore the way to restore enforcement from the console.
 - **A restarted daemon** reinstalls it on start, from its persisted desired state, and runs no pass for it.
 - **To keep enforcement off**, stop the daemon too (and keep it from starting at boot).
 

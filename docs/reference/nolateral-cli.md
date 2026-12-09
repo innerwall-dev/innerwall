@@ -1,26 +1,26 @@
-# innerwall command line
+# nolateral command line
 
-The control-plane binary, `innerwall`, serves the agent gateway and the operator surface, and carries the command line that administers the same database. Every authoring and fleet command calls the same domain functions the operator surface's handlers call, so the two transports admit and write exactly the same things (ADR-0007, ADR-0021).
+The control-plane binary, `nolateral`, serves the agent gateway and the operator surface, and carries the command line that administers the same database. Every authoring and fleet command calls the same domain functions the operator surface's handlers call, so the two transports admit and write exactly the same things (ADR-0007, ADR-0021).
 
 ## Conventions
 
-- **Flags go before or after positional arguments.** `innerwall flows list --since 1h <workload-id>` and `innerwall flows list <workload-id> --since 1h` are the same command; this reference writes flags first. `--` ends the flags, and everything after it is positional. A positional argument beyond those the command takes ends its flags too, and the command refuses it with its usage line. `ruleset update` has the one asymmetry: with `-f` before the ruleset, nothing may follow the ruleset, because earlier versions ignored what did ([ruleset](#ruleset)). Flags take one dash or two (`-since` and `--since` are the same flag).
-- **The database.** Every command except `ca init`, `ca issue-server`, and `version` opens Postgres. `--database-url` names it; without the flag, `INNERWALL_DATABASE_URL` does. A command with neither is refused: `no database configured: set --database-url or INNERWALL_DATABASE_URL`.
+- **Flags go before or after positional arguments.** `nolateral flows list --since 1h <workload-id>` and `nolateral flows list <workload-id> --since 1h` are the same command; this reference writes flags first. `--` ends the flags, and everything after it is positional. A positional argument beyond those the command takes ends its flags too, and the command refuses it with its usage line. `ruleset update` has the one asymmetry: with `-f` before the ruleset, nothing may follow the ruleset, because earlier versions ignored what did ([ruleset](#ruleset)). Flags take one dash or two (`-since` and `--since` are the same flag).
+- **The database.** Every command except `ca init`, `ca issue-server`, and `version` opens Postgres. `--database-url` names it; without the flag, `NOLATERAL_DATABASE_URL` does. A command with neither is refused: `no database configured: set --database-url or NOLATERAL_DATABASE_URL`.
 - **Direct writes.** Authoring commands write Postgres directly and render there; the running control plane learns of the change through the database and pushes it to connected agents (ADR-0018). The command needs no running control plane, and none needs to be restarted.
-- **Help.** `innerwall <command> <subcommand> -h` prints a command's flags. `innerwall` with no arguments prints the command list.
+- **Help.** `nolateral <command> <subcommand> -h` prints a command's flags. `nolateral` with no arguments prints the command list.
 - **Identifiers.** Workloads are named by their id (the UUID in their identity). Services, address groups, and rulesets are named by id or by name.
 
 | Environment variable | Read by | Stands for |
 |---|---|---|
-| `INNERWALL_DATABASE_URL` | every command that opens the database | `--database-url` |
-| `INNERWALL_CA_DIR` | `serve`, `ca init`, `ca issue-server` | `--ca-dir` |
-| `INNERWALL_SITE` | `serve` | `--site` |
-| `INNERWALL_GATEWAY_ADVERTISE_ADDRESS` | `serve` | `--gateway-advertise-address` |
+| `NOLATERAL_DATABASE_URL` | every command that opens the database | `--database-url` |
+| `NOLATERAL_CA_DIR` | `serve`, `ca init`, `ca issue-server` | `--ca-dir` |
+| `NOLATERAL_SITE` | `serve` | `--site` |
+| `NOLATERAL_GATEWAY_ADVERTISE_ADDRESS` | `serve` | `--gateway-advertise-address` |
 
 ## serve
 
 ```sh
-innerwall serve [flags]
+nolateral serve [flags]
 ```
 
 Runs the agent gateway (enrollment, renewal, the sync stream, flow reports) and the operator surface (the REST/JSON façade and the embedded console, TLS only). Both listeners run in one process; replicas are stateless and share everything through Postgres (ADR-0017).
@@ -32,7 +32,7 @@ Runs the agent gateway (enrollment, renewal, the sync stream, flow reports) and 
 | `--operator-listen` | `:8080` | address for the operator surface (REST/JSON façade and console, TLS only) |
 | `--operator-tls-cert` | | operator listener certificate PEM (with `--operator-tls-key`; default: a self-signed certificate persisted in `<ca-dir>`) |
 | `--operator-tls-key` | | operator listener key PEM (with `--operator-tls-cert`) |
-| `--ca-dir` | `/var/lib/innerwall/ca` | directory holding the signing authority (see `innerwall ca init`) |
+| `--ca-dir` | `/var/lib/nolateral/ca` | directory holding the signing authority (see `nolateral ca init`) |
 | `--init-ca` | | create the signing authority and server certificate if the CA directory holds none (development convenience) |
 | `--tls-hosts` | `localhost,127.0.0.1` | hosts for the server certificate generated by `--init-ca` and for a generated operator certificate |
 | `--tls-cert` | `<ca-dir>/server.crt` | server certificate PEM |
@@ -53,7 +53,7 @@ On `SIGINT` or `SIGTERM`, `serve` stops accepting connections and gives open age
 ## migrate
 
 ```sh
-innerwall migrate [--database-url URL]
+nolateral migrate [--database-url URL]
 ```
 
 Applies pending database migrations. `serve --migrate` does the same before serving.
@@ -61,7 +61,7 @@ Applies pending database migrations. `serve --migrate` does the same before serv
 ## ca init
 
 ```sh
-innerwall ca init [flags]
+nolateral ca init [flags]
 ```
 
 Creates the file-backed signing authority and issues the agent gateway's server certificate from it, so agents verify the control plane with the same bundle that verifies their own credentials. It refuses a directory that already holds an authority. A deployment with several replicas creates the authority once and provisions the same directory on every replica (ADR-0017).
@@ -69,7 +69,7 @@ Creates the file-backed signing authority and issues the agent gateway's server 
 <!-- properties -->
 | Name | Default | Description |
 |---|---|---|
-| `--ca-dir` | `/var/lib/innerwall/ca` | directory to create the authority in |
+| `--ca-dir` | `/var/lib/nolateral/ca` | directory to create the authority in |
 | `--hosts` | `localhost,127.0.0.1` | comma-separated DNS names and IPs for the server certificate |
 | `--root-ttl` | `87600h` | lifetime of the root certificate |
 | `--server-ttl` | `8760h` | lifetime of the server certificate |
@@ -77,7 +77,7 @@ Creates the file-backed signing authority and issues the agent gateway's server 
 ## ca issue-server
 
 ```sh
-innerwall ca issue-server --hosts HOSTS [flags]
+nolateral ca issue-server --hosts HOSTS [flags]
 ```
 
 Issues a new server certificate for the agent gateway from the signing authority already in `--ca-dir`, for the hosts `--hosts` names, and puts it in place of `server.crt` and `server.key` there. It is how a control plane whose certificate names the wrong hosts comes to name the right ones without starting over. The new certificate chains to the same root, so every enrolled agent keeps trusting the gateway: the root, its key, and the bundle agents hold (`ca.crt`) are untouched, and no agent is enrolled again.
@@ -93,15 +93,15 @@ A deployment with several replicas distributes the new `server.crt` and `server.
 <!-- properties -->
 | Name | Default | Description |
 |---|---|---|
-| `--ca-dir` | `/var/lib/innerwall/ca` | directory holding the signing authority to issue from |
+| `--ca-dir` | `/var/lib/nolateral/ca` | directory holding the signing authority to issue from |
 | `--hosts` | | comma-separated DNS names and IPs for the server certificate (required) |
 | `--ttl` | `8760h` | lifetime of the server certificate |
 
 With Docker Compose, run it in the control plane's container and restart the container:
 
 ```sh
-docker compose exec innerwall /innerwall ca issue-server --hosts localhost,127.0.0.1,innerwall,cp.example.internal,192.0.2.10
-docker compose restart innerwall
+docker compose exec nolateral /nolateral ca issue-server --hosts localhost,127.0.0.1,nolateral,cp.example.internal,192.0.2.10
+docker compose restart nolateral
 ```
 
 ## token
@@ -109,9 +109,9 @@ docker compose restart innerwall
 Provisioning tokens: what an agent presents, once, to enroll. A token is scoped to labels, expires, can be revoked, and is stored only as a digest (ADR-0016).
 
 ```sh
-innerwall token mint [--name NAME] [--label key=value ...] [--ttl 720h]
-innerwall token list
-innerwall token revoke <token-id>
+nolateral token mint [--name NAME] [--label key=value ...] [--ttl 720h]
+nolateral token list
+nolateral token revoke <token-id>
 ```
 
 - **`mint`** prints the token once, on standard output, with its id, expiry, and labels on standard error. Every workload the token enrolls is assigned its labels; they are admitted against the label grammar (ADR-0022).
@@ -130,10 +130,10 @@ innerwall token revoke <token-id>
 The one operator's password and the operator tokens automation uses (ADR-0021).
 
 ```sh
-innerwall operator set-password [--name NAME]
-innerwall operator token mint [--name NAME] [--ttl DURATION]
-innerwall operator token list
-innerwall operator token revoke <token-id>
+nolateral operator set-password [--name NAME]
+nolateral operator token mint [--name NAME] [--ttl DURATION]
+nolateral operator token list
+nolateral operator token revoke <token-id>
 ```
 
 - **`set-password`** sets the operator password. It prompts twice without echo on a terminal, or reads one line from standard input when it is a pipe. A password shorter than 12 characters is refused. `--name` sets the display name the console shows; an empty one clears it. The command line on the host is the only place the password can be set: no endpoint sets or resets it.
@@ -146,11 +146,11 @@ innerwall operator token revoke <token-id>
 Reusable protocol and port sets, named by rules.
 
 ```sh
-innerwall service create --name NAME --entry SPEC [--entry SPEC ...]
-innerwall service update [--name NEW-NAME] [--entry SPEC ...] <id|name>
-innerwall service delete <id|name>
-innerwall service get <id|name>
-innerwall service list
+nolateral service create --name NAME --entry SPEC [--entry SPEC ...]
+nolateral service update [--name NEW-NAME] [--entry SPEC ...] <id|name>
+nolateral service delete <id|name>
+nolateral service get <id|name>
+nolateral service list
 ```
 
 <!-- properties -->
@@ -166,11 +166,11 @@ innerwall service list
 Named sets of CIDRs, usable as rule peers.
 
 ```sh
-innerwall address-group create --name NAME --cidr CIDR [--cidr CIDR ...]
-innerwall address-group update [--name NEW-NAME] [--cidr CIDR ...] <id|name>
-innerwall address-group delete <id|name>
-innerwall address-group get <id|name>
-innerwall address-group list
+nolateral address-group create --name NAME --cidr CIDR [--cidr CIDR ...]
+nolateral address-group update [--name NEW-NAME] [--cidr CIDR ...] <id|name>
+nolateral address-group delete <id|name>
+nolateral address-group get <id|name>
+nolateral address-group list
 ```
 
 <!-- properties -->
@@ -186,14 +186,14 @@ innerwall address-group list
 Rulesets as JSON documents, the same document form the operator surface accepts.
 
 ```sh
-innerwall ruleset create -f FILE
-innerwall ruleset update -f FILE <id|name>
-innerwall ruleset delete <id|name>
-innerwall ruleset get <id|name>
-innerwall ruleset list
+nolateral ruleset create -f FILE
+nolateral ruleset update -f FILE <id|name>
+nolateral ruleset delete <id|name>
+nolateral ruleset get <id|name>
+nolateral ruleset list
 ```
 
-`-f -` reads the document from standard input. `update` reads flags on either side of the ruleset (`innerwall ruleset update <id|name> -f FILE --database-url URL`) unless `-f` comes before it: then the ruleset must be the last argument, and anything after it is refused with the arguments named, since earlier versions accepted such a command and ignored them. A second ruleset is refused. `update` named on the command line is written against the version it reads first, so a ruleset changed meanwhile is refused; a document that carries its own `id` and no name argument is written unconditionally. Every write is admitted in full (every finding reported in one pass) and renders before it returns.
+`-f -` reads the document from standard input. `update` reads flags on either side of the ruleset (`nolateral ruleset update <id|name> -f FILE --database-url URL`) unless `-f` comes before it: then the ruleset must be the last argument, and anything after it is refused with the arguments named, since earlier versions accepted such a command and ignored them. A second ruleset is refused. `update` named on the command line is written against the version it reads first, so a ruleset changed meanwhile is refused; a document that carries its own `id` and no name argument is written unconditionally. Every write is admitted in full (every finding reported in one pass) and renders before it returns.
 
 ```json title="web-to-db.json"
 {
@@ -223,13 +223,13 @@ innerwall ruleset list
 ## workload
 
 ```sh
-innerwall workload list
-innerwall workload counts
-innerwall workload status <workload-id>
-innerwall workload set-labels --label key=value [--label key=value ...] <workload-id>
-innerwall workload set-mode <workload-id> visibility|simulation|enforced
-innerwall workload resend-snapshot <workload-id>
-innerwall workload retire <workload-id>
+nolateral workload list
+nolateral workload counts
+nolateral workload status <workload-id>
+nolateral workload set-labels --label key=value [--label key=value ...] <workload-id>
+nolateral workload set-mode <workload-id> visibility|simulation|enforced
+nolateral workload resend-snapshot <workload-id>
+nolateral workload retire <workload-id>
 ```
 
 - **`list`** prints every workload's id, hostname, labels, mode, sync state (with `ENFORCEMENT REMOVED` when its owned table is recorded absent, and `RETIRED` with the instant in place of the sync state for a retired workload), the inbound effective and desired revisions (`EFFECTIVE/DESIRED`), and when it was last seen.
@@ -243,8 +243,8 @@ innerwall workload retire <workload-id>
 ## policy
 
 ```sh
-innerwall policy render
-innerwall policy show <workload-id>
+nolateral policy render
+nolateral policy show <workload-id>
 ```
 
 - **`render`** forces a render of every workload and prints how many it rendered, how many changed and how many sets changed, then each changed workload with its new desired revision. Every write already renders; this is for recovery after a render failed, and for inspection.
@@ -255,10 +255,10 @@ innerwall policy show <workload-id>
 Stored flow windows, evidence gaps, and totals, read through the same queries as the operator surface (ADR-0019).
 
 ```sh
-innerwall flows list [--since 24h] [--until T] [--decision D] [--limit 200] <workload-id>
-innerwall flows rollup [--label key=value ...] [--decision D] [--since 24h] [--until T] [--group-by G ...]
-innerwall flows totals [--decision D] <workload-id>
-innerwall flows gaps [--label key=value ...] [--workload ID] [--since 24h] [--until T] [--limit 500]
+nolateral flows list [--since 24h] [--until T] [--decision D] [--limit 200] <workload-id>
+nolateral flows rollup [--label key=value ...] [--decision D] [--since 24h] [--until T] [--group-by G ...]
+nolateral flows totals [--decision D] <workload-id>
+nolateral flows gaps [--label key=value ...] [--workload ID] [--since 24h] [--until T] [--limit 500]
 ```
 
 - **`list`** prints one workload's windows, newest first: window, peer, source, service, decision, rule, connections, and bytes.
@@ -283,7 +283,7 @@ innerwall flows gaps [--label key=value ...] [--workload ID] [--since 24h] [--un
 ## version
 
 ```sh
-innerwall version
+nolateral version
 ```
 
 Prints the build's version ([versioning](versioning-and-install.md)). The `dev` command exists only in builds made with the `dev` build tag, for development; release builds do not carry it.

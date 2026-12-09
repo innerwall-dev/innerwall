@@ -18,7 +18,7 @@ The console's only global navigation. It is shadcn `Sidebar` with `collapsible="
   - background `surface-canvas` (flat with the page), with a right hairline `border-hairline`;
   - padding 0 8px 8px;
   - width `sidebar-width` 232 / `sidebar-width-collapsed` 56 / `sidebar-sheet` 280 (mobile).
-- **Brand row:** 48px tall, aligned with the header strip. The 22px mark (native size only, `logo-outline` and `logo-fill`, never the accent) plus "Innerwall" in `header-register` (13/20, 500, text-primary). Collapsed shows the mark only.
+- **Brand row:** 48px tall, aligned with the header strip. The 22px mark (native size only, `logo-outline` and `logo-fill`, never the accent) plus "NoLateral" in `header-register` (13/20, 500, text-primary). Collapsed shows the mark only.
 - **Items, in E1 order and without renames:**
 
 | Item | Lucide icon |
