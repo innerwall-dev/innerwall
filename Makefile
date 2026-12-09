@@ -3,14 +3,12 @@
 
 .PHONY: build build-noconsole test test-netns test-console lint vulncheck openapi proto sqlc console-api console ui dev seed reset drift tools migrate
 
-# The control plane's source directory is still cmd/innerwall; its binary
-# is named nolateral here, as in the release build.
 build:
-	CGO_ENABLED=0 go build -trimpath -o bin/nolateral ./cmd/innerwall
+	CGO_ENABLED=0 go build -trimpath -o bin/ ./cmd/nolateral
 	CGO_ENABLED=0 go build -trimpath -o bin/ ./cmd/nolateral-agent
 
 build-noconsole:
-	CGO_ENABLED=0 go build -trimpath -tags noconsole -o bin/nolateral ./cmd/innerwall
+	CGO_ENABLED=0 go build -trimpath -tags noconsole -o bin/ ./cmd/nolateral
 	CGO_ENABLED=0 go build -trimpath -tags noconsole -o bin/ ./cmd/nolateral-agent
 
 test:
@@ -53,13 +51,13 @@ dev:
 	scripts/dev.sh
 
 seed:
-	go run -tags dev ./cmd/innerwall dev seed
+	go run -tags dev ./cmd/nolateral dev seed
 
 reset:
-	go run -tags dev ./cmd/innerwall dev reset
+	go run -tags dev ./cmd/nolateral dev reset
 
 migrate:
-	go run ./cmd/innerwall migrate
+	go run ./cmd/nolateral migrate
 
 drift:
 	scripts/check-drift.sh

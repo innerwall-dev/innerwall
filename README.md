@@ -132,7 +132,7 @@ On another host, use the control plane's address in place of `localhost`; the ga
 |---|---|
 | `proto/` | Source of truth for the agent contract (ADR-0007, ADR-0015) |
 | `api/openapi.yaml` | The operator surface's contract, hand-authored (ADR-0021) |
-| `cmd/innerwall`, `cmd/nolateral-agent` | Control-plane and agent binaries |
+| `cmd/nolateral`, `cmd/nolateral-agent` | Control-plane and agent binaries |
 | `internal/` | Control-plane services and agent internals, one package per boundary |
 | `internal/store/` | Hand-written SQL, goose migrations, sqlc output (ADR-0006) |
 | `ui/` | The operator console: Vite + React, embedded into the control plane (ADR-0008) |

@@ -22,7 +22,7 @@ before:
 
 builds:
   - id: nolateral
-    main: ./cmd/innerwall
+    main: ./cmd/nolateral
     binary: nolateral
     env:
       - CGO_ENABLED=0

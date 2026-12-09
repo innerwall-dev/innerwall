@@ -140,7 +140,7 @@ export function stateDetail(w: Workload): string {
 // the agent reported it with its effective state. It is a field of its
 // own: nothing here reads it into the sync state, and a workload is synced
 // while its pass is pending (decision 16). The words are the command
-// line's (printReconciliation in cmd/innerwall/workload_status.go).
+// line's (printReconciliation in cmd/nolateral/workload_status.go).
 export type Reconciliation = NonNullable<DirectionSync["reconciliation"]>;
 export type ReconciliationState = Reconciliation["state"];
 export type ReconciliationCount = Reconciliation["counts"][number];

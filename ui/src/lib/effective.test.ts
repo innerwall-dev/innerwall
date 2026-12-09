@@ -10,7 +10,7 @@ import {
 	shortId,
 } from "./effective";
 
-// The phrases are the command line's (cmd/innerwall/workload_status.go),
+// The phrases are the command line's (cmd/nolateral/workload_status.go),
 // so the console and `nolateral workload status` name a set alike.
 describe("effective-state words", () => {
 	it("names a set by what it holds", () => {

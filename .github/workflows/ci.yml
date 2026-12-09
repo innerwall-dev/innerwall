@@ -72,7 +72,7 @@ jobs:
       # The stub build never needs Node; proving it compiles keeps Go-only
       # iteration honest.
       - run: make build-noconsole
-      - run: go build -tags dev ./cmd/innerwall
+      - run: go build -tags dev ./cmd/nolateral
 
   test:
     runs-on: ubuntu-latest

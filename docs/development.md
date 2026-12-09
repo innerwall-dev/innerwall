@@ -65,9 +65,9 @@ The review loop against a running control plane, from a checkout with Postgres r
 ```sh
 export NOLATERAL_DATABASE_URL=postgres://nolateral:nolateral@127.0.0.1:5432/nolateral?sslmode=disable
 make seed                                   # resets the database and loads the review fleet
-go run ./cmd/innerwall operator set-password --name "A. Rao"
+go run ./cmd/nolateral operator set-password --name "A. Rao"
 make console                                # builds ui/dist/
-go run ./cmd/innerwall serve --init-ca --site iad1
+go run ./cmd/nolateral serve --init-ca --site iad1
 ```
 
 Then open `https://127.0.0.1:8080/` and accept the generated certificate (its fingerprint is in the startup log). The seed is the fleet the store tests use (`internal/storetest`): three workloads in three states, a ruleset rendered onto them, two windows of flows, and three provisioning tokens (valid, revoked, and expired), so the screens show the same states the tests assert on. The `dev` subcommand is compiled in only with `-tags dev`, and `make seed` builds it that way; it resets every table, so point it only at a disposable database. The operator password is not part of the seed.
@@ -158,7 +158,7 @@ A snapshot builds every binary, archive, SBOM, the checksums file, and both imag
 ## Where things live
 
 ```
-cmd/innerwall/            control-plane main
+cmd/nolateral/            control-plane main
 cmd/nolateral-agent/      agent main
 api/openapi.yaml          the operator surface contract, hand-authored OpenAPI 3.1; api/vacuum-ruleset.yaml is its lint ruleset
 internal/api              operator surface: REST/JSON handlers (reads and writes), auth middleware, listener TLS

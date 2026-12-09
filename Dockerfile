@@ -22,7 +22,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 COPY --from=ui /src/ui/dist ./ui/dist
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/nolateral ./cmd/innerwall
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/nolateral ./cmd/nolateral
 RUN mkdir -p /out/state
 
 FROM gcr.io/distroless/static-debian12:nonroot
