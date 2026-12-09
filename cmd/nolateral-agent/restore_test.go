@@ -123,7 +123,7 @@ func TestStartWithEarlierFormatDesiredStateInstallsNothing(t *testing.T) {
 	if st := e.presence.Check(context.Background()); st != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
 		t.Fatalf("presence = %v, want absent", st)
 	}
-	if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, data) {
+	if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, data) { //nolint:gosec // the test's own temporary file
 		t.Fatalf("the persisted file was changed before any desired state was installed: %v", err)
 	}
 }

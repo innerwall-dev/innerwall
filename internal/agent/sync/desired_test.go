@@ -269,7 +269,7 @@ func TestEarlierFormatThroughTheDaemon(t *testing.T) {
 		!strings.Contains(eff.GetInbound().GetReason(), "of an earlier format") {
 		t.Fatalf("effective state before the first snapshot = %v", eff)
 	}
-	if got, err := os.ReadFile(path); len(a.k.Applied()) != 1 || err != nil || !bytes.Equal(got, data) {
+	if got, err := os.ReadFile(path); len(a.k.Applied()) != 1 || err != nil || !bytes.Equal(got, data) { //nolint:gosec // the test's own temporary file
 		t.Fatalf("something changed before the first snapshot: %v", err)
 	}
 
