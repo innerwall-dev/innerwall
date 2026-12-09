@@ -63,9 +63,9 @@ func newEarlierTableDriver(runner nft.Runner) *agentDriver {
 	return &agentDriver{
 		rec: reconcile.New(reconcile.Config{
 			Target: reconcile.HostTarget, Runner: runner,
-			File:    reconcile.File{Path: reconcile.FilePath(dir, reconcile.HostTarget)},
-			Earlier: reconcile.EarlierPolicyPath(dir), MarksPath: nft.MarksPath(dir),
-			Table: tableName, NflogGroup: nflogGroup, EarlierTable: nft.EarlierTable,
+			File:      reconcile.File{Path: reconcile.FilePath(dir, reconcile.HostTarget)},
+			MarksPath: nft.MarksPath(dir),
+			Table:     tableName, NflogGroup: nflogGroup, EarlierTable: nft.EarlierTable,
 		}),
 		sets: map[string]heldSet{},
 	}

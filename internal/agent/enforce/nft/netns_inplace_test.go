@@ -5,10 +5,10 @@ package nft_test
 // The in-place suite: activation changes the owned table without
 // replacing it, a refused transaction changes nothing, generations read
 // back from the kernel across a daemon restart, and an agent started onto
-// a table of another layout and an earlier-format policy file, staged
-// under this release's names, keeps that table enforcing until its first
-// snapshot, then rebuilds it once. It runs in the same topology, and the same way, as the rest of
-// the network-namespace suite.
+// a table of another layout and persisted desired state of an earlier
+// format keeps that table enforcing until its first snapshot, then
+// rebuilds it once. It runs in the same topology, and the same way, as
+// the rest of the network-namespace suite.
 
 import (
 	"bufio"
@@ -122,21 +122,19 @@ func TestInPlaceActivationInNamespace(t *testing.T) {
 }
 
 // TestEarlierLayoutInNamespace is the parent of the test of the one
-// rebuild of a table of another layout and of an earlier-format policy
-// file loading nothing (ADR-0024 decisions 8, 9). No release reaches this
-// state any more, since nothing of an earlier install is read (ADR-0025
-// decision 2): the test stages it under this release's table name and
-// allocation format. The target starts with a table in the earlier layout,
-// rendered by the earlier script form, the earlier release's policy file
-// and its mark allocation, and an agent of this release started on them,
-// which loads nothing and leaves the table as it is; the peer holds a
-// connection the earlier table admits and sees an echo across it, and the
-// earlier table still admits and refuses new connections. The first
-// snapshot rebuilds the table once in one transaction; the held connection
-// still echoes and still names the rule that admitted it, by the value
-// the earlier allocation gave it; new connections are admitted and refused
-// as before; the earlier file is gone; and the next changes are made in
-// place.
+// rebuild of a table of another layout and of persisted desired state of
+// an earlier format loading nothing (ADR-0024 decisions 8, 9). The target
+// starts with a table in an earlier layout, rendered by the earlier script
+// form, desired state of an earlier format and a mark allocation, and an
+// agent of this release started on them, which loads nothing and leaves
+// the table as it is; the peer holds a connection the earlier table
+// admits and sees an echo across it, and the earlier table still admits
+// and refuses new connections. The first snapshot rebuilds the table once
+// in one transaction; the held connection still echoes and still names
+// the rule that admitted it, by the value the allocation gave it; new
+// connections are admitted and refused as before; desired state of this
+// format is persisted in the file's place; and the next changes are made
+// in place.
 func TestEarlierLayoutInNamespace(t *testing.T) {
 	_, inNamespace := namespace(t)
 	child := newChild(t, inNamespace(os.Args[0], "-test.run=^TestNetnsRole$", "-test.v"), "legacy")
@@ -383,7 +381,7 @@ func runInPlaceRestart(t *testing.T) {
 	}
 }
 
-// legacyMark is the value the earlier allocation gave rule A: not the
+// legacyMark is the value the staged allocation gave rule A: not the
 // first value, so a rebuild that numbered rules afresh would show.
 const legacyMark = 3
 
@@ -443,13 +441,14 @@ func runLegacy(t *testing.T) {
 		}
 	}()
 
-	// What the earlier release left on the host: its table, its policy
-	// file and its mark allocation, which gave rule A the value legacyMark.
+	// The staged state: a table of an earlier layout, desired state of an
+	// earlier format, and a mark allocation that gave rule A the value
+	// legacyMark.
 	dir := os.Getenv(envStateDir)
 	if err := (nft.ExecRunner{}).Apply(ctx, legacyScript([]string{peerIP + "/32", heldIP + "/32"})); err != nil {
 		t.Fatalf("installing the earlier layout: %v", err)
 	}
-	if err := writeEarlierPolicyFile(dir); err != nil {
+	if err := writeEarlierFormatDesired(dir); err != nil {
 		t.Fatal(err)
 	}
 	alloc := nft.NewAllocator()
@@ -462,22 +461,18 @@ func runLegacy(t *testing.T) {
 	earlier := listing(t, "list", "table", "inet", tableName)
 
 	// The agent of this release starts on it: nothing is loaded from the
-	// earlier file, nothing is written to the kernel, and the target
-	// reports why.
+	// file, nothing is written to the kernel, and the target reports why.
 	runner := &recordingExec{}
 	agent := newAgentDriver(runner)
 	store := agent.rec
-	// The earlier table is in the kernel, so the reason says it keeps
-	// enforcing, and not that nothing is enforced.
-	const keepsEnforcing = "the table it installed keeps enforcing until the first snapshot"
-	if err := store.Restore(ctx); err == nil || !strings.Contains(err.Error(), keepsEnforcing) || strings.Contains(err.Error(), "nothing is enforced") {
-		t.Fatalf("restoring onto the earlier policy file with its table present = %v", err)
+	if err := store.Restore(ctx); !errors.Is(err, reconcile.ErrEarlierFormat) {
+		t.Fatalf("restoring onto desired state of an earlier format = %v", err)
 	}
 	if len(runner.applied()) != 0 || listing(t, "list", "table", "inet", tableName) != earlier {
 		t.Fatal("the start changed the earlier table")
 	}
-	if eff := store.Effective(ctx); eff.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN || !strings.Contains(eff.GetInbound().GetReason(), "earlier release") ||
-		!strings.Contains(eff.GetInbound().GetReason(), keepsEnforcing) || strings.Contains(eff.GetInbound().GetReason(), "nothing is enforced") {
+	if eff := store.Effective(ctx); eff.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN ||
+		!strings.Contains(eff.GetInbound().GetReason(), "of an earlier format") {
 		t.Fatalf("effective state before the first snapshot = %v", eff)
 	}
 	fmt.Println("READY legacy")
@@ -506,8 +501,8 @@ func runLegacy(t *testing.T) {
 	if d, id := store.Classify(liveMarkOn(t, heldIP, portEcho)); d != nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED || id != ruleA {
 		t.Fatalf("the held connection after the rebuild = %v %s, want rule A", d, id)
 	}
-	if _, err := os.Stat(reconcile.EarlierPolicyPath(dir)); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("the earlier policy file survived the first installed desired state: %v", err)
+	if h, err := (reconcile.File{Path: reconcile.FilePath(dir, reconcile.HostTarget)}).Load(); err != nil || h == nil {
+		t.Fatalf("the first installed desired state was not persisted in this format: %v", err)
 	}
 	// Rebuilt once: the next changes are made in place.
 	if err := agent.apply(ctx, enforced, ruleAEcho); err != nil || store.LastApply() != nft.ApplyUnchanged {

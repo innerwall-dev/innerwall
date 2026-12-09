@@ -21,12 +21,8 @@
 // admitted it across revisions and restarts.
 //
 // Nothing an earlier release left is carried over (ADR-0025 decision 2):
-// its state directory is not read, and a host moved from it starts with
-// no desired state and a new allocation. An earlier release's policy
-// file, found only when the agent is pointed at a state directory that
-// release wrote, is of an earlier format and loads nothing; the kernel is
-// left as it is, the target reports why, and the file is removed once a
-// desired state is installed (ADR-0024 decision 8). The earlier release's
-// table, which is not the owned table, is removed once the owned table is
-// installed (ADR-0025 decision 3).
+// its state directory is not read, nothing looks for its files, and a
+// host moved from it starts with no desired state and a new allocation.
+// The earlier release's table, which is not the owned table, is removed
+// once the owned table is installed (ADR-0025 decision 3).
 package reconcile
