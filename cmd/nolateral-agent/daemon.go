@@ -234,8 +234,11 @@ func restoreEnforcement(ctx context.Context, o daemonOptions, gaps *collect.Gaps
 		Earlier:   reconcile.EarlierPolicyPath(o.stateDir),
 		MarksPath: nft.MarksPath(o.stateDir),
 		Table:     o.table, NflogGroup: o.nflogGroup, Features: features,
-		OnApplied: e.presence.MarkInstalled,
-		Log:       log.With("loop", "reconcile"),
+		// The earlier release's table goes once the owned table is
+		// installed, never before.
+		EarlierTable: nft.EarlierTable,
+		OnApplied:    e.presence.MarkInstalled,
+		Log:          log.With("loop", "reconcile"),
 		// The reconciliation pass over tracked connections after a
 		// restrictive change (ADR-0024 decision 11): one worker per target
 		// from a bounded pool, its pending work recorded beside the

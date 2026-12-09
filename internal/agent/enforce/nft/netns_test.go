@@ -536,6 +536,8 @@ func TestNetnsRole(t *testing.T) {
 		runInPlaceRestart(t)
 	case "legacy":
 		runLegacy(t)
+	case "earlier-table":
+		runEarlierTable(t)
 	case "desired":
 		runDesired(t)
 	case "desired-restart":

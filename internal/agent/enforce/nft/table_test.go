@@ -39,3 +39,39 @@ func TestTablePresent(t *testing.T) {
 		t.Fatalf("parseTables = %q", got)
 	}
 }
+
+// removeRunner lists tables and records the scripts applied.
+type removeRunner struct {
+	Runner
+	tables  []string
+	applied []string
+}
+
+func (r *removeRunner) Tables(context.Context) ([]string, error) { return r.tables, nil }
+
+func (r *removeRunner) Apply(_ context.Context, script string) error {
+	r.applied = append(r.applied, script)
+	return nil
+}
+
+// TestRemoveTable removes a table only when the kernel holds it, by
+// name, in one script that names nothing else, and refuses an empty name,
+// which would mean the owned table.
+func TestRemoveTable(t *testing.T) {
+	ctx := context.Background()
+	runner := &removeRunner{tables: []string{"filter", DefaultTable}}
+	if removed, err := RemoveTable(ctx, runner, EarlierTable); err != nil || removed || len(runner.applied) != 0 {
+		t.Fatalf("absent: removed = %v, %v, applied %q", removed, err, runner.applied)
+	}
+	runner.tables = append(runner.tables, EarlierTable)
+	removed, err := RemoveTable(ctx, runner, EarlierTable)
+	if err != nil || !removed {
+		t.Fatalf("present: removed = %v, %v", removed, err)
+	}
+	if want := "table inet " + EarlierTable + " {}\ndelete table inet " + EarlierTable + "\n"; !slices.Equal(runner.applied, []string{want}) {
+		t.Fatalf("applied %q", runner.applied)
+	}
+	if _, err := RemoveTable(ctx, runner, ""); err == nil {
+		t.Fatal("an empty name was accepted")
+	}
+}
