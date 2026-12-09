@@ -544,15 +544,33 @@ func TestNetnsRole(t *testing.T) {
 		runDesiredRestart(t)
 	case "down":
 		// The presence read a heartbeat carries sees the table before the
-		// kill switch and its absence after (issue #64).
-		if present, err := nft.TablePresent(context.Background(), nil, tableName); err != nil || !present {
+		// kill switch and its absence after (issue #64). The host also
+		// still holds the earlier release's table, which the kill switch
+		// removes beside the owned one and names (K2).
+		ctx := context.Background()
+		if present, err := nft.TablePresent(ctx, nil, tableName); err != nil || !present {
 			t.Fatalf("table present before teardown = %v, %v", present, err)
 		}
-		if err := nft.Teardown(context.Background(), nil, nft.Options{Table: tableName}); err != nil {
+		if err := (nft.ExecRunner{}).Apply(ctx, earlierTableScript()); err != nil {
+			t.Fatalf("installing the earlier table: %v", err)
+		}
+		removal, err := nft.TeardownWithEarlier(ctx, nil, nft.Options{Table: tableName})
+		if err != nil {
 			t.Fatal(err)
 		}
-		if present, err := nft.TablePresent(context.Background(), nil, tableName); err != nil || present {
-			t.Fatalf("table present after teardown = %v, %v", present, err)
+		if removal.Unread != nil || len(removal.Removed) != 2 || removal.Removed[0] != tableName || removal.Removed[1] != nft.EarlierTable {
+			t.Fatalf("removal = %+v", removal)
+		}
+		for _, name := range []string{tableName, nft.EarlierTable} {
+			if present, err := nft.TablePresent(ctx, nil, name); err != nil || present {
+				t.Fatalf("table %s present after teardown = %v, %v", name, present, err)
+			}
+		}
+		// Run again on a host that holds neither, it removes nothing and
+		// says so.
+		removal, err = nft.TeardownWithEarlier(ctx, nil, nft.Options{Table: tableName})
+		if err != nil || removal.Unread != nil || len(removal.Removed) != 0 {
+			t.Fatalf("a second teardown = %+v, %v", removal, err)
 		}
 	default:
 		t.Fatalf("unknown role %q", os.Getenv(envRole))

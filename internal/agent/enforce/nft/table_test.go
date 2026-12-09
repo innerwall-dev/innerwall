@@ -44,10 +44,11 @@ func TestTablePresent(t *testing.T) {
 type removeRunner struct {
 	Runner
 	tables  []string
+	err     error
 	applied []string
 }
 
-func (r *removeRunner) Tables(context.Context) ([]string, error) { return r.tables, nil }
+func (r *removeRunner) Tables(context.Context) ([]string, error) { return r.tables, r.err }
 
 func (r *removeRunner) Apply(_ context.Context, script string) error {
 	r.applied = append(r.applied, script)
@@ -73,5 +74,38 @@ func TestRemoveTable(t *testing.T) {
 	}
 	if _, err := RemoveTable(ctx, runner, ""); err == nil {
 		t.Fatal("an empty name was accepted")
+	}
+}
+
+// TestTeardownWithEarlier (K2): the kill switch deletes the owned table
+// and the earlier release's table in one transaction, each whether or not
+// the kernel holds it, and says which were there; when the tables cannot
+// be read it deletes them all the same.
+func TestTeardownWithEarlier(t *testing.T) {
+	ctx := context.Background()
+	both := RenderTeardown(Options{}) + RenderTeardown(Options{Table: EarlierTable})
+	for _, tc := range []struct {
+		name   string
+		tables []string
+		want   []string
+	}{
+		{"both", []string{"filter", EarlierTable, DefaultTable}, []string{DefaultTable, EarlierTable}},
+		{"owned only", []string{"filter", DefaultTable}, []string{DefaultTable}},
+		{"earlier only", []string{EarlierTable}, []string{EarlierTable}},
+		{"neither", []string{"filter"}, nil},
+	} {
+		runner := &removeRunner{tables: tc.tables}
+		r, err := TeardownWithEarlier(ctx, runner, Options{})
+		if err != nil || r.Unread != nil || !slices.Equal(r.Removed, tc.want) {
+			t.Fatalf("%s: removal = %+v, %v; want %q", tc.name, r, err, tc.want)
+		}
+		if !slices.Equal(runner.applied, []string{both}) {
+			t.Fatalf("%s: applied %q", tc.name, runner.applied)
+		}
+	}
+	runner := &removeRunner{err: errors.New("nft: not found")}
+	r, err := TeardownWithEarlier(ctx, runner, Options{})
+	if err != nil || r.Unread == nil || r.Removed != nil || !slices.Equal(runner.applied, []string{both}) {
+		t.Fatalf("unreadable tables: removal = %+v, %v, applied %q", r, err, runner.applied)
 	}
 }

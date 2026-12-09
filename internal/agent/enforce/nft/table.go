@@ -65,3 +65,45 @@ func RemoveTable(ctx context.Context, runner Runner, table string) (bool, error)
 	}
 	return true, nil
 }
+
+// Removal is what TeardownWithEarlier did.
+type Removal struct {
+	// Removed names the tables that were in the kernel and are gone, the
+	// owned table first.
+	Removed []string
+	// Unread is why the tables the kernel held could not be read before
+	// the transaction; the tables were deleted all the same, and Removed
+	// is empty.
+	Unread error
+}
+
+// TeardownWithEarlier is the local kill switch on a host that may still
+// hold the earlier release's table: one transaction deletes the owned
+// table and the table named EarlierTable, each whether or not the kernel
+// holds it, and nothing else. The tables the kernel held are read first,
+// so the caller can say which were removed; when that read fails they
+// are deleted all the same, since the kill switch must always work.
+func TeardownWithEarlier(ctx context.Context, runner Runner, opts Options) (Removal, error) {
+	if runner == nil {
+		runner = ExecRunner{}
+	}
+	owned := opts.table()
+	names, listErr := runner.Tables(ctx)
+	script := RenderTeardown(opts)
+	if owned != EarlierTable {
+		script += RenderTeardown(Options{Table: EarlierTable})
+	}
+	if err := runner.Apply(ctx, script); err != nil {
+		return Removal{}, fmt.Errorf("removing the owned table: %w", err)
+	}
+	if listErr != nil {
+		return Removal{Unread: listErr}, nil
+	}
+	var r Removal
+	for _, name := range []string{owned, EarlierTable} {
+		if slices.Contains(names, name) && !slices.Contains(r.Removed, name) {
+			r.Removed = append(r.Removed, name)
+		}
+	}
+	return r, nil
+}
