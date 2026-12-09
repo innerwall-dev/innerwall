@@ -35,11 +35,9 @@ var ErrMarksExhausted = errors.New("nft: every connection-mark value is held by 
 var ErrCorruptMarksFile = errors.New("nft: persisted mark allocation is corrupt")
 
 // ErrReservedMark is returned when a persisted allocation gives a rule a
-// reserved value (ADR-0024 decision 13). An earlier release reserved one
-// value where this one reserves three; its allocation is not read
-// (ADR-0025 decision 2), and an allocation that gives a rule a reserved
-// value however it came to be is refused rather than let a rule write a
-// value that denies or that the pass never touches.
+// reserved value (ADR-0024 decision 13). An allocation that gives a rule a
+// reserved value, however it came to be, is refused rather than let a
+// rule write a value that denies or that the pass never touches.
 var ErrReservedMark = errors.New("nft: persisted mark allocation gives a rule a reserved value")
 
 var marksMagic = []byte("nolateral-marks-v1\n")
@@ -253,13 +251,6 @@ func loadAllocator(path string, limit uint32) (*Allocator, error) {
 	}
 	a := newAllocator(limit)
 	a.next, a.gen = f.Next, f.Generation
-	if a.next > limit+1 && a.next <= WouldBlockIndex && limit == uint32(MaxRules) {
-		// Every value below the would-block value was handed out, as an
-		// allocation kept under one reserved value would be, and no rule
-		// holds a reserved one: values reserved now are simply not handed
-		// out again.
-		a.next = limit + 1
-	}
 	if a.next < 1 || a.next > limit+1 {
 		return nil, fmt.Errorf("%w: %s: next value %d", ErrCorruptMarksFile, path, f.Next)
 	}

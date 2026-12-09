@@ -78,9 +78,9 @@ func newAgentDriver(runner nft.Runner) *agentDriver {
 	return &agentDriver{
 		rec: reconcile.New(reconcile.Config{
 			Target: reconcile.HostTarget, Runner: runner,
-			File:    reconcile.File{Path: reconcile.FilePath(dir, reconcile.HostTarget)},
-			Earlier: reconcile.EarlierPolicyPath(dir), MarksPath: nft.MarksPath(dir),
-			Table: tableName, NflogGroup: nflogGroup,
+			File:      reconcile.File{Path: reconcile.FilePath(dir, reconcile.HostTarget)},
+			MarksPath: nft.MarksPath(dir),
+			Table:     tableName, NflogGroup: nflogGroup,
 		}),
 		sets: map[string]heldSet{},
 	}
@@ -181,11 +181,11 @@ func peerSet(id string, s heldSet) *nolateralv1.PeerSet {
 		Generation: s.gen, Members: slices.Clone(s.members)}
 }
 
-// writeEarlierPolicyFile writes a policy file as the earlier release wrote
-// it: its magic line, a serialized policy, and a SHA-256 of the
-// serialization.
-func writeEarlierPolicyFile(dir string) error {
-	body := []byte("\x08\x01\x10\x03")
+// writeEarlierFormatDesired writes the host target's persisted desired
+// state in dir under the magic line of an earlier format, with a body and
+// a SHA-256 of it, so only its format keeps it from loading.
+func writeEarlierFormatDesired(dir string) error {
+	body := []byte("{}")
 	sum := sha256.Sum256(body)
-	return os.WriteFile(reconcile.EarlierPolicyPath(dir), append(append([]byte("innerwall-policy-v1\n"), body...), sum[:]...), 0o600)
+	return os.WriteFile(reconcile.FilePath(dir, reconcile.HostTarget), append(append([]byte("nolateral-desired-v1\n"), body...), sum[:]...), 0o600)
 }

@@ -1,9 +1,11 @@
 package sync_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io"
 	"log/slog"
 	"os"
@@ -21,9 +23,9 @@ import (
 // The daemon's desired-state path, over the model of the owned table:
 // every stream starts from a snapshot, every piece of desired state is
 // answered with effective state read back from the kernel, and an agent
-// started onto an earlier-format policy file and a table of another
-// layout, staged under this release's names, keeps that table enforcing
-// until its first snapshot rebuilds it.
+// started onto persisted desired state of an earlier format and a table
+// of another layout keeps that table enforcing until its first snapshot
+// rebuilds it.
 
 var quietLog = slog.New(slog.NewTextHandler(io.Discard, nil))
 
@@ -103,8 +105,8 @@ func newAgent(t *testing.T, features ...string) *agent {
 	a := &agent{dir: t.TempDir(), k: &nfttest.Kernel{}}
 	a.rec = reconcile.New(reconcile.Config{
 		Target: reconcile.HostTarget, Runner: a.k,
-		File:    reconcile.File{Path: reconcile.FilePath(a.dir, reconcile.HostTarget)},
-		Earlier: reconcile.EarlierPolicyPath(a.dir), MarksPath: nft.MarksPath(a.dir), Features: features,
+		File:      reconcile.File{Path: reconcile.FilePath(a.dir, reconcile.HostTarget)},
+		MarksPath: nft.MarksPath(a.dir), Features: features,
 		Sleep: func(context.Context, time.Duration) {}, Log: quietLog,
 	})
 	a.host = reconcile.NewHost(a.rec)
@@ -123,11 +125,6 @@ func connect(t *testing.T, srv *fakeServer) *conn {
 	}
 	c.send(t, helloAck(0, 0))
 	return c
-}
-
-func exists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
 }
 
 // TestDesiredStreamIsAnsweredWithEffectiveState: every piece is answered
@@ -190,8 +187,8 @@ func TestPieceBeforeSnapshotEndsTheStream(t *testing.T) {
 	}
 }
 
-// earlierLayout is a table in the earlier release's layout: no layout
-// marker, no generation map, one set per rule named from the rule.
+// earlierLayout is a table of an earlier layout: no layout marker, no
+// generation map, one set per rule named from the rule.
 const earlierLayout = `table inet nolateral {
 	set rule_a_tcp_v4 {
 		type ipv4_addr
@@ -206,30 +203,22 @@ const earlierLayout = `table inet nolateral {
 }
 `
 
-// keepsEnforcing is what the reason says of a target whose only persisted
-// state is the earlier release's policy file while the earlier table is
-// in the kernel.
-const keepsEnforcing = "the table it installed keeps enforcing until the first snapshot"
-
-// TestEarlierPolicyFileThroughTheDaemon is an agent started onto an
-// earlier release's policy file and a table of the earlier layout.
+// TestEarlierFormatThroughTheDaemon is an agent started onto persisted
+// desired state of an earlier format and a table of an earlier layout.
 // Nothing is loaded from the file and the kernel is left as it is: the
-// earlier table keeps enforcing, effective state on the stream is
-// UNKNOWN with the reason until the first snapshot, and the heartbeat
-// reports the table present. The first snapshot rebuilds the table in the
-// current layout in one transaction, numbering the rule with the value the
-// earlier allocation gave it, and only then is the earlier file removed
-// (ADR-0024 decisions 8, 9). The state is staged under this release's
-// table name and allocation format; since nothing of an earlier install
-// is read (ADR-0025 decision 2), only the policy file can be met outside
-// a test, by an agent pointed at an earlier state directory.
-func TestEarlierPolicyFileThroughTheDaemon(t *testing.T) {
+// table keeps enforcing, effective state on the stream is UNKNOWN with
+// the reason until the first snapshot, and the heartbeat reports the
+// table present. The first snapshot rebuilds the table in the current
+// layout in one transaction, numbering the rule with the value the
+// persisted allocation gave it, and persists desired state of this
+// format in the file's place (ADR-0024 decisions 8, 9).
+func TestEarlierFormatThroughTheDaemon(t *testing.T) {
 	srv, dial := startServer(t)
 	a := newAgent(t)
 	if err := a.k.Apply(context.Background(), earlierLayout); err != nil {
 		t.Fatal(err)
 	}
-	// The earlier allocation gave a/tcp the value 5.
+	// The persisted allocation gave a/tcp the value 5.
 	alloc := nft.NewAllocator()
 	if _, err := alloc.AllocateIDs([]string{"r1", "r2", "r3", "r4", "a/tcp"}, nil); err != nil {
 		t.Fatal(err)
@@ -237,13 +226,15 @@ func TestEarlierPolicyFileThroughTheDaemon(t *testing.T) {
 	if err := alloc.Save(nft.MarksPath(a.dir)); err != nil {
 		t.Fatal(err)
 	}
-	body := []byte("\x08\x05\x10\x03")
+	path := reconcile.FilePath(a.dir, reconcile.HostTarget)
+	body := []byte("{}")
 	sum := sha256.Sum256(body)
-	if err := os.WriteFile(reconcile.EarlierPolicyPath(a.dir), append(append([]byte("innerwall-policy-v1\n"), body...), sum[:]...), 0o600); err != nil {
+	data := append(append([]byte("nolateral-desired-v1\n"), body...), sum[:]...)
+	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := a.host.Restore(context.Background()); err == nil || !strings.Contains(err.Error(), keepsEnforcing) || strings.Contains(err.Error(), "nothing is enforced") {
-		t.Fatalf("restoring onto the earlier policy file with its table present = %v", err)
+	if err := a.host.Restore(context.Background()); !errors.Is(err, reconcile.ErrEarlierFormat) {
+		t.Fatalf("restoring onto desired state of an earlier format = %v", err)
 	}
 	if n := len(a.k.Applied()); n != 1 {
 		t.Fatalf("the restore wrote the kernel: %d transactions", n)
@@ -275,12 +266,11 @@ func TestEarlierPolicyFileThroughTheDaemon(t *testing.T) {
 		}
 	}
 	if eff := a.rec.Effective(context.Background()); eff.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN ||
-		!strings.Contains(eff.GetInbound().GetReason(), "earlier release") || !strings.Contains(eff.GetInbound().GetReason(), keepsEnforcing) ||
-		strings.Contains(eff.GetInbound().GetReason(), "nothing is enforced") {
+		!strings.Contains(eff.GetInbound().GetReason(), "of an earlier format") {
 		t.Fatalf("effective state before the first snapshot = %v", eff)
 	}
-	if len(a.k.Applied()) != 1 || !exists(reconcile.EarlierPolicyPath(a.dir)) {
-		t.Fatal("something changed before the first snapshot")
+	if got, err := os.ReadFile(path); len(a.k.Applied()) != 1 || err != nil || !bytes.Equal(got, data) { //nolint:gosec // the test's own temporary file
+		t.Fatalf("something changed before the first snapshot: %v", err)
 	}
 
 	c.send(t, desiredSnapshot(1))
@@ -293,12 +283,12 @@ func TestEarlierPolicyFileThroughTheDaemon(t *testing.T) {
 		t.Fatalf("the first snapshot was not one rebuild: %d transactions, kind %s", len(scripts), a.rec.LastApply())
 	}
 	if !strings.Contains(scripts[1], `"nolateral rule a/tcp mark 5"`) {
-		t.Fatalf("the rebuild did not keep the earlier mark of a/tcp:\n%s", scripts[1])
+		t.Fatalf("the rebuild did not keep the persisted mark of a/tcp:\n%s", scripts[1])
 	}
 	if tb := a.k.Snapshot(); tb.Comment != nft.LayoutMarker || !tb.HasGens || !tb.HasDirs {
 		t.Fatalf("the table is not in the current layout: %+v", tb)
 	}
-	if exists(reconcile.EarlierPolicyPath(a.dir)) {
-		t.Fatal("the earlier policy file survived the first installed desired state")
+	if h, err := (reconcile.File{Path: path}).Load(); err != nil || h == nil || h.Desired.Revision != 1 {
+		t.Fatalf("the first installed desired state was not persisted in this format: %v", err)
 	}
 }

@@ -407,9 +407,9 @@ func (c *convergence) enroll(role string) {
 	dir := c.t.TempDir()
 	a.rec = reconcile.New(reconcile.Config{
 		Target: reconcile.HostTarget, Runner: a.k,
-		File:    reconcile.File{Path: reconcile.FilePath(dir, reconcile.HostTarget)},
-		Earlier: reconcile.EarlierPolicyPath(dir), MarksPath: nft.MarksPath(dir),
-		Sleep: func(context.Context, time.Duration) {}, Log: c.quiet,
+		File:      reconcile.File{Path: reconcile.FilePath(dir, reconcile.HostTarget)},
+		MarksPath: nft.MarksPath(dir),
+		Sleep:     func(context.Context, time.Duration) {}, Log: c.quiet,
 	})
 	a.path = &watchedPath{inner: reconcile.NewHost(a.rec), barriers: map[uint64]map[string]uint64{}}
 	// No direction is ever active with a referenced set below its floor:

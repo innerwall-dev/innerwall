@@ -192,8 +192,18 @@ func TestReservedValuesRefused(t *testing.T) {
 		}
 	}
 
-	p := filepath.Join(dir, "earlier-exhausted")
+	// An allocation whose next value lies past the region is not one this
+	// agent writes, and is refused.
+	p := filepath.Join(dir, "past-the-region")
 	if err := os.WriteFile(p, sealMarks(t, marksFile{Next: WouldBlockIndex, Generation: 2, Rules: []marksRule{{ID: "a/tcp", Mark: 7, Generation: 2}}}), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadAllocator(p); !errors.Is(err, ErrCorruptMarksFile) {
+		t.Fatalf("an allocation whose next value is %#x: %v", WouldBlockIndex, err)
+	}
+
+	p = filepath.Join(dir, "exhausted")
+	if err := os.WriteFile(p, sealMarks(t, marksFile{Next: uint32(MaxRules) + 1, Generation: 2, Rules: []marksRule{{ID: "a/tcp", Mark: 7, Generation: 2}}}), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	b, err := LoadAllocator(p)
@@ -204,6 +214,6 @@ func TestReservedValuesRefused(t *testing.T) {
 	// longest ago, never a reserved one.
 	got, err := b.AllocateIDs([]string{"b/tcp"}, nil)
 	if err != nil || got["b/tcp"] != 7 {
-		t.Fatalf("after loading an exhausted earlier allocation: %v, %v", got, err)
+		t.Fatalf("after loading an exhausted allocation: %v, %v", got, err)
 	}
 }

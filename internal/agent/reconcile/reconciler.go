@@ -27,16 +27,6 @@ type Config struct {
 	Runner nft.Runner
 	// File is where the target's desired state persists.
 	File File
-	// Earlier is where, in a state directory, an agent of an earlier
-	// release kept its per-workload policy file. Such a file is of an
-	// earlier format, recognized and never read (ADR-0024 decision 8): it
-	// is on disk only when the agent is pointed at a state directory an
-	// earlier release wrote, which is not a supported move (ADR-0025
-	// decision 2). While it is on disk and no desired state is, the target
-	// loads nothing, leaves the kernel as it is, and reports what the
-	// owned table's presence says; the file is removed once a desired
-	// state has been activated. Empty for a target that has none.
-	Earlier string
 	// MarksPath is the target's mark allocation, saved before the kernel
 	// sees a rule (ADR-0024 decision 8). An earlier release's allocation
 	// is not read, so a host moved from it starts a new one (ADR-0025
@@ -130,9 +120,6 @@ type Reconciler struct {
 	// says a later attempt may succeed.
 	failure   string
 	transient bool
-	// earlier says the earlier release's policy file was on disk at
-	// Load and has not yet been removed.
-	earlier bool
 	// kind is how the last successful attempt reached the kernel.
 	kind nft.ApplyKind
 	// last is the effective state last returned, without its refusals.
@@ -204,10 +191,10 @@ func (r *Reconciler) Target() string { return r.cfg.Target }
 
 // Expected reports whether an owned table is expected in the kernel: the
 // target holds desired state, or had a persisted file at start that could
-// not be loaded, the earlier release's policy file included. A heartbeat
-// reports a missing table as absent only then, so a host rebooted between
-// an upgrade and its first synchronization reports enforcement absent
-// (ADR-0024 decisions 8, 17).
+// not be loaded. A heartbeat reports a missing table as absent only then,
+// so a host rebooted onto persisted state it cannot load reports
+// enforcement absent until its first synchronization (ADR-0024 decision
+// 8).
 func (r *Reconciler) Expected() bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -237,11 +224,8 @@ func (r *Reconciler) Restore(ctx context.Context) error {
 // earlier one loads nothing, and neither does state naming a required
 // feature this agent does not know (ADR-0024 decisions 8, 14): the error
 // is returned, and effective state says UNKNOWN with the reason until a
-// snapshot arrives. With no desired state on disk, an earlier release's
-// policy file, on disk only when the agent is pointed at a state
-// directory that release wrote, is recognized and loads nothing the same
-// way (ADR-0024 decision 8, ADR-0025 decision 2). The reason says what
-// the owned table's presence in the kernel implies (earlierReason).
+// snapshot arrives. Nothing outside the target's own files is read
+// (ADR-0025 decision 2).
 func (r *Reconciler) Load(ctx context.Context) (bool, error) {
 	r.loadMarks()
 	if r.cfg.Connections != nil {
@@ -255,23 +239,8 @@ func (r *Reconciler) Load(ctx context.Context) (bool, error) {
 			r.log.Info("a reconciliation pass is pending from before the restart; it resumes", "kind", kind)
 		}
 	}
-	earlier := r.cfg.Earlier != "" && (File{Path: r.cfg.Earlier}).Exists()
-	r.mu.Lock()
-	r.earlier = earlier
-	r.mu.Unlock()
 	if !r.cfg.File.Exists() {
-		if !earlier {
-			return false, nil
-		}
-		_, err := File{Path: r.cfg.Earlier}.Load()
-		if err == nil || errors.Is(err, ErrNewerFormat) {
-			err = fmt.Errorf("%w: %s", ErrCorrupt, r.cfg.Earlier)
-		}
-		err = fmt.Errorf("the policy file of an earlier release is loaded by no agent of this one; %s: %w", r.earlierReason(ctx), err)
-		r.mu.Lock()
-		defer r.mu.Unlock()
-		r.expected, r.loadErr = true, err
-		return false, err
+		return false, nil
 	}
 	h, err := r.cfg.File.Load()
 	r.mu.Lock()
@@ -293,24 +262,6 @@ func (r *Reconciler) Load(ctx context.Context) (bool, error) {
 	r.held = h
 	r.restored = true
 	return true, nil
-}
-
-// earlierReason says what the kernel holds for a target whose only
-// persisted state is the earlier release's policy file, which loads
-// nothing: the table the earlier agent installed while it is present, and
-// nothing at all once a reboot has removed it. The owned table is asked
-// for once, at Load, the way every heartbeat asks; a check that fails
-// claims neither.
-func (r *Reconciler) earlierReason(ctx context.Context) string {
-	present, err := nft.TablePresent(ctx, r.cfg.Runner, r.cfg.Table)
-	switch {
-	case err != nil:
-		return fmt.Sprintf("the owned table's state could not be read (%v), so whether the table it installed still enforces is not known", err)
-	case present:
-		return "the table it installed keeps enforcing until the first snapshot"
-	default:
-		return "no owned table is in the kernel, so nothing is enforced on this host until the first snapshot builds the table"
-	}
 }
 
 func (r *Reconciler) loadMarks() {
@@ -732,7 +683,6 @@ func (r *Reconciler) attempt(ctx context.Context) error {
 	}
 	r.prev = model
 	r.kind = kind
-	removeEarlier := activating && r.earlier
 	becameActive := activating && (held.Active == nil || held.Active.Revision != desired.Revision || held.Active.Mode != desired.Mode)
 	var save *Held
 	if becameActive && r.held == held {
@@ -747,19 +697,6 @@ func (r *Reconciler) attempt(ctx context.Context) error {
 		// desired revision in the kernel's direction map and knows anyway.
 		if err := r.cfg.File.Save(save); err != nil {
 			r.log.Warn("recording the activated revision on disk failed; the kernel records it", "error", err)
-		}
-	}
-	if removeEarlier {
-		// The earlier release's policy file goes only once a desired state
-		// is installed, so a crash before that still finds it and reports
-		// why nothing was loaded (ADR-0024 decision 8).
-		if err := (File{Path: r.cfg.Earlier}).Remove(); err != nil {
-			r.log.Warn("removing the earlier release's policy file failed; it is retried at the next activation", "error", err)
-		} else {
-			r.mu.Lock()
-			r.earlier = false
-			r.mu.Unlock()
-			r.log.Info("the earlier release's policy file is removed: a desired state is installed", "revision", target.Revision)
 		}
 	}
 	if kind != nft.ApplyUnchanged {

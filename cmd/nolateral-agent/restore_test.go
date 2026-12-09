@@ -87,50 +87,43 @@ func TestStartWithUnreadableDesiredStateInstallsNothing(t *testing.T) {
 	}
 }
 
-// earlierPolicyFile is a policy file as the earlier release wrote it: its
-// magic line, a serialized policy, and a SHA-256 of the serialization.
-func earlierPolicyFile(t *testing.T, stateDir string) {
-	t.Helper()
-	body := []byte("\x08\x05\x10\x03")
+// TestStartWithEarlierFormatDesiredStateInstallsNothing is a host
+// rebooted onto persisted desired state of an earlier format, with no
+// table in the kernel. Nothing is loaded from the file or installed in
+// its place, effective state is UNKNOWN with a reason that names the
+// format, as the start's log line does, the heartbeat reports
+// enforcement absent, and the file stays where it is (ADR-0024 decision
+// 8).
+func TestStartWithEarlierFormatDesiredStateInstallsNothing(t *testing.T) {
+	dir := t.TempDir()
+	path := reconcile.FilePath(dir, reconcile.HostTarget)
+	body := []byte("{}")
 	sum := sha256.Sum256(body)
-	data := append(append([]byte("innerwall-policy-v1\n"), body...), sum[:]...)
-	if err := os.WriteFile(reconcile.EarlierPolicyPath(stateDir), data, 0o600); err != nil {
+	data := append(append([]byte("nolateral-desired-v1\n"), body...), sum[:]...)
+	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-}
-
-// TestStartWithOnlyAnEarlierPolicyFileInstallsNothing is a host rebooted
-// after the agent was upgraded and before its first synchronization: no
-// table in the kernel and only the earlier release's policy file on disk.
-// Nothing is loaded from the file or installed in its place, effective
-// state is UNKNOWN with a reason that says nothing is enforced, as the
-// start's log line does, the heartbeat reports enforcement absent, and
-// the file stays until a desired state is installed (ADR-0024 decision
-// 17).
-func TestStartWithOnlyAnEarlierPolicyFileInstallsNothing(t *testing.T) {
-	dir := t.TempDir()
-	earlierPolicyFile(t, dir)
 	k := &nfttest.Kernel{}
 	var logged bytes.Buffer
 	o := restoreOptions(dir, k)
 	o.log = slog.New(slog.NewTextHandler(&logged, nil))
 	e := restoreEnforcement(context.Background(), o, &collect.Gaps{})
 	if len(k.Applied()) != 0 || k.Snapshot() != nil {
-		t.Fatal("something was installed from the earlier policy file")
+		t.Fatal("something was installed from desired state of an earlier format")
 	}
-	const nothing = "no owned table is in the kernel, so nothing is enforced on this host until the first snapshot builds the table"
+	const format = "of an earlier format"
 	eff := e.rec.Effective(context.Background())
 	if reason := eff.GetInbound().GetReason(); eff.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN ||
-		!strings.Contains(reason, "earlier release") || !strings.Contains(reason, nothing) || strings.Contains(reason, "keeps enforcing") {
+		!strings.Contains(reason, format) {
 		t.Fatalf("effective state = %v", eff)
 	}
-	if line := logged.String(); !strings.Contains(line, "PERSISTED DESIRED STATE NOT RESTORED") || !strings.Contains(line, nothing) || strings.Contains(line, "keeps enforcing") {
+	if line := logged.String(); !strings.Contains(line, "PERSISTED DESIRED STATE NOT RESTORED") || !strings.Contains(line, format) {
 		t.Fatalf("start log = %s", line)
 	}
 	if st := e.presence.Check(context.Background()); st != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
 		t.Fatalf("presence = %v, want absent", st)
 	}
-	if _, err := os.Stat(reconcile.EarlierPolicyPath(dir)); err != nil {
-		t.Fatalf("the earlier policy file was removed before any desired state was installed: %v", err)
+	if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, data) { //nolint:gosec // the test's own temporary file
+		t.Fatalf("the persisted file was changed before any desired state was installed: %v", err)
 	}
 }

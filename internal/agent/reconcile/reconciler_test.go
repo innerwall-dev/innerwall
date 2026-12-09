@@ -198,9 +198,9 @@ func TestTransientKernelFailureRetriesBoundedly(t *testing.T) {
 }
 
 // TestPersistedStateRefusedLoadsNothing writes, in the desired state's
-// place, a file with a bad checksum, one of a newer format, one of the
-// earlier desired-state format and one of the per-workload policy file's
-// format. Each loads nothing, leaves the kernel exactly as it is, is
+// place, a file with a bad checksum, one of a newer format, one of an
+// earlier format, one under a magic line this agent does not write and
+// one with no magic line at all. Each loads nothing, leaves the kernel exactly as it is, is
 // returned as its error, and is reported UNKNOWN with the reason; a good
 // file restores before anything else, building an absent table whole.
 func TestPersistedStateRefusedLoadsNothing(t *testing.T) {
@@ -220,7 +220,7 @@ func TestPersistedStateRefusedLoadsNothing(t *testing.T) {
 		"checksum": {tampered, ErrCorrupt},
 		"newer":    {append([]byte("nolateral-desired-v3\n"), body...), ErrNewerFormat},
 		"earlier":  {append([]byte("nolateral-desired-v1\n"), body...), ErrEarlierFormat},
-		"policy":   {append([]byte("innerwall-policy-v1\n"), body...), ErrEarlierFormat},
+		"other":    {append([]byte("nolateral-policy-v1\n"), body...), ErrCorrupt},
 		"foreign":  {[]byte("not a state file"), ErrCorrupt},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -313,50 +313,6 @@ func TestRestoreFailureWithNoTableReportsAbsent(t *testing.T) {
 	}
 	if st := p.Check(context.Background()); st != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
 		t.Fatalf("presence = %v, want absent", st)
-	}
-}
-
-// tablesUnreadable is a kernel whose list of tables cannot be read.
-type tablesUnreadable struct{ *nfttest.Kernel }
-
-func (tablesUnreadable) Tables(context.Context) ([]string, error) {
-	return nil, errors.New("listing tables: permission denied")
-}
-
-// TestEarlierPolicyFileWithTableStateUnreadable is a start onto only the
-// earlier release's policy file when the owned table's presence cannot be
-// read: nothing is loaded or installed, and the reason says the table's
-// state could not be read, claiming neither that the earlier table keeps
-// enforcing nor that nothing is enforced (ADR-0024 decision 8).
-func TestEarlierPolicyFileWithTableStateUnreadable(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(EarlierPolicyPath(dir), []byte("innerwall-policy-v1\nwhatever"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	k := &nfttest.Kernel{}
-	r := New(Config{
-		Target: HostTarget, Runner: tablesUnreadable{k}, File: File{Path: FilePath(dir, HostTarget)},
-		Earlier: EarlierPolicyPath(dir), MarksPath: nft.MarksPath(dir), Log: quiet,
-	})
-	check := func(what, text string) {
-		t.Helper()
-		if !strings.Contains(text, "earlier release") || !strings.Contains(text, "the owned table's state could not be read (listing tables: permission denied)") ||
-			strings.Contains(text, "keeps enforcing") || strings.Contains(text, "nothing is enforced") {
-			t.Fatalf("%s = %q", what, text)
-		}
-	}
-	loaded, err := r.Load(context.Background())
-	if loaded || err == nil {
-		t.Fatalf("load = %v, %v", loaded, err)
-	}
-	check("load error", err.Error())
-	eff := r.Effective(context.Background())
-	if eff.GetInbound().GetActivation() != unknown {
-		t.Fatalf("effective = %v", eff)
-	}
-	check("effective reason", eff.GetInbound().GetReason())
-	if len(k.Applied()) != 0 || !r.Expected() {
-		t.Fatalf("applied %d transactions, expected = %v", len(k.Applied()), r.Expected())
 	}
 }
 

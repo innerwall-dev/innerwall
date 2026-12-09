@@ -15,18 +15,16 @@ import (
 )
 
 // FormatVersion is the format of the persisted desired state this agent
-// writes and reads. Format 1 is the per-workload policy file of the
-// earlier release (magic `innerwall-policy-v1`, EarlierPolicyFileName),
-// which this agent recognizes and never reads; desired state per target is
-// format 2.
+// writes and reads. A file of any other format loads nothing (ADR-0024
+// decision 8).
 const FormatVersion = 2
 
 // The file starts with a magic line naming its format, so a file of
 // another format is told apart from a damaged one before its checksum is
-// read. The earlier release's policy file carries the product's earlier
-// name in its magic line, so both name prefixes are accepted.
+// read. A file whose first line is not this agent's magic line, whatever
+// wrote it, is not persisted desired state.
 var (
-	magicLine   = regexp.MustCompile(`^(?:nolateral|innerwall)-(desired|policy)-v([0-9]{1,9})\n`)
+	magicLine   = regexp.MustCompile(`^nolateral-desired-v([0-9]{1,9})\n`)
 	currentLine = []byte("nolateral-desired-v" + strconv.Itoa(FormatVersion) + "\n")
 )
 
@@ -47,15 +45,6 @@ var (
 // directory, beside the mark allocation.
 type File struct {
 	Path string
-}
-
-// EarlierPolicyFileName is the file in the agent state directory where the
-// earlier release persisted the host's per-workload policy (format 1).
-const EarlierPolicyFileName = "policy.bin"
-
-// EarlierPolicyPath returns the earlier release's policy file in stateDir.
-func EarlierPolicyPath(stateDir string) string {
-	return filepath.Join(stateDir, EarlierPolicyFileName)
 }
 
 // FilePath returns the path of target's desired state in stateDir.
@@ -99,10 +88,7 @@ func (f File) Load() (*Held, error) {
 	if m == nil {
 		return nil, fmt.Errorf("%w: %s: no magic line", ErrCorrupt, f.Path)
 	}
-	version := 1
-	if string(m[1]) == "desired" {
-		version, _ = strconv.Atoi(string(m[2]))
-	}
+	version, _ := strconv.Atoi(string(m[1]))
 	switch {
 	case version > FormatVersion:
 		return nil, fmt.Errorf("%w: %s is format %d and this agent reads format %d", ErrNewerFormat, f.Path, version, FormatVersion)
@@ -131,20 +117,6 @@ func (f File) Load() (*Held, error) {
 		h.Sets = map[string]*Set{}
 	}
 	return &h, nil
-}
-
-// Remove deletes the file; a missing file is not an error. The directory
-// is synced, so the removal survives a crash.
-func (f File) Remove() error {
-	if err := os.Remove(f.Path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("reconcile: removing %s: %w", f.Path, err)
-	}
-	d, err := os.Open(filepath.Dir(f.Path))
-	if err != nil {
-		return nil //nolint:nilerr // no directory, nothing to sync
-	}
-	defer func() { _ = d.Close() }()
-	return d.Sync()
 }
 
 // check validates a loaded state as strictly as one received from the
