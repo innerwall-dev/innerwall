@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/readmodel"
 )
 
 // paramError says which query parameter could not be read and why. It
@@ -51,7 +51,7 @@ func (q query) timestamp(name string) (time.Time, error) {
 	return t.UTC(), nil
 }
 
-func (q query) verdict(name string) (innerwallv1.PolicyDecision, error) {
+func (q query) verdict(name string) (nolateralv1.PolicyDecision, error) {
 	v, err := readmodel.ParseVerdict(q.text(name))
 	if err != nil {
 		return 0, &paramError{name, "one of observed, allowed, would_block, blocked"}
@@ -59,7 +59,7 @@ func (q query) verdict(name string) (innerwallv1.PolicyDecision, error) {
 	return v, nil
 }
 
-func (q query) direction(name string) (innerwallv1.Direction, error) {
+func (q query) direction(name string) (nolateralv1.Direction, error) {
 	d, err := policy.ParseDirection(q.text(name))
 	if err != nil {
 		return 0, &paramError{name, "one of inbound, outbound"}
@@ -67,10 +67,10 @@ func (q query) direction(name string) (innerwallv1.Direction, error) {
 	return d, nil
 }
 
-func (q query) mode(name string) (innerwallv1.EnforcementMode, error) {
+func (q query) mode(name string) (nolateralv1.EnforcementMode, error) {
 	s := q.text(name)
 	if s == "" {
-		return innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED, nil
+		return nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED, nil
 	}
 	m, err := policy.ParseMode(s)
 	if err != nil {
@@ -79,7 +79,7 @@ func (q query) mode(name string) (innerwallv1.EnforcementMode, error) {
 	return m, nil
 }
 
-func (q query) syncState(name string) (innerwallv1.SyncState, error) {
+func (q query) syncState(name string) (nolateralv1.SyncState, error) {
 	s, err := readmodel.ParseSyncState(q.text(name))
 	if err != nil {
 		return 0, &paramError{name, "one of synced, pending, degraded, offline"}

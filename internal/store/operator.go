@@ -9,8 +9,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/innerwall-dev/innerwall/internal/operator"
-	"github.com/innerwall-dev/innerwall/internal/store/db"
+	"github.com/nolateral/nolateral/internal/operator"
+	"github.com/nolateral/nolateral/internal/store/db"
 )
 
 var _ operator.Store = (*Store)(nil)

@@ -4,10 +4,10 @@ import (
 	"context"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
 )
 
 // RollupRequest asks for one grouped rollup. A zero From or To takes the
@@ -23,8 +23,8 @@ type RollupRequest struct {
 	From      time.Time
 	To        time.Time
 	GroupBy   flowstore.GroupBy
-	Verdict   innerwallv1.PolicyDecision
-	Direction innerwallv1.Direction
+	Verdict   nolateralv1.PolicyDecision
+	Direction nolateralv1.Direction
 	Workload  *identity.WorkloadID
 	Selector  policy.Selector
 	Endpoint  flowstore.Endpoint

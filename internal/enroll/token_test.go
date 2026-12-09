@@ -42,13 +42,13 @@ func TestHashTokenRejectsMalformed(t *testing.T) {
 	plain, _, _ := NewToken()
 	for _, s := range []string{
 		"",
-		"iw_",
+		"nl_",
 		strings.TrimPrefix(plain, TokenPrefix),
 		"IW_" + strings.TrimPrefix(plain, TokenPrefix),
 		plain + "x",
 		plain[:len(plain)-1],
-		"iw_" + strings.Repeat("A", 43) + "=",
-		"iw_not base64!",
+		"nl_" + strings.Repeat("A", 43) + "=",
+		"nl_not base64!",
 	} {
 		if _, err := HashToken(s); !errors.Is(err, ErrTokenMalformed) {
 			t.Errorf("HashToken(%q) err = %v, want ErrTokenMalformed", s, err)

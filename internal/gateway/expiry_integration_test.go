@@ -9,11 +9,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	"github.com/innerwall-dev/innerwall/internal/ca"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/gateway"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	"github.com/nolateral/nolateral/internal/ca"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/gateway"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // expiryLead is the lead the expiry tests run with: long enough to tell

@@ -8,7 +8,7 @@ import { mockSurface, operator, type Route, renderApp } from "@/test/harness";
 // A visibly synthetic secret: it has the token's prefix so the dialog
 // renders it as one, and is plainly not a credential, long enough that the
 // install line masks it.
-const secret = "iw_EXAMPLE-synthetic-not-a-token";
+const secret = "nl_EXAMPLE-synthetic-not-a-token";
 
 function surface(
 	tokens: () => ProvisioningToken[],
@@ -45,7 +45,7 @@ function rowOf(name: string): HTMLElement {
 describe("provisioning tokens", () => {
 	it("lists tokens by prefix and metadata, and a missing prefix as none", async () => {
 		surface(() => [
-			token({ name: "checkout-prod-image", prefix: "iw_Qm8x" }),
+			token({ name: "checkout-prod-image", prefix: "nl_Qm8x" }),
 			token({
 				name: "legacy-import",
 				prefix: null,
@@ -56,7 +56,7 @@ describe("provisioning tokens", () => {
 			}),
 			token({
 				name: "staging-trial",
-				prefix: "iw_h4Ra",
+				prefix: "nl_h4Ra",
 				labels: { env: "staging" },
 				state: "expired",
 				expires_at: minutesAgo(9 * 24 * 60),
@@ -71,7 +71,7 @@ describe("provisioning tokens", () => {
 		).toHaveTextContent("Provisioning tokens3");
 
 		const active = within(rowOf("checkout-prod-image"));
-		expect(active.getByText("iw_Qm8x…")).toBeInTheDocument();
+		expect(active.getByText("nl_Qm8x…")).toBeInTheDocument();
 		expect(active.getByText("active")).toBeInTheDocument();
 		expect(active.getByText("42")).toBeInTheDocument();
 		expect(active.getByText("3d ago")).toBeInTheDocument();
@@ -153,7 +153,7 @@ describe("mint dialog", () => {
 		let minted = false;
 		const listed = token({
 			name: "search-staging-image",
-			prefix: "iw_EXAM",
+			prefix: "nl_EXAM",
 			labels: { app: "search", env: "staging" },
 			use_count: 0,
 			last_used_at: null,
@@ -217,7 +217,7 @@ describe("mint dialog", () => {
 		expect(done).toHaveTextContent(
 			"This is the only time the plaintext is shown.",
 		);
-		expect(done).toHaveTextContent("--token iw_EXAM…ken");
+		expect(done).toHaveTextContent("--token nl_EXAM…ken");
 		// No advertised gateway address: the command keeps its placeholder
 		// and says where the value comes from.
 		expect(done).toHaveTextContent("--server <agent-gateway>");
@@ -274,7 +274,7 @@ describe("mint dialog", () => {
 		// Root, by the agent's full path, as every install document runs it:
 		// sudo's secure_path may not reach /usr/local/bin.
 		expect(done).toHaveTextContent(
-			"sudo /usr/local/bin/innerwall-agent enroll --server gw.iad1.example:8443",
+			"sudo /usr/local/bin/nolateral-agent enroll --server gw.iad1.example:8443",
 		);
 		// The CA certificate by the name every install document gives it.
 		expect(done).toHaveTextContent("--bootstrap-ca ca.crt");
@@ -292,7 +292,7 @@ describe("mint dialog", () => {
 					reply: {
 						status: 400,
 						problem: {
-							type: "urn:innerwall:problem:validation",
+							type: "urn:nolateral:problem:validation",
 							title: "Validation failed",
 							status: 400,
 							errors: [

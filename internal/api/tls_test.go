@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/api"
+	"github.com/nolateral/nolateral/internal/api"
 )
 
 func TestSelfSignedCertificateIsGeneratedLoggedAndPersisted(t *testing.T) {

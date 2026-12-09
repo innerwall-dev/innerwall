@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	"github.com/innerwall-dev/innerwall/internal/ca"
-	"github.com/innerwall-dev/innerwall/internal/ca/fileca"
-	"github.com/innerwall-dev/innerwall/internal/identity"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	"github.com/nolateral/nolateral/internal/ca"
+	"github.com/nolateral/nolateral/internal/ca/fileca"
+	"github.com/nolateral/nolateral/internal/identity"
 )
 
 // issue signs a fresh certificate for key with the given lifetime.
@@ -416,7 +416,7 @@ func TestRenewerNoticesExpiryOnElapsedTime(t *testing.T) {
 }
 
 // TestRenewerStopsWhenReenrolled enrolls the state directory again under
-// a running renewer, as `innerwall-agent enroll` over an expired
+// a running renewer, as `nolateral-agent enroll` over an expired
 // credential does: the renewer stops with ErrReenrolled rather than
 // renewing the old identity or writing its certificate beside the new
 // key.

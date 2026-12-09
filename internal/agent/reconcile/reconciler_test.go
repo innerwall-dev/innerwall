@@ -9,17 +9,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft/nfttest"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/enforce"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft/nfttest"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // baseline activates revision 1: rule a admits set A to port 80.
-func baseline(g *rig) *innerwallv1.EffectiveState {
+func baseline(g *rig) *nolateralv1.EffectiveState {
 	g.t.Helper()
 	eff := g.send(snap(desired(1, enforced, []string{"seg1"}, map[string]uint64{"A": 3}),
-		[]*innerwallv1.Segment{segment("seg1", tcpRule("a/tcp", 80, "A"))}, addrSet("A", 3, "10.0.0.1", "10.0.0.2")))
+		[]*nolateralv1.Segment{segment("seg1", tcpRule("a/tcp", 80, "A"))}, addrSet("A", 3, "10.0.0.1", "10.0.0.2")))
 	if eff.GetInbound().GetActivation() != committed || eff.GetInbound().GetRevision() != 1 {
 		g.t.Fatalf("baseline effective = %v", eff)
 	}
@@ -49,7 +49,7 @@ func TestActivationIsReadBackFromTheKernel(t *testing.T) {
 	if _, err := os.Stat(g.path()); err != nil {
 		t.Fatalf("desired state not persisted: %v", err)
 	}
-	if !strings.Contains(strings.Join(tb.Chains[nft.ChainName], "\n"), `"innerwall rule a/tcp mark 1"`) {
+	if !strings.Contains(strings.Join(tb.Chains[nft.ChainName], "\n"), `"nolateral rule a/tcp mark 1"`) {
 		t.Fatalf("chain = %v", tb.Chains[nft.ChainName])
 	}
 }
@@ -144,8 +144,8 @@ func TestUnknownRequiredFeatureChangesNothing(t *testing.T) {
 	baseline(g)
 	file, _ := os.ReadFile(g.path())
 	before := len(g.k.Applied())
-	for _, u := range []*innerwallv1.DesiredUpdate{
-		snap(desired(9, simulation, []string{"seg1"}, nil, "known-feature", "warp-drive"), []*innerwallv1.Segment{segment("seg1", tcpRule("a/tcp", 80, "A"))}, addrSet("A", 3)),
+	for _, u := range []*nolateralv1.DesiredUpdate{
+		snap(desired(9, simulation, []string{"seg1"}, nil, "known-feature", "warp-drive"), []*nolateralv1.Segment{segment("seg1", tcpRule("a/tcp", 80, "A"))}, addrSet("A", 3)),
 		pieceDesired(desired(9, simulation, []string{"seg1"}, nil, "warp-drive")),
 	} {
 		took, err := g.r.Accept(u)
@@ -218,8 +218,8 @@ func TestPersistedStateRefusedLoadsNothing(t *testing.T) {
 		want error
 	}{
 		"checksum": {tampered, ErrCorrupt},
-		"newer":    {append([]byte("innerwall-desired-v3\n"), body...), ErrNewerFormat},
-		"earlier":  {append([]byte("innerwall-desired-v1\n"), body...), ErrEarlierFormat},
+		"newer":    {append([]byte("nolateral-desired-v3\n"), body...), ErrNewerFormat},
+		"earlier":  {append([]byte("nolateral-desired-v1\n"), body...), ErrEarlierFormat},
 		"policy":   {append([]byte("innerwall-policy-v1\n"), body...), ErrEarlierFormat},
 		"foreign":  {[]byte("not a state file"), ErrCorrupt},
 	} {
@@ -294,7 +294,7 @@ func tablesEqual(a, b *nfttest.Table) bool {
 // the heartbeat's presence check reports the owned table absent.
 func TestRestoreFailureWithNoTableReportsAbsent(t *testing.T) {
 	g := newRig(t)
-	if err := os.WriteFile(g.path(), []byte("innerwall-desired-v9\nwhatever"), 0o600); err != nil {
+	if err := os.WriteFile(g.path(), []byte("nolateral-desired-v9\nwhatever"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := g.r.Restore(context.Background()); !errors.Is(err, ErrNewerFormat) {
@@ -311,7 +311,7 @@ func TestRestoreFailureWithNoTableReportsAbsent(t *testing.T) {
 		Installed: g.r.Expected,
 		Log:       quiet,
 	}
-	if st := p.Check(context.Background()); st != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
+	if st := p.Check(context.Background()); st != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
 		t.Fatalf("presence = %v, want absent", st)
 	}
 }
@@ -327,7 +327,7 @@ func (tablesUnreadable) Tables(context.Context) ([]string, error) {
 // earlier release's policy file when the owned table's presence cannot be
 // read: nothing is loaded or installed, and the reason says the table's
 // state could not be read, claiming neither that the earlier table keeps
-// enforcing nor that nothing is enforced (ADR-0024 decision 17).
+// enforcing nor that nothing is enforced (ADR-0024 decision 8).
 func TestEarlierPolicyFileWithTableStateUnreadable(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(EarlierPolicyPath(dir), []byte("innerwall-policy-v1\nwhatever"), 0o600); err != nil {
@@ -377,7 +377,7 @@ func TestRestartReadsBackWithoutApplying(t *testing.T) {
 		t.Fatalf("read back after a restart: %v", eff)
 	}
 	// Attribution survives the restart through the persisted allocation.
-	if d, id := r.Classify(nft.RuleMark(1)); d != innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED || id != "a/tcp" {
+	if d, id := r.Classify(nft.RuleMark(1)); d != nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED || id != "a/tcp" {
 		t.Fatalf("classify = %v %s", d, id)
 	}
 }
@@ -388,7 +388,7 @@ func TestRestartReadsBackWithoutApplying(t *testing.T) {
 func TestVisibilityHoldsDesiredStateAndInstallsOnlyObservation(t *testing.T) {
 	g := newRig(t)
 	eff := g.send(snap(desired(1, visibility, []string{"seg1"}, nil),
-		[]*innerwallv1.Segment{segment("seg1", tcpRule("a/tcp", 80, "A"))}, addrSet("A", 1, "10.0.0.1")))
+		[]*nolateralv1.Segment{segment("seg1", tcpRule("a/tcp", 80, "A"))}, addrSet("A", 1, "10.0.0.1")))
 	tb := g.k.Snapshot()
 	if eff.GetInbound().GetActivation() != committed || len(tb.Sets) != 0 || len(tb.Chains[nft.ObserveChainName]) != 1 || len(tb.Chains) != 1 {
 		t.Fatalf("visibility kernel: %+v effective %v", tb, eff)
@@ -405,10 +405,10 @@ func TestMalformedPiecesAreRefused(t *testing.T) {
 	baseline(g)
 	file, _ := os.ReadFile(g.path())
 	bad := addrSet("A", 4, "not-an-address")
-	for name, u := range map[string]*innerwallv1.DesiredUpdate{
+	for name, u := range map[string]*nolateralv1.DesiredUpdate{
 		"member":     pieceSet(bad),
-		"set id":     pieceSet(&innerwallv1.PeerSet{SetId: "short", ElementType: innerwallv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS, Reach: innerwallv1.Reach_REACH_EXACT, Generation: 1}),
-		"no mode":    pieceDesired(desired(5, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED, []string{"seg1"}, nil)),
+		"set id":     pieceSet(&nolateralv1.PeerSet{SetId: "short", ElementType: nolateralv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS, Reach: nolateralv1.Reach_REACH_EXACT, Generation: 1}),
+		"no mode":    pieceDesired(desired(5, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED, []string{"seg1"}, nil)),
 		"rule quote": pieceSegment(segment("seg9", tcpRule(`a"/tcp`, 80, "A"))),
 	} {
 		if took, err := g.r.Accept(u); took || err != nil {
@@ -442,7 +442,7 @@ func TestRestoreOntoMatchingKernelAppliesNothing(t *testing.T) {
 
 	// The set moves on disk only, as if the agent died before the kernel.
 	h := r.Held().clone()
-	h.Sets[sid("A")] = &Set{ID: sid("A"), Element: innerwallv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS, Reach: innerwallv1.Reach_REACH_EXACT, Generation: 4, Members: []string{"10.0.0.4"}}
+	h.Sets[sid("A")] = &Set{ID: sid("A"), Element: nolateralv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS, Reach: nolateralv1.Reach_REACH_EXACT, Generation: 4, Members: []string{"10.0.0.4"}}
 	if err := (File{Path: g.path()}).Save(h); err != nil {
 		t.Fatal(err)
 	}

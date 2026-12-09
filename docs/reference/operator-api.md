@@ -12,17 +12,17 @@ The operator surface is the control plane's public REST/JSON API: what the conso
 Every endpoint except `POST /api/v1/session` requires a credential, and both forms resolve to the one operator; authorization is binary.
 
 - **A session cookie**, set by `POST /api/v1/session` with the operator password. It lives seven days, is never extended, and is stored in Postgres, so it survives a control-plane restart. `DELETE /api/v1/session` ends it.
-- **An operator token**, presented as `Authorization: Bearer <token>`. Tokens are minted on the host (`innerwall operator token mint`) or through `POST /api/v1/operator-tokens`; the plaintext is shown once and only its digest is stored.
+- **An operator token**, presented as `Authorization: Bearer <token>`. Tokens are minted on the host (`nolateral operator token mint`) or through `POST /api/v1/operator-tokens`; the plaintext is shown once and only its digest is stored.
 
 ```sh
-curl -H "Authorization: Bearer $INNERWALL_OPERATOR_TOKEN" https://localhost:8080/api/v1/me
+curl -H "Authorization: Bearer $NOLATERAL_OPERATOR_TOKEN" https://localhost:8080/api/v1/me
 ```
 
 A request without a valid credential is `401 unauthenticated`. A request that is not a read is refused as `403 cross-origin` when a browser marks it as coming from another origin. No endpoint sets or resets the password: the command line on the host does that.
 
 ## Conventions
 
-- **Errors** are problem documents (`application/problem+json`) with a stable `type` (a URN under `urn:innerwall:problem:`) a client branches on. A `validation` problem carries `errors`, one finding per field to fix, each with a `path` into the request body, the stable name of the `rule` it breaks, and a `message`.
+- **Errors** are problem documents (`application/problem+json`) with a stable `type` (a URN under `urn:nolateral:problem:`) a client branches on. A `validation` problem carries `errors`, one finding per field to fix, each with a `path` into the request body, the stable name of the `rule` it breaks, and a `message`.
 - **Conditional writes.** Every authored object (ruleset, rule, service, address group) and a workload's label set carries an opaque `version`, also returned as the `ETag`. Updating or deleting one requires `If-Match` with that version: without it the write is `428 precondition-required`, and against a version that has moved it is `412 precondition-failed` with the current version. Creating needs no precondition.
 - **Cursors.** Unbounded reads page by an opaque `cursor`; a page carries `next_cursor`, null on the last page.
 - **Timestamps** are RFC 3339 in UTC; fields are `snake_case`.

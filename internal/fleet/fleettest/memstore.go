@@ -15,15 +15,15 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/fleet"
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/readmodel/readmodeltest"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/fleet"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/readmodel/readmodeltest"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // MemStore is the double. Exported fields are fixtures a test sets and
@@ -574,9 +574,9 @@ func (m *MemStore) inputs() *compiler.Inputs {
 
 // joined is every target's desired state joined with its sets, at a
 // version equal to its desired revision.
-func (m *MemStore) joined() map[identity.WorkloadID]*innerwallv1.WorkloadPolicy {
+func (m *MemStore) joined() map[identity.WorkloadID]*nolateralv1.WorkloadPolicy {
 	if m.effective == nil {
-		return map[identity.WorkloadID]*innerwallv1.WorkloadPolicy{}
+		return map[identity.WorkloadID]*nolateralv1.WorkloadPolicy{}
 	}
 	return compiler.JoinAll(m.effective)
 }
@@ -638,7 +638,7 @@ func (t *memTx) RecordModeChange(_ context.Context, rec *fleet.ModeChangeRecord)
 }
 
 // SetWorkloadModes implements fleet.ModeChangeTx.
-func (t *memTx) SetWorkloadModes(_ context.Context, ids []identity.WorkloadID, mode innerwallv1.EnforcementMode) (int, error) {
+func (t *memTx) SetWorkloadModes(_ context.Context, ids []identity.WorkloadID, mode nolateralv1.EnforcementMode) (int, error) {
 	t.m.mu.Lock()
 	defer t.m.mu.Unlock()
 	t.m.Writes++
@@ -756,7 +756,7 @@ func (m *MemStore) GetTarget(_ context.Context, id identity.WorkloadID) (*compil
 }
 
 // GetWorkloadPolicy returns a workload's rendered policy, or nil.
-func (m *MemStore) GetWorkloadPolicy(_ context.Context, id identity.WorkloadID) (*innerwallv1.WorkloadPolicy, error) {
+func (m *MemStore) GetWorkloadPolicy(_ context.Context, id identity.WorkloadID) (*nolateralv1.WorkloadPolicy, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	p, ok := m.joined()[id]
@@ -842,7 +842,7 @@ func (m *MemStore) CountWorkloadsByStatus(context.Context) ([]readmodel.StatusCo
 	at := map[readmodel.StatusCount]int{}
 	var out []readmodel.StatusCount
 	for i := range m.Workloads {
-		key := readmodel.StatusCount{SyncState: m.Workloads[i].SyncState, Removed: m.Workloads[i].OwnedTable == innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, Retired: m.Workloads[i].Retired()}
+		key := readmodel.StatusCount{SyncState: m.Workloads[i].SyncState, Removed: m.Workloads[i].OwnedTable == nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, Retired: m.Workloads[i].Retired()}
 		j, ok := at[key]
 		if !ok {
 			j = len(out)

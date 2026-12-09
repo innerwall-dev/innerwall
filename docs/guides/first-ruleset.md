@@ -49,7 +49,7 @@ A save conditioned on a ruleset version that has moved since you read it (someon
 
 ## On the command line
 
-The same ruleset, written as a document and created with `innerwall ruleset create`. The command line goes through the same admission and the same render as the console:
+The same ruleset, written as a document and created with `nolateral ruleset create`. The command line goes through the same admission and the same render as the console:
 
 ```json title="db-inbound.json"
 {
@@ -68,12 +68,12 @@ The same ruleset, written as a document and created with `innerwall ruleset crea
 ```
 
 ```sh
-innerwall service create --name postgres --entry tcp:5432
-innerwall address-group create --name corp --cidr 10.0.0.0/8
-innerwall ruleset create -f db-inbound.json
+nolateral service create --name postgres --entry tcp:5432
+nolateral address-group create --name corp --cidr 10.0.0.0/8
+nolateral ruleset create -f db-inbound.json
 ```
 
-The two definitions the rules name are created first, as the console creates them from the lists or from the rule's findings. The command line has no dry run of its own; the console's dry run reads the same stored rulesets. The document's fields are in the [command-line reference](../reference/innerwall-cli.md#ruleset).
+The two definitions the rules name are created first, as the console creates them from the lists or from the rule's findings. The command line has no dry run of its own; the console's dry run reads the same stored rulesets. The document's fields are in the [command-line reference](../reference/nolateral-cli.md#ruleset).
 
 ## Next
 

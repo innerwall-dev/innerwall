@@ -18,14 +18,14 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	"github.com/innerwall-dev/innerwall/internal/ca"
-	"github.com/innerwall-dev/innerwall/internal/ca/fileca"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/gateway"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	"github.com/nolateral/nolateral/internal/ca"
+	"github.com/nolateral/nolateral/internal/ca/fileca"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/gateway"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // issueAt signs a workload credential for key and id with the harness's
@@ -87,7 +87,7 @@ func newAgedHarness(t *testing.T, st enroll.Store, opts ...func(*gateway.Deps)) 
 	}
 	created := time.Now().Add(-30 * 24 * time.Hour)
 	tmpl := &x509.Certificate{
-		SerialNumber: serial, Subject: pkix.Name{CommonName: "Innerwall Root"},
+		SerialNumber: serial, Subject: pkix.Name{CommonName: "NoLateral Root"},
 		NotBefore: created, NotAfter: created.Add(fileca.DefaultRootTTL),
 		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign | x509.KeyUsageDigitalSignature,
 		BasicConstraintsValid: true, IsCA: true, MaxPathLenZero: true,
@@ -118,7 +118,7 @@ func newAgedHarness(t *testing.T, st enroll.Store, opts ...func(*gateway.Deps)) 
 // refusedSync opens a sync stream with cred and returns the refusal.
 func refusedSync(ctx context.Context, t *testing.T, h *harness, cred *tls.Certificate) error {
 	t.Helper()
-	stream, err := innerwallv1.NewAgentServiceClient(h.dial(t, cred)).Sync(ctx)
+	stream, err := nolateralv1.NewAgentServiceClient(h.dial(t, cred)).Sync(ctx)
 	if err != nil {
 		return err
 	}
@@ -129,7 +129,7 @@ func refusedSync(ctx context.Context, t *testing.T, h *harness, cred *tls.Certif
 // refusedFlows opens a flow report with cred and returns the refusal.
 func refusedFlows(ctx context.Context, t *testing.T, h *harness, cred *tls.Certificate) error {
 	t.Helper()
-	rf, err := innerwallv1.NewAgentServiceClient(h.dial(t, cred)).ReportFlows(ctx)
+	rf, err := nolateralv1.NewAgentServiceClient(h.dial(t, cred)).ReportFlows(ctx)
 	if err != nil {
 		return err
 	}

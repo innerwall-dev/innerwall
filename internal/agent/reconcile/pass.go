@@ -15,10 +15,10 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/collect/conntrack"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/collect/conntrack"
+	"github.com/nolateral/nolateral/internal/agent/enforce"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // The reconciliation pass over tracked connections (ADR-0024 decision 11).
@@ -149,7 +149,7 @@ type passState struct {
 	// snap is the state the last successful convergence left installed.
 	snap *passSnapshot
 	// status is the last pass's report, or PENDING.
-	status *innerwallv1.Reconciliation
+	status *nolateralv1.Reconciliation
 	// running says a pass is under way.
 	running bool
 }
@@ -160,7 +160,7 @@ func PendingPath(stateDir, target string) string {
 	return filepath.Join(stateDir, "reconcile-"+target+".bin")
 }
 
-var pendingMagic = []byte("innerwall-reconcile-v1\n")
+var pendingMagic = []byte("nolateral-reconcile-v1\n")
 
 type pendingRecord struct {
 	Target string `json:"target"`
@@ -237,8 +237,8 @@ func (r *Reconciler) loadPending() passKind {
 // passFor says what pass a transaction from old to next needs. old is nil
 // when what the kernel enforces is not known.
 func passFor(old, next *nft.Inbound) passKind {
-	nextEnforced := next.Mode == innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
-	oldEnforced := old != nil && old.Mode == innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
+	nextEnforced := next.Mode == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
+	oldEnforced := old != nil && old.Mode == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
 	switch {
 	case nextEnforced && (!oldEnforced || restrictive(old, next)):
 		return passFull
@@ -313,14 +313,14 @@ type judge struct {
 }
 
 type judgeRule struct {
-	protocol innerwallv1.Protocol
+	protocol nolateralv1.Protocol
 	ports    []nft.PortRange
 	hosts    map[netip.Addr]bool
 	prefixes []netip.Prefix
 }
 
 func newJudge(in *nft.Inbound) *judge {
-	j := &judge{enforced: in.Mode == innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED}
+	j := &judge{enforced: in.Mode == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED}
 	for _, r := range in.Rules {
 		jr := judgeRule{protocol: r.Protocol, ports: r.Ports, hosts: map[netip.Addr]bool{}}
 		for _, id := range r.Sets {
@@ -413,7 +413,7 @@ func classify(c conntrack.Conn, isLocal func(netip.Addr) bool, j *judge, kind pa
 		// it, and its replies are established traffic.
 		return keep
 	}
-	if c.Protocol == innerwallv1.Protocol_PROTOCOL_UNSPECIFIED {
+	if c.Protocol == nolateralv1.Protocol_PROTOCOL_UNSPECIFIED {
 		return skipAmbiguous
 	}
 	revoked := region == nft.RevokedIndex
@@ -462,8 +462,8 @@ func (r *Reconciler) RunPasses(ctx context.Context) {
 // RunPending runs passes until none is pending, or one fails, and returns
 // the last report; nil when nothing was pending. Changes that arrive while
 // a pass runs are coalesced into the next.
-func (r *Reconciler) RunPending(ctx context.Context) *innerwallv1.Reconciliation {
-	var last *innerwallv1.Reconciliation
+func (r *Reconciler) RunPending(ctx context.Context) *nolateralv1.Reconciliation {
+	var last *nolateralv1.Reconciliation
 	for {
 		r.mu.Lock()
 		kind, gen, snap := r.pass.pending, r.pass.pendingGen, r.pass.snap
@@ -512,23 +512,23 @@ func (r *Reconciler) RunPending(ctx context.Context) *innerwallv1.Reconciliation
 // were enforced, counts what it would revoke and delete in Revoked and
 // DeletionsAttempted, never calls SetMark or Delete, and leaves the pass
 // report alone; its StartedAt is the instant it read the table.
-func (r *Reconciler) runPass(ctx context.Context, kind passKind, snap *passSnapshot, dry bool) (*innerwallv1.Reconciliation, passEnd) {
+func (r *Reconciler) runPass(ctx context.Context, kind passKind, snap *passSnapshot, dry bool) (*nolateralv1.Reconciliation, passEnd) {
 	started := r.cfg.Now()
-	rc := &innerwallv1.Reconciliation{
-		State: innerwallv1.ReconciliationState_RECONCILIATION_STATE_RUNNING, Revision: snap.revision, StartedAt: timestamppb.New(started),
+	rc := &nolateralv1.Reconciliation{
+		State: nolateralv1.ReconciliationState_RECONCILIATION_STATE_RUNNING, Revision: snap.revision, StartedAt: timestamppb.New(started),
 	}
 	if !dry {
 		r.mu.Lock()
-		r.pass.status = proto.Clone(rc).(*innerwallv1.Reconciliation) //nolint:forcetypeassert // Clone returns its argument's type
+		r.pass.status = proto.Clone(rc).(*nolateralv1.Reconciliation) //nolint:forcetypeassert // Clone returns its argument's type
 		r.mu.Unlock()
 	}
-	finish := func(state innerwallv1.ReconciliationState, reason string, end passEnd) (*innerwallv1.Reconciliation, passEnd) {
+	finish := func(state nolateralv1.ReconciliationState, reason string, end passEnd) (*nolateralv1.Reconciliation, passEnd) {
 		rc.State, rc.Reason, rc.FinishedAt = state, reason, timestamppb.New(r.cfg.Now())
 		log, what := r.log.Info, "reconciliation pass ended"
 		if dry {
 			what = "promotion estimate counted with writes off"
 		}
-		if state != innerwallv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE {
+		if state != nolateralv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE {
 			log = r.log.Warn
 		}
 		log(what, "kind", kind, "state", state, "reason", reason, "revision", snap.revision,
@@ -546,7 +546,7 @@ func (r *Reconciler) runPass(ctx context.Context, kind passKind, snap *passSnaps
 	}
 	conns, err := r.cfg.Connections.List(ctx, mark, mask)
 	if err != nil {
-		return finish(innerwallv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE, "reading the tracked connections: "+err.Error(), passFailed)
+		return finish(nolateralv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE, "reading the tracked connections: "+err.Error(), passFailed)
 	}
 	if dry {
 		rc.StartedAt = timestamppb.New(r.cfg.Now())
@@ -573,13 +573,13 @@ func (r *Reconciler) runPass(ctx context.Context, kind passKind, snap *passSnaps
 			r.cfg.BeforeBatch(ctx)
 		}
 		if ctx.Err() != nil {
-			return finish(innerwallv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE, "the agent is stopping", passFailed)
+			return finish(nolateralv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE, "the agent is stopping", passFailed)
 		}
 		r.mu.Lock()
 		superseded := r.pass.seq != snap.seq
 		r.mu.Unlock()
 		if superseded {
-			return finish(innerwallv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE,
+			return finish(nolateralv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE,
 				"a newer installed state superseded the one the pass judged against; a pass against it follows", passSuperseded)
 		}
 		for _, c := range conns[start:min(start+r.cfg.PassBatch, len(conns))] {
@@ -619,9 +619,9 @@ func (r *Reconciler) runPass(ctx context.Context, kind passKind, snap *passSnaps
 		}
 	}
 	if end == passLimited {
-		return finish(innerwallv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE, reason, end)
+		return finish(nolateralv1.ReconciliationState_RECONCILIATION_STATE_INCOMPLETE, reason, end)
 	}
-	return finish(innerwallv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE, "", end)
+	return finish(nolateralv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE, "", end)
 }
 
 // recordPass raises the pending work for a transaction about to be
@@ -654,7 +654,7 @@ func (r *Reconciler) installed(model *nft.Inbound, revision uint64, applied, act
 	}
 	r.pass.snap = &passSnapshot{seq: r.pass.seq, revision: revision, model: model.Clone()}
 	switch {
-	case model.Mode != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION:
+	case model.Mode != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION:
 		r.est = estimateState{}
 	case activated && r.cfg.Connections != nil:
 		r.est.due = true
@@ -664,7 +664,7 @@ func (r *Reconciler) installed(model *nft.Inbound, revision uint64, applied, act
 		return
 	}
 	if !r.pass.running {
-		r.pass.status = &innerwallv1.Reconciliation{State: innerwallv1.ReconciliationState_RECONCILIATION_STATE_PENDING, Revision: revision}
+		r.pass.status = &nolateralv1.Reconciliation{State: nolateralv1.ReconciliationState_RECONCILIATION_STATE_PENDING, Revision: revision}
 	}
 	r.signal()
 }
@@ -679,11 +679,11 @@ func (r *Reconciler) signal() {
 
 // reconciliation is the pass report effective state carries; nil when no
 // pass has run or is pending. The caller holds the lock.
-func (r *Reconciler) reconciliation() *innerwallv1.Reconciliation {
+func (r *Reconciler) reconciliation() *nolateralv1.Reconciliation {
 	if r.pass.status == nil {
 		return nil
 	}
-	return proto.Clone(r.pass.status).(*innerwallv1.Reconciliation) //nolint:forcetypeassert // Clone returns its argument's type
+	return proto.Clone(r.pass.status).(*nolateralv1.Reconciliation) //nolint:forcetypeassert // Clone returns its argument's type
 }
 
 // The promotion estimate (ADR-0024 decision 12).
@@ -706,7 +706,7 @@ type estimateState struct {
 	due bool
 	// last is the last completed count; nil when none has completed since
 	// the agent started or the direction entered simulation.
-	last *innerwallv1.PromotionEstimate
+	last *nolateralv1.PromotionEstimate
 }
 
 // ScheduleEstimate schedules a count of the promotion estimate when the
@@ -715,7 +715,7 @@ type estimateState struct {
 func (r *Reconciler) ScheduleEstimate() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if snap := r.pass.snap; snap == nil || snap.model.Mode != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION || r.cfg.Connections == nil {
+	if snap := r.pass.snap; snap == nil || snap.model.Mode != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION || r.cfg.Connections == nil {
 		return
 	}
 	r.est.due = true
@@ -726,11 +726,11 @@ func (r *Reconciler) ScheduleEstimate() {
 // direction is simulated, and returns it; nil when none ran to its end. A
 // count that a newer installed state superseded is run again against it;
 // one that could not read the table waits for the next schedule.
-func (r *Reconciler) RunEstimate(ctx context.Context) *innerwallv1.PromotionEstimate {
+func (r *Reconciler) RunEstimate(ctx context.Context) *nolateralv1.PromotionEstimate {
 	for {
 		r.mu.Lock()
 		snap := r.pass.snap
-		if !r.est.due || snap == nil || snap.model.Mode != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION ||
+		if !r.est.due || snap == nil || snap.model.Mode != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION ||
 			r.cfg.Connections == nil || r.pass.running {
 			r.mu.Unlock()
 			return nil
@@ -762,20 +762,20 @@ func (r *Reconciler) RunEstimate(ctx context.Context) *innerwallv1.PromotionEsti
 			r.mu.Unlock()
 			continue
 		}
-		est := &innerwallv1.PromotionEstimate{
+		est := &nolateralv1.PromotionEstimate{
 			Revision: snap.revision, CountedAt: rc.GetStartedAt(), Revocations: rc.GetRevoked(), Incomplete: end == passLimited,
 		}
 		r.est.last = est
 		r.mu.Unlock()
-		return proto.Clone(est).(*innerwallv1.PromotionEstimate) //nolint:forcetypeassert // Clone returns its argument's type
+		return proto.Clone(est).(*nolateralv1.PromotionEstimate) //nolint:forcetypeassert // Clone returns its argument's type
 	}
 }
 
 // promotionEstimate is the estimate effective state carries; nil when
 // none. The caller holds the lock.
-func (r *Reconciler) promotionEstimate() *innerwallv1.PromotionEstimate {
+func (r *Reconciler) promotionEstimate() *nolateralv1.PromotionEstimate {
 	if r.est.last == nil {
 		return nil
 	}
-	return proto.Clone(r.est.last).(*innerwallv1.PromotionEstimate) //nolint:forcetypeassert // Clone returns its argument's type
+	return proto.Clone(r.est.last).(*nolateralv1.PromotionEstimate) //nolint:forcetypeassert // Clone returns its argument's type
 }

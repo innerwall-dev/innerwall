@@ -8,19 +8,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/collect/conntrack"
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft/nfttest"
-	"github.com/innerwall-dev/innerwall/internal/agent/reconcile"
-	agentsync "github.com/innerwall-dev/innerwall/internal/agent/sync"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/fleet"
-	"github.com/innerwall-dev/innerwall/internal/gateway"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/agent/collect/conntrack"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft/nfttest"
+	"github.com/nolateral/nolateral/internal/agent/reconcile"
+	agentsync "github.com/nolateral/nolateral/internal/agent/sync"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/fleet"
+	"github.com/nolateral/nolateral/internal/gateway"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // TestPromotionEstimateEndToEnd moves a workload holding two live
@@ -33,7 +33,7 @@ func TestPromotionEstimateEndToEnd(t *testing.T) {
 	st := storetest.Open(t)
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	h := newHarness(t, st, func(d *gateway.Deps) {
-		d.SyncConfig = &innerwallv1.SyncConfig{HeartbeatIntervalSeconds: 1, InventoryReportIntervalSeconds: 1, FlowAggregationWindowSeconds: 60, FlowBatchMaxRecords: 100}
+		d.SyncConfig = &nolateralv1.SyncConfig{HeartbeatIntervalSeconds: 1, InventoryReportIntervalSeconds: 1, FlowAggregationWindowSeconds: 60, FlowBatchMaxRecords: 100}
 		d.Log = quiet
 	})
 	ctx, cancel := context.WithTimeout(operatorContext(context.Background()), 90*time.Second)
@@ -47,9 +47,9 @@ func TestPromotionEstimateEndToEnd(t *testing.T) {
 	}
 	authoring := &policy.Authoring{Store: st, Renderer: renderer{h.engine}}
 	if err := authoring.CreateRuleset(ctx, &policy.Ruleset{Name: "web-to-db", Enabled: true, Scope: policy.Selector{"role": {"db"}}, Rules: []policy.Rule{{
-		Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+		Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 		Peers:   []policy.Peer{{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"web"}}}},
-		Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
+		Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
 	}}}); err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestPromotionEstimateEndToEnd(t *testing.T) {
 	// db holds a session from web-1, which the rule admits, and one from
 	// 10.0.0.30, which no rule admits.
 	session := func(id uint32, src string) conntrack.Conn {
-		return conntrack.Conn{ID: id, Proto: 6, Protocol: innerwallv1.Protocol_PROTOCOL_TCP,
+		return conntrack.Conn{ID: id, Proto: 6, Protocol: nolateralv1.Protocol_PROTOCOL_TCP,
 			Src: netip.MustParseAddr(src), Dst: netip.MustParseAddr("10.0.0.10"), SrcPort: 40000, DstPort: 5432}
 	}
 	conns := &trackedConns{conns: []conntrack.Conn{session(1, "10.0.0.20"), session(2, "10.0.0.30")}}
@@ -79,21 +79,21 @@ func TestPromotionEstimateEndToEnd(t *testing.T) {
 	}
 	daemon := agentsync.New(agentsync.Config{
 		Server: h.addr, Holder: holder, Desired: host, AgentVersion: "test", Log: quiet,
-		Facts:               func() *innerwallv1.HostFacts { return facts("db-1", "10.0.0.10/24") },
+		Facts:               func() *nolateralv1.HostFacts { return facts("db-1", "10.0.0.10/24") },
 		OnInventoryInterval: host.ScheduleEstimates,
 		BackoffBase:         5 * time.Millisecond, BackoffCap: 40 * time.Millisecond, HelloTimeout: 5 * time.Second,
 	})
 	go func() { _ = daemon.Run(ctx) }()
 
 	svc := fleetOver(st, h, h.gw)
-	setMode := func(mode innerwallv1.EnforcementMode) {
+	setMode := func(mode nolateralv1.EnforcementMode) {
 		t.Helper()
 		if _, err := svc.ChangeMode(ctx, fleet.ModeChangeRequest{WorkloadIDs: []identity.WorkloadID{db.id},
 			TargetMode: mode, ExpectedMatchCount: 1}, true); err != nil {
 			t.Fatal(err)
 		}
 	}
-	stored := func(what string, ok func(*innerwallv1.DirectionEffective) bool) *innerwallv1.DirectionEffective {
+	stored := func(what string, ok func(*nolateralv1.DirectionEffective) bool) *nolateralv1.DirectionEffective {
 		t.Helper()
 		deadline := time.Now().Add(30 * time.Second)
 		for {
@@ -111,9 +111,9 @@ func TestPromotionEstimateEndToEnd(t *testing.T) {
 		}
 	}
 
-	setMode(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION)
-	in := stored("simulated with an estimate", func(in *innerwallv1.DirectionEffective) bool {
-		return in.GetMode() == innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION && in.GetPromotionEstimate() != nil
+	setMode(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION)
+	in := stored("simulated with an estimate", func(in *nolateralv1.DirectionEffective) bool {
+		return in.GetMode() == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION && in.GetPromotionEstimate() != nil
 	})
 	est := in.GetPromotionEstimate()
 	if est.GetRevocations() != 1 || est.GetIncomplete() || est.GetRevision() != in.GetRevision() || est.GetCountedAt() == nil {
@@ -124,7 +124,7 @@ func TestPromotionEstimateEndToEnd(t *testing.T) {
 	}
 	// The count recurs at the inventory interval, with a later instant.
 	first := est.GetCountedAt().AsTime()
-	stored("counted again at the inventory interval", func(in *innerwallv1.DirectionEffective) bool {
+	stored("counted again at the inventory interval", func(in *nolateralv1.DirectionEffective) bool {
 		return in.GetPromotionEstimate().GetCountedAt().AsTime().After(first)
 	})
 	rec2, err := st.GetWorkloadRecord(ctx, db.id)
@@ -132,10 +132,10 @@ func TestPromotionEstimateEndToEnd(t *testing.T) {
 		t.Fatalf("workload read estimate = %+v, %v", rec2.Inbound.PromotionEstimate, err)
 	}
 
-	setMode(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED)
-	in = stored("enforced and reconciled", func(in *innerwallv1.DirectionEffective) bool {
-		return in.GetMode() == innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED &&
-			in.GetReconciliation().GetState() == innerwallv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE
+	setMode(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED)
+	in = stored("enforced and reconciled", func(in *nolateralv1.DirectionEffective) bool {
+		return in.GetMode() == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED &&
+			in.GetReconciliation().GetState() == nolateralv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE
 	})
 	if rc := in.GetReconciliation(); rc.GetRevoked() != est.GetRevocations() || conns.mark(2) != nft.RevokedMark || conns.mark(1) != 0 {
 		t.Fatalf("the pass after promotion = %v; the estimate was %d", rc, est.GetRevocations())

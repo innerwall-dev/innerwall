@@ -4,12 +4,12 @@ Direction, not dates. Ordering follows ADR-0001: visibility value first, enforce
 
 ## Shipped
 
-The milestones M1 to M5 shipped in v0.1.0; every release since, and what it carries, is on the [releases page](https://github.com/innerwall-dev/innerwall/releases).
+The milestones M1 to M5 shipped in v0.1.0; every release since, and what it carries, is on the [releases page](https://github.com/nolateral/nolateral/releases).
 
 ## Near-term priorities
 
 - Native packages (.deb/.rpm)
-- Modeling inbound connections to Docker published ports ([#176](https://github.com/innerwall-dev/innerwall/issues/176))
+- Modeling inbound connections to Docker published ports ([#176](https://github.com/nolateral/nolateral/issues/176))
 - Outbound enforcement (ADR-0010)
 - Broader platform coverage
 - Notifications
@@ -22,13 +22,13 @@ Each of these is a decision or a named gap in the record; none is implied to exi
 
 **Security and identity**
 - Duplicate-identity (cloned image) detection on connect, with forced re-enrollment (ADR-0004 as amended).
-- A server-side evidence guard on mode changes, refusing an unacknowledged promotion at the domain layer; today the gate lives in the console, and the command line and the surface say they are unguarded ([#256](https://github.com/innerwall-dev/innerwall/issues/256), ADR-0001 as amended).
+- A server-side evidence guard on mode changes, refusing an unacknowledged promotion at the domain layer; today the gate lives in the console, and the command line and the surface say they are unguarded ([#256](https://github.com/nolateral/nolateral/issues/256), ADR-0001 as amended).
 - The signing tripwire: an authenticity envelope for rendered policy before it transits anything but the mutually authenticated sync stream (ADR-0012, ADR-0018).
 
 **Agent**
 - A netlink address-change watch replacing the 30-second re-read of the host's addresses (ADR-0002 as amended).
 - Sampling, buffering to disk across restarts, and a whole-process memory budget (ADR-0011 as amended); reading the connection-table dump in bounded batches.
-- An installer that wraps `innerwall-agent enroll` and the daemon's service unit.
+- An installer that wraps `nolateral-agent enroll` and the daemon's service unit.
 - Outbound observation, which arrives with outbound enforcement (ADR-0010 as amended).
 
 **Operator surface and console**

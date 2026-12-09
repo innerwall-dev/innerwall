@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 var (
@@ -22,7 +22,7 @@ var (
 )
 
 func obs(at time.Time, src netip.Addr, port uint16, conns, bytes uint64) Observation {
-	return Observation{At: at, Src: src, Dst: dst, DstPort: port, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, Connections: conns, Bytes: bytes}
+	return Observation{At: at, Src: src, Dst: dst, DstPort: port, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, Connections: conns, Bytes: bytes}
 }
 
 // TestAggregatorCollapsesKeys checks that observations sharing a key fold
@@ -40,7 +40,7 @@ func TestAggregatorCollapsesKeys(t *testing.T) {
 	a.Add(obs(t0.Add(4*time.Second), src1, 443, 1, 0))
 	// Same tuple, different decision: a distinct key.
 	o := obs(t0.Add(6*time.Second), src1, 5432, 1, 0)
-	o.Decision = innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK
+	o.Decision = nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK
 	a.Add(o)
 	if a.Len() != 4 {
 		t.Fatalf("open keys = %d, want 4", a.Len())
@@ -60,7 +60,7 @@ func TestAggregatorCollapsesKeys(t *testing.T) {
 		t.Fatalf("first record = %v", r)
 	}
 	r = w.Records[1]
-	if r.GetDstPort() != 5432 || r.GetDecision() != innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED {
+	if r.GetDstPort() != 5432 || r.GetDecision() != nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED {
 		t.Fatalf("second record = %v", r)
 	}
 	if r.GetConnectionCount() != 2 || r.GetByteCount() != 4096 {
@@ -69,10 +69,10 @@ func TestAggregatorCollapsesKeys(t *testing.T) {
 	if !r.GetFirstSeen().AsTime().Equal(t0.Add(2*time.Second)) || !r.GetLastSeen().AsTime().Equal(t0.Add(9*time.Second)) {
 		t.Fatalf("seen = %v..%v", r.GetFirstSeen().AsTime(), r.GetLastSeen().AsTime())
 	}
-	if r.GetDirection() != innerwallv1.Direction_DIRECTION_INBOUND {
+	if r.GetDirection() != nolateralv1.Direction_DIRECTION_INBOUND {
 		t.Fatalf("direction = %v", r.GetDirection())
 	}
-	if w.Records[2].GetDecision() != innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK {
+	if w.Records[2].GetDecision() != nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK {
 		t.Fatalf("third record = %v", w.Records[2])
 	}
 	if w.Records[3].GetSrcAddress() != src2.String() || w.Records[3].GetByteCount() != 100 {
@@ -92,7 +92,7 @@ func TestAggregatorCollapsesKeys(t *testing.T) {
 func window(start time.Time, n int) *Window {
 	w := &Window{Start: start, End: start.Add(time.Minute)}
 	for i := 0; i < n; i++ {
-		w.Records = append(w.Records, &innerwallv1.FlowRecord{DstPort: uint32(i)}) //nolint:gosec // small
+		w.Records = append(w.Records, &nolateralv1.FlowRecord{DstPort: uint32(i)}) //nolint:gosec // small
 	}
 	return w
 }
@@ -138,7 +138,7 @@ func TestAggregatorBoundsOpenWindow(t *testing.T) {
 	if len(got) != 1 || got[0] != want {
 		t.Fatalf("gaps = %+v, want %+v", got, want)
 	}
-	if wire := got[0].Wire(); wire.GetKind() != innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_OVERFLOW || wire.GetCount() != 2 {
+	if wire := got[0].Wire(); wire.GetKind() != nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_WINDOW_OVERFLOW || wire.GetCount() != 2 {
 		t.Fatalf("wire gap = %v", wire)
 	}
 	if a.Len() != 0 || a.Dropped() != 0 {
@@ -260,7 +260,7 @@ func TestCollectorRotatesWindows(t *testing.T) {
 	if c.Window() != 30*time.Millisecond {
 		t.Fatalf("window = %v", c.Window())
 	}
-	c.SetConfig(&innerwallv1.SyncConfig{FlowAggregationWindowSeconds: 0})
+	c.SetConfig(&nolateralv1.SyncConfig{FlowAggregationWindowSeconds: 0})
 	if c.Window() != 30*time.Millisecond {
 		t.Fatal("a zero configured window replaced the current one")
 	}
@@ -277,7 +277,7 @@ func TestCollectorRotatesWindows(t *testing.T) {
 	if !w.End.After(w.Start) {
 		t.Fatalf("window bounds = %v..%v", w.Start, w.End)
 	}
-	c.SetConfig(&innerwallv1.SyncConfig{FlowAggregationWindowSeconds: 7})
+	c.SetConfig(&nolateralv1.SyncConfig{FlowAggregationWindowSeconds: 7})
 	if c.Window() != 7*time.Second {
 		t.Fatalf("window after config = %v", c.Window())
 	}

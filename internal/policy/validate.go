@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // Admission errors. Each is wrapped in a *ValidationError that names the
@@ -289,10 +289,10 @@ func join(path, field string) string {
 func validateRule(f *Findings, path string, r *Rule, refs References) {
 	f.carry(path, r.faults)
 	switch r.Direction {
-	case innerwallv1.Direction_DIRECTION_INBOUND:
-	case innerwallv1.Direction_DIRECTION_OUTBOUND:
+	case nolateralv1.Direction_DIRECTION_INBOUND:
+	case nolateralv1.Direction_DIRECTION_OUTBOUND:
 		f.add(join(path, "direction"), ErrDirectionOutbound, "")
-	case innerwallv1.Direction_DIRECTION_UNSPECIFIED:
+	case nolateralv1.Direction_DIRECTION_UNSPECIFIED:
 		f.add(join(path, "direction"), ErrDirectionUnspecified, "")
 	default:
 		f.add(join(path, "direction"), ErrDirectionUnspecified, fmt.Sprintf("unknown direction %d", r.Direction))
@@ -373,12 +373,12 @@ func validateSelector(f *Findings, path string, s Selector) {
 
 func validateEntry(f *Findings, path string, e *ServiceEntry) {
 	switch e.Protocol {
-	case innerwallv1.Protocol_PROTOCOL_TCP, innerwallv1.Protocol_PROTOCOL_UDP:
-	case innerwallv1.Protocol_PROTOCOL_ICMP:
+	case nolateralv1.Protocol_PROTOCOL_TCP, nolateralv1.Protocol_PROTOCOL_UDP:
+	case nolateralv1.Protocol_PROTOCOL_ICMP:
 		if len(e.Ports) > 0 {
 			f.add(path+".ports", ErrPortsOnPortless, "icmp")
 		}
-	case innerwallv1.Protocol_PROTOCOL_UNSPECIFIED:
+	case nolateralv1.Protocol_PROTOCOL_UNSPECIFIED:
 		f.add(path+".protocol", ErrBadProtocol, "")
 	default:
 		f.add(path+".protocol", ErrBadProtocol, fmt.Sprintf("unknown protocol %d", e.Protocol))

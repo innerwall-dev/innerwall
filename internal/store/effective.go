@@ -7,11 +7,11 @@ import (
 	"sort"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/store/db"
+	"github.com/nolateral/nolateral/internal/compiler"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/store/db"
 )
 
 // The persisted effective-state structure (ADR-0024 decisions 2, 3, 4,
@@ -19,7 +19,7 @@ import (
 // render's change names, in the render's transaction.
 
 // inbound is the direction column of every target row in this release.
-var inbound = int32(innerwallv1.Direction_DIRECTION_INBOUND)
+var inbound = int32(nolateralv1.Direction_DIRECTION_INBOUND)
 
 // LoadEffective implements compiler.Tx.
 func (t *renderTx) LoadEffective(ctx context.Context) (*compiler.Effective, error) {
@@ -76,7 +76,7 @@ func (t *renderTx) LoadEffective(ctx context.Context) (*compiler.Effective, erro
 		if r.Direction != inbound {
 			continue
 		}
-		d := &compiler.Desired{Revision: uint64(r.Revision), Segments: r.SegmentIds, Mode: innerwallv1.EnforcementMode(r.Mode)} //nolint:gosec // non-negative by construction
+		d := &compiler.Desired{Revision: uint64(r.Revision), Segments: r.SegmentIds, Mode: nolateralv1.EnforcementMode(r.Mode)} //nolint:gosec // non-negative by construction
 		if err := json.Unmarshal(r.Barrier, &d.Barrier); err != nil {
 			return nil, fmt.Errorf("store: barrier of %s: %w", r.WorkloadID, err)
 		}
@@ -97,7 +97,7 @@ func (t *renderTx) LoadEffective(ctx context.Context) (*compiler.Effective, erro
 		return nil, fmt.Errorf("store: listing workload basis: %w", err)
 	}
 	for _, r := range workloads {
-		b := &compiler.WorkloadBasis{Addresses: r.Addresses, Mode: innerwallv1.EnforcementMode(r.Mode)}
+		b := &compiler.WorkloadBasis{Addresses: r.Addresses, Mode: nolateralv1.EnforcementMode(r.Mode)}
 		if err := json.Unmarshal(r.Labels, &b.Labels); err != nil {
 			return nil, fmt.Errorf("store: basis labels of %s: %w", r.WorkloadID, err)
 		}

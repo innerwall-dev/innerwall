@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/authn"
+	"github.com/nolateral/nolateral/internal/authn"
 )
 
 // DefaultSessionTTL is the fixed lifetime of a session. It is set at

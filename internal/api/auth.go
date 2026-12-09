@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/authn"
-	"github.com/innerwall-dev/innerwall/internal/operator"
+	"github.com/nolateral/nolateral/internal/authn"
+	"github.com/nolateral/nolateral/internal/operator"
 )
 
 // SessionCookie is the name of the cookie that carries a session identifier.
-const SessionCookie = "innerwall_session"
+const SessionCookie = "nolateral_session"
 
 // publicRoutes are the only requests under the API prefix served without a
 // credential, named explicitly so a new endpoint cannot land on the
@@ -55,7 +55,7 @@ func (a *authentication) Middleware(next http.Handler) http.Handler {
 				http.SetCookie(w, clearSessionCookie())
 			}
 			a.log.Debug("operator request refused", "method", r.Method, "path", r.URL.Path, "reason", err)
-			w.Header().Set("WWW-Authenticate", `Bearer realm="innerwall"`)
+			w.Header().Set("WWW-Authenticate", `Bearer realm="nolateral"`)
 			writeProblem(w, problemUnauthenticated)
 			return
 		}

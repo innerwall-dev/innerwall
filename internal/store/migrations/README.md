@@ -13,7 +13,7 @@ already has, and a push to `main` that does the same.
 
 Naming: `NNNNN_short_description.sql`, starting at `00001`. Each file carries a
 `-- +goose Up` section and a `-- +goose Down` section. The files are embedded
-into the control plane and applied by `innerwall migrate`; sqlc compiles the
+into the control plane and applied by `nolateral migrate`; sqlc compiles the
 queries against the same files.
 
 Rules the first migrations must respect:

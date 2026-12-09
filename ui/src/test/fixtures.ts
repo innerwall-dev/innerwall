@@ -173,7 +173,7 @@ export function token(
 	serial += 1;
 	return {
 		id: `7f000000-0000-4000-8000-${String(serial).padStart(12, "0")}`,
-		prefix: "iw_Qm8x",
+		prefix: "nl_Qm8x",
 		name: `token-${serial}`,
 		labels: { app: "checkout", env: "prod" },
 		state: "valid",

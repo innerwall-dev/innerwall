@@ -3,32 +3,32 @@ package compiler_test
 import (
 	"testing"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
+	"github.com/nolateral/nolateral/internal/compiler"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
 )
 
-func rule(id string, peers ...string) *innerwallv1.ResolvedRule {
-	return &innerwallv1.ResolvedRule{RuleId: id, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, PeerCidrs: peers, Ports: []*innerwallv1.PortRange{{Start: 80, End: 80}}}
+func rule(id string, peers ...string) *nolateralv1.ResolvedRule {
+	return &nolateralv1.ResolvedRule{RuleId: id, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, PeerCidrs: peers, Ports: []*nolateralv1.PortRange{{Start: 80, End: 80}}}
 }
 
 func TestDryRunClassifiesTheDelta(t *testing.T) {
 	a, _ := identity.NewWorkloadID()
 	b, _ := identity.NewWorkloadID()
 	c, _ := identity.NewWorkloadID()
-	previous := map[identity.WorkloadID]*innerwallv1.WorkloadPolicy{
-		a: {Version: 3, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, InboundRules: []*innerwallv1.ResolvedRule{rule("r1/tcp", "10.0.0.1/32"), rule("r2/tcp", "10.0.0.2/32"), rule("r3/tcp", "10.0.0.3/32")}},
-		b: {Version: 1, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY},
+	previous := map[identity.WorkloadID]*nolateralv1.WorkloadPolicy{
+		a: {Version: 3, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, InboundRules: []*nolateralv1.ResolvedRule{rule("r1/tcp", "10.0.0.1/32"), rule("r2/tcp", "10.0.0.2/32"), rule("r3/tcp", "10.0.0.3/32")}},
+		b: {Version: 1, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY},
 	}
-	current := map[identity.WorkloadID]*innerwallv1.WorkloadPolicy{
+	current := map[identity.WorkloadID]*nolateralv1.WorkloadPolicy{
 		// r1 gains a peer (changed), r2 is gone (removed), r3 is
 		// untouched, r4 is new (added), and the mode moves.
-		a: {Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, InboundRules: []*innerwallv1.ResolvedRule{rule("r1/tcp", "10.0.0.1/32", "10.0.0.9/32"), rule("r3/tcp", "10.0.0.3/32"), rule("r4/tcp", "10.0.0.4/32")}},
+		a: {Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, InboundRules: []*nolateralv1.ResolvedRule{rule("r1/tcp", "10.0.0.1/32", "10.0.0.9/32"), rule("r3/tcp", "10.0.0.3/32"), rule("r4/tcp", "10.0.0.4/32")}},
 		// b is unchanged and not reported.
-		b: {Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY},
+		b: {Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY},
 		// c has no persisted policy: everything is added against the
 		// empty policy at version 0.
-		c: {Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, InboundRules: []*innerwallv1.ResolvedRule{rule("r5/tcp", "10.0.0.5/32")}},
+		c: {Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, InboundRules: []*nolateralv1.ResolvedRule{rule("r5/tcp", "10.0.0.5/32")}},
 	}
 	diffs := compiler.DryRun(previous, current)
 	if len(diffs) != 2 {
@@ -39,7 +39,7 @@ func TestDryRunClassifiesTheDelta(t *testing.T) {
 		byID[d.ID] = d
 	}
 	da := byID[a]
-	if da.Version != 3 || da.Mode == nil || da.Mode.From != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION || da.Mode.To != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED {
+	if da.Version != 3 || da.Mode == nil || da.Mode.From != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION || da.Mode.To != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED {
 		t.Fatalf("a = %+v", da)
 	}
 	if len(da.Added) != 1 || da.Added[0].GetRuleId() != "r4/tcp" || len(da.Removed) != 1 || da.Removed[0].GetRuleId() != "r2/tcp" {

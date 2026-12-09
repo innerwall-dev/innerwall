@@ -1,5 +1,5 @@
 // Package storetest opens the Postgres-backed store for tests. Tests that
-// need a database skip unless INNERWALL_TEST_DATABASE_URL is set; CI sets it
+// need a database skip unless NOLATERAL_TEST_DATABASE_URL is set; CI sets it
 // to a service container, and the local loop sets it to whatever Postgres
 // the developer has.
 package storetest
@@ -13,13 +13,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/innerwall-dev/innerwall/internal/store"
+	"github.com/nolateral/nolateral/internal/store"
 )
 
 // EnvDatabaseURL names the environment variable that points tests at a
 // database. The database is migrated and every table emptied before each
 // test that opens it, so it must be disposable.
-const EnvDatabaseURL = "INNERWALL_TEST_DATABASE_URL"
+const EnvDatabaseURL = "NOLATERAL_TEST_DATABASE_URL"
 
 // testLockKey is the session-level advisory lock every database test holds
 // for its duration. Test packages run in parallel processes against the one

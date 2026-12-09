@@ -10,13 +10,15 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce"
+	"github.com/nolateral/nolateral/internal/agent/enforce"
 )
 
 // MarksFileName is the file in the agent state directory, beside the
-// persisted desired state, that holds the mark allocation. The earlier
-// release wrote it under the same name and in the same format, so the
-// allocation carries over an upgrade (ADR-0024 decision 17).
+// persisted desired state, that holds the mark allocation. Nothing
+// carries over from an earlier release: its allocation lived in that
+// release's own state directory, which this agent does not read, and
+// carries a magic line that does not verify here, so a host moved from
+// it starts a new allocation (ADR-0025 decision 2).
 const MarksFileName = "marks.bin"
 
 // MarksPath returns the mark allocation's path inside a state directory.
@@ -34,12 +36,13 @@ var ErrCorruptMarksFile = errors.New("nft: persisted mark allocation is corrupt"
 
 // ErrReservedMark is returned when a persisted allocation gives a rule a
 // reserved value (ADR-0024 decision 13). An earlier release reserved one
-// value where this one reserves three, so an allocation that handed out
-// every value once may hold one; it is refused rather than let a rule
-// write a value that denies or that the pass never touches.
+// value where this one reserves three; its allocation is not read
+// (ADR-0025 decision 2), and an allocation that gives a rule a reserved
+// value however it came to be is refused rather than let a rule write a
+// value that denies or that the pass never touches.
 var ErrReservedMark = errors.New("nft: persisted mark allocation gives a rule a reserved value")
 
-var marksMagic = []byte("innerwall-marks-v1\n")
+var marksMagic = []byte("nolateral-marks-v1\n")
 
 // Allocator gives every resolved rule a stable value in the mark region
 // (ADR-0020). A rule keeps its value for as long as the allocation
@@ -251,9 +254,10 @@ func loadAllocator(path string, limit uint32) (*Allocator, error) {
 	a := newAllocator(limit)
 	a.next, a.gen = f.Next, f.Generation
 	if a.next > limit+1 && a.next <= WouldBlockIndex && limit == uint32(MaxRules) {
-		// Every value up to the earlier release's limit was handed out and
-		// no rule holds a reserved one: values reserved now are simply not
-		// handed out again.
+		// Every value below the would-block value was handed out, as an
+		// allocation kept under one reserved value would be, and no rule
+		// holds a reserved one: values reserved now are simply not handed
+		// out again.
 		a.next = limit + 1
 	}
 	if a.next < 1 || a.next > limit+1 {

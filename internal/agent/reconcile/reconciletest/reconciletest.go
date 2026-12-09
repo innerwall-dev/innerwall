@@ -7,9 +7,9 @@ import (
 	"io"
 	"log/slog"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft/nfttest"
-	"github.com/innerwall-dev/innerwall/internal/agent/reconcile"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft/nfttest"
+	"github.com/nolateral/nolateral/internal/agent/reconcile"
 )
 
 // NewHost returns the desired-state path for the host target, persisting

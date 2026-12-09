@@ -1,6 +1,6 @@
 # Third-party notices
 
-Innerwall's own source code is licensed under Apache-2.0 (see [LICENSE](LICENSE)). The control-plane binary also embeds the built console, which contains code and font files from third-party packages, each under its own license:
+NoLateral's own source code is licensed under Apache-2.0 (see [LICENSE](LICENSE)). The control-plane binary also embeds the built console, which contains code and font files from third-party packages, each under its own license:
 
 - **Fonts.** The console carries three font families as variable font files vendored in `ui/src/fonts/`, each beside its own license: Inter 4.001, © 2016 The Inter Project Authors (`ui/src/fonts/OFL-Inter.txt`), and Manrope 4.504, © 2019 The Manrope Project Authors (`ui/src/fonts/OFL-Manrope.txt`), both copied from the `@fontsource-variable/inter` and `@fontsource-variable/manrope` packages (5.3.0) with each package's license; and Source Code Pro 1.026, © 2023 Adobe, with Reserved Font Name 'Source' (`ui/src/fonts/OFL-SourceCodePro.txt`, Adobe's upstream license). All three are licensed under the [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/), not Apache-2.0.
 - **Code.** The console's production dependency tree (`ui/package.json` and what it pulls in) is under permissive licenses: MIT, ISC, BSD-3-Clause, 0BSD, and Apache-2.0.

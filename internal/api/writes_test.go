@@ -11,18 +11,18 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/api"
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/enroll/enrolltest"
-	"github.com/innerwall-dev/innerwall/internal/fleet"
-	"github.com/innerwall-dev/innerwall/internal/fleet/fleettest"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/readmodel/readmodeltest"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/api"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/enroll/enrolltest"
+	"github.com/nolateral/nolateral/internal/fleet"
+	"github.com/nolateral/nolateral/internal/fleet/fleettest"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/readmodel/readmodeltest"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // writeSurface is a surface with every domain behind it over one
@@ -52,24 +52,24 @@ func newWriteSurface(t *testing.T) *writeSurface {
 	ws.db, _ = identity.NewWorkloadID()
 	ws.cache, _ = identity.NewWorkloadID()
 	seen := now.Add(-time.Minute)
-	mk := func(id identity.WorkloadID, host, role, addr string, mode innerwallv1.EnforcementMode) registry.Workload {
-		return registry.Workload{ID: id, Hostname: host, Labels: []registry.Label{{Key: "env", Value: "prod"}, {Key: "role", Value: role}}, Addresses: []netip.Addr{netip.MustParseAddr(addr)}, Mode: mode, EnrolledAt: now.Add(-24 * time.Hour), LastSeenAt: &seen, SyncState: innerwallv1.SyncState_SYNC_STATE_SYNCED, CredentialExpiresAt: now.Add(20 * time.Hour)}
+	mk := func(id identity.WorkloadID, host, role, addr string, mode nolateralv1.EnforcementMode) registry.Workload {
+		return registry.Workload{ID: id, Hostname: host, Labels: []registry.Label{{Key: "env", Value: "prod"}, {Key: "role", Value: role}}, Addresses: []netip.Addr{netip.MustParseAddr(addr)}, Mode: mode, EnrolledAt: now.Add(-24 * time.Hour), LastSeenAt: &seen, SyncState: nolateralv1.SyncState_SYNC_STATE_SYNCED, CredentialExpiresAt: now.Add(20 * time.Hour)}
 	}
 	mem.Workloads = []registry.Workload{
-		mk(ws.web, "web-1", "web", "10.0.0.10", innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED),
-		mk(ws.db, "db-1", "db", "10.0.0.20", innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION),
-		mk(ws.cache, "cache-1", "cache", "10.0.0.30", innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY),
+		mk(ws.web, "web-1", "web", "10.0.0.10", nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED),
+		mk(ws.db, "db-1", "db", "10.0.0.20", nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION),
+		mk(ws.cache, "cache-1", "cache", "10.0.0.30", nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY),
 	}
 	clock := now
 	tick := func() time.Time { clock = clock.Add(time.Millisecond); return clock }
 	engine := &compiler.Engine{Store: mem, Now: tick}
 	authoring := &policy.Authoring{Store: mem, Renderer: fleettest.Renderer{Engine: engine}, Now: tick}
-	ws.service = policy.Service{Name: "postgres", Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}}}
+	ws.service = policy.Service{Name: "postgres", Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}}}
 	if err := authoring.CreateService(context.Background(), &ws.service); err != nil {
 		t.Fatal(err)
 	}
 	ws.ruleset = policy.Ruleset{Name: "web-to-db", Enabled: true, Scope: policy.Selector{"role": {"db"}}, Rules: []policy.Rule{{
-		Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true, Description: "postgres from web",
+		Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true, Description: "postgres from web",
 		Peers:      []policy.Peer{{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"web"}}}},
 		ServiceIDs: []uuid.UUID{ws.service.ID},
 	}}}
@@ -658,7 +658,7 @@ func TestTokenEndpoints(t *testing.T) {
 	// Operator tokens: symmetric, with a listing prefix, and the minted
 	// secret authenticates.
 	resp, body = s.call(t, http.MethodPost, "/api/v1/operator-tokens", jsonBody(map[string]any{"name": "ci"}), nil)
-	if resp.status != http.StatusCreated || !strings.HasPrefix(body["token"].(string), "iwo_") || body["expires_at"] != nil || body["prefix"] == nil || !strings.HasPrefix(body["token"].(string), body["prefix"].(string)) {
+	if resp.status != http.StatusCreated || !strings.HasPrefix(body["token"].(string), "nlo_") || body["expires_at"] != nil || body["prefix"] == nil || !strings.HasPrefix(body["token"].(string), body["prefix"].(string)) {
 		t.Fatalf("mint operator token: %d %v", resp.status, body)
 	}
 	minted, mintedID := body["token"].(string), body["id"].(string)

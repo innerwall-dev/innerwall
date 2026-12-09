@@ -6,21 +6,21 @@ import (
 
 	"github.com/google/uuid"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/store"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/store"
 )
 
 // Committed is the report of an agent whose kernel enforces revision,
 // the desired revision it holds, committed: the workload reads synced.
 func Committed(revision uint64) registry.EffectiveReport {
 	return registry.EffectiveReport{
-		State: innerwallv1.SyncState_SYNC_STATE_SYNCED, Committed: true,
-		Effective: &innerwallv1.EffectiveState{Target: "host", Inbound: &innerwallv1.DirectionEffective{
-			Direction: innerwallv1.Direction_DIRECTION_INBOUND, Revision: revision, DesiredRevision: revision,
-			Mode:       innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION,
-			Activation: innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED,
+		State: nolateralv1.SyncState_SYNC_STATE_SYNCED, Committed: true,
+		Effective: &nolateralv1.EffectiveState{Target: "host", Inbound: &nolateralv1.DirectionEffective{
+			Direction: nolateralv1.Direction_DIRECTION_INBOUND, Revision: revision, DesiredRevision: revision,
+			Mode:       nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION,
+			Activation: nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED,
 		}},
 	}
 }
@@ -30,10 +30,10 @@ func Committed(revision uint64) registry.EffectiveReport {
 // the workload reads degraded with the reason.
 func ApplyFailed(revision, desired uint64, reason string) registry.EffectiveReport {
 	return registry.EffectiveReport{
-		State: innerwallv1.SyncState_SYNC_STATE_DEGRADED, Detail: reason, ApplyFailed: true,
-		Effective: &innerwallv1.EffectiveState{Target: "host", Inbound: &innerwallv1.DirectionEffective{
-			Direction: innerwallv1.Direction_DIRECTION_INBOUND, Revision: revision, DesiredRevision: desired,
-			Activation: innerwallv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED, Reason: reason,
+		State: nolateralv1.SyncState_SYNC_STATE_DEGRADED, Detail: reason, ApplyFailed: true,
+		Effective: &nolateralv1.EffectiveState{Target: "host", Inbound: &nolateralv1.DirectionEffective{
+			Direction: nolateralv1.Direction_DIRECTION_INBOUND, Revision: revision, DesiredRevision: desired,
+			Activation: nolateralv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED, Reason: reason,
 		}},
 	}
 }

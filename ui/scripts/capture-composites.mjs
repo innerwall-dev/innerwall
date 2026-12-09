@@ -26,11 +26,11 @@
 // database has no operator password, for the login screen's
 // fresh-install state. For example, with a Postgres at $DB:
 //
-//   innerwall dev seed --database-url $DB/seeded --estate
-//   innerwall serve --database-url $DB/seeded --gateway-advertise-address localhost:8443 ...
-//   innerwall serve --database-url $DB/fresh --operator-listen :8090 --listen :8453 ...
-//   innerwall serve --database-url $DB/fresh --operator-listen :8100 --listen :8463 ...
-//   innerwall serve --database-url $DB/unset --operator-listen :8110 --listen :8473 ...
+//   nolateral dev seed --database-url $DB/seeded --estate
+//   nolateral serve --database-url $DB/seeded --gateway-advertise-address localhost:8443 ...
+//   nolateral serve --database-url $DB/fresh --operator-listen :8090 --listen :8453 ...
+//   nolateral serve --database-url $DB/fresh --operator-listen :8100 --listen :8463 ...
+//   nolateral serve --database-url $DB/unset --operator-listen :8110 --listen :8473 ...
 //   node ui/scripts/capture-composites.mjs --password ...
 //
 // The login failure scenes spend the throttling control plane's login
@@ -93,7 +93,7 @@ function loadPlaywright() {
 	}
 }
 
-const themeKey = "innerwall.console.theme";
+const themeKey = "nolateral.console.theme";
 
 // A scene is one screen state: where it is and how to reach it. cp names
 // the control plane it is captured on; an anonymous scene is captured
@@ -681,7 +681,7 @@ async function session(browser, base) {
 // the listing shows its non-secret prefix), but its response is rewritten
 // in the browser before the console renders it, so the plaintext on screen
 // is plainly not a credential.
-const syntheticSecret = "iw_EXAMPLE-synthetic-not-a-token";
+const syntheticSecret = "nl_EXAMPLE-synthetic-not-a-token";
 
 async function showSyntheticSecret(page) {
 	await page.route("**/api/v1/provisioning-tokens", async (route) => {

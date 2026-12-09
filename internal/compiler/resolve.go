@@ -7,11 +7,11 @@ import (
 
 	"github.com/google/uuid"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/rendered"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/rendered"
 )
 
 // resolution is the leaf work shared by the full derivation and the
@@ -75,12 +75,12 @@ func (r *resolution) rulesetRules(rs *policy.Ruleset) []SegmentRule {
 	for j := range rs.Rules {
 		rule := &rs.Rules[j]
 		// Inbound only (ADR-0010), as the oracle refuses anything else.
-		if !rule.Enabled || rule.Direction != innerwallv1.Direction_DIRECTION_INBOUND {
+		if !rule.Enabled || rule.Direction != nolateralv1.Direction_DIRECTION_INBOUND {
 			continue
 		}
 		sets := r.ruleSets(rule)
 		entries := expandServices(rule, r.services)
-		for _, proto := range []innerwallv1.Protocol{innerwallv1.Protocol_PROTOCOL_TCP, innerwallv1.Protocol_PROTOCOL_UDP, innerwallv1.Protocol_PROTOCOL_ICMP} {
+		for _, proto := range []nolateralv1.Protocol{nolateralv1.Protocol_PROTOCOL_TCP, nolateralv1.Protocol_PROTOCOL_UDP, nolateralv1.Protocol_PROTOCOL_ICMP} {
 			ports, ok := entries[proto]
 			if !ok {
 				continue
@@ -189,9 +189,9 @@ func canonicalPorts(in []policy.PortRange) []PortRange {
 	return slices.Compact(out)
 }
 
-func normalMode(m innerwallv1.EnforcementMode) innerwallv1.EnforcementMode {
-	if m == innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED {
-		return innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY
+func normalMode(m nolateralv1.EnforcementMode) nolateralv1.EnforcementMode {
+	if m == nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED {
+		return nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY
 	}
 	return m
 }
@@ -227,7 +227,7 @@ func groupDigest(g *policy.AddressGroup) string { return digest(g.CIDRs) }
 
 type ruleDigest struct {
 	ID         uuid.UUID
-	Direction  innerwallv1.Direction
+	Direction  nolateralv1.Direction
 	Enabled    bool
 	Peers      []policy.Peer
 	ServiceIDs []uuid.UUID
@@ -284,35 +284,35 @@ func barrierOf(e *Effective, segments []string) map[string]uint64 {
 // the same segment share its joined rules within one call.
 type joiner struct {
 	e    *Effective
-	memo map[string][]*innerwallv1.ResolvedRule
+	memo map[string][]*nolateralv1.ResolvedRule
 }
 
 func newJoiner(e *Effective) *joiner {
-	return &joiner{e: e, memo: map[string][]*innerwallv1.ResolvedRule{}}
+	return &joiner{e: e, memo: map[string][]*nolateralv1.ResolvedRule{}}
 }
 
 // policy is the WorkloadPolicy of one desired state, at version zero and
 // not yet in canonical form. Its rules are shared with every workload
 // holding the same segment: callers read it, and Canonical and Plan copy
 // before they return anything.
-func (j *joiner) policy(d *Desired) *innerwallv1.WorkloadPolicy {
-	p := &innerwallv1.WorkloadPolicy{Mode: d.Mode}
+func (j *joiner) policy(d *Desired) *nolateralv1.WorkloadPolicy {
+	p := &nolateralv1.WorkloadPolicy{Mode: d.Mode}
 	for _, sid := range d.Segments {
 		p.InboundRules = append(p.InboundRules, j.rules(sid)...)
 	}
 	return p
 }
 
-func (j *joiner) rules(segment string) []*innerwallv1.ResolvedRule {
+func (j *joiner) rules(segment string) []*nolateralv1.ResolvedRule {
 	if out, ok := j.memo[segment]; ok {
 		return out
 	}
-	var out []*innerwallv1.ResolvedRule
+	var out []*nolateralv1.ResolvedRule
 	if seg := j.e.Segments[segment]; seg != nil {
 		for _, rule := range seg.Rules {
-			rr := &innerwallv1.ResolvedRule{RuleId: rule.ID, Protocol: rule.Protocol}
+			rr := &nolateralv1.ResolvedRule{RuleId: rule.ID, Protocol: rule.Protocol}
 			for _, p := range rule.Ports {
-				rr.Ports = append(rr.Ports, &innerwallv1.PortRange{Start: p.Start, End: p.End})
+				rr.Ports = append(rr.Ports, &nolateralv1.PortRange{Start: p.Start, End: p.End})
 			}
 			for _, sid := range rule.Sets {
 				s := j.e.Sets[sid]
@@ -344,7 +344,7 @@ func memberPrefix(el ElementType, m string) string {
 // Join returns the WorkloadPolicy, at version zero, that one target's
 // desired state stands for: its segments' rules with each set reference
 // resolved to the set's members.
-func Join(e *Effective, d *Desired) *innerwallv1.WorkloadPolicy {
+func Join(e *Effective, d *Desired) *nolateralv1.WorkloadPolicy {
 	return rendered.Canonical(newJoiner(e).policy(d))
 }
 
@@ -378,9 +378,9 @@ func SetsOf(segments map[string]*Segment) []string {
 
 // JoinAll returns the WorkloadPolicy of every target in e, each at a
 // version equal to its desired revision.
-func JoinAll(e *Effective) map[identity.WorkloadID]*innerwallv1.WorkloadPolicy {
+func JoinAll(e *Effective) map[identity.WorkloadID]*nolateralv1.WorkloadPolicy {
 	j := newJoiner(e)
-	out := make(map[identity.WorkloadID]*innerwallv1.WorkloadPolicy, len(e.Targets))
+	out := make(map[identity.WorkloadID]*nolateralv1.WorkloadPolicy, len(e.Targets))
 	for id, d := range e.Targets {
 		p := rendered.Canonical(j.policy(d))
 		p.Version = d.Revision

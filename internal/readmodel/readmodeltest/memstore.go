@@ -11,13 +11,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // MemStore implements readmodel.Store over fixtures.
@@ -63,20 +63,20 @@ func (m *MemStore) GetTarget(_ context.Context, id identity.WorkloadID) (*compil
 // removed owned table or degraded, then offline, pending, synced, then
 // anything else. A removed table outranks every stored sync state, which
 // it leaves as recorded (issue #96).
-func SyncRank(s innerwallv1.SyncState, ownedTable innerwallv1.OwnedTableState) int32 {
-	if ownedTable == innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
+func SyncRank(s nolateralv1.SyncState, ownedTable nolateralv1.OwnedTableState) int32 {
+	if ownedTable == nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
 		return 0
 	}
 	switch s {
-	case innerwallv1.SyncState_SYNC_STATE_DEGRADED:
+	case nolateralv1.SyncState_SYNC_STATE_DEGRADED:
 		return 0
-	case innerwallv1.SyncState_SYNC_STATE_OFFLINE:
+	case nolateralv1.SyncState_SYNC_STATE_OFFLINE:
 		return 1
-	case innerwallv1.SyncState_SYNC_STATE_PENDING:
+	case nolateralv1.SyncState_SYNC_STATE_PENDING:
 		return 2
-	case innerwallv1.SyncState_SYNC_STATE_SYNCED:
+	case nolateralv1.SyncState_SYNC_STATE_SYNCED:
 		return 3
-	case innerwallv1.SyncState_SYNC_STATE_UNSPECIFIED:
+	case nolateralv1.SyncState_SYNC_STATE_UNSPECIFIED:
 		return 4
 	default:
 		return 4
@@ -98,7 +98,7 @@ func (m *MemStore) CountWorkloadsByStatus(context.Context) ([]readmodel.StatusCo
 	at := map[readmodel.StatusCount]int{}
 	var out []readmodel.StatusCount
 	for i := range m.Workloads {
-		key := readmodel.StatusCount{SyncState: m.Workloads[i].SyncState, Removed: m.Workloads[i].OwnedTable == innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, Retired: m.Workloads[i].Retired()}
+		key := readmodel.StatusCount{SyncState: m.Workloads[i].SyncState, Removed: m.Workloads[i].OwnedTable == nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT, Retired: m.Workloads[i].Retired()}
 		j, ok := at[key]
 		if !ok {
 			j = len(out)
@@ -270,7 +270,7 @@ func (f *MemFlows) Rollup(context.Context, flowstore.RollupQuery) ([]flowstore.R
 }
 
 // ListTotals implements flowstore.FlowStore.
-func (f *MemFlows) ListTotals(context.Context, identity.WorkloadID, innerwallv1.PolicyDecision) ([]flowstore.Total, error) {
+func (f *MemFlows) ListTotals(context.Context, identity.WorkloadID, nolateralv1.PolicyDecision) ([]flowstore.Total, error) {
 	return nil, ErrUnsupported
 }
 

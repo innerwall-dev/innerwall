@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 const tcpTable = `  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
@@ -14,7 +14,7 @@ const tcpTable = `  sl  local_address rem_address   st tx_queue rx_queue tr tm->
 `
 
 func TestParseTable(t *testing.T) {
-	got := parseTable(strings.NewReader(tcpTable), innerwallv1.Protocol_PROTOCOL_TCP, tcpListen)
+	got := parseTable(strings.NewReader(tcpTable), nolateralv1.Protocol_PROTOCOL_TCP, tcpListen)
 	if len(got) != 2 {
 		t.Fatalf("sockets = %+v", got)
 	}
@@ -22,7 +22,7 @@ func TestParseTable(t *testing.T) {
 		t.Fatalf("sockets = %+v", got)
 	}
 	// Without a state filter every row is a socket (the UDP case).
-	if all := parseTable(strings.NewReader(tcpTable), innerwallv1.Protocol_PROTOCOL_UDP, ""); len(all) != 3 {
+	if all := parseTable(strings.NewReader(tcpTable), nolateralv1.Protocol_PROTOCOL_UDP, ""); len(all) != 3 {
 		t.Fatalf("unfiltered sockets = %+v", all)
 	}
 }

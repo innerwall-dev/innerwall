@@ -1,4 +1,4 @@
-module github.com/innerwall-dev/innerwall
+module github.com/nolateral/nolateral
 
 go 1.26.11
 

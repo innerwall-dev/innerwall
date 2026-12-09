@@ -5,14 +5,14 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/authn"
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/fleet"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/store"
+	"github.com/nolateral/nolateral/internal/authn"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/fleet"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/store"
 )
 
 // RetiredHost is the hostname of the workload SeedRetired retires.
@@ -39,7 +39,7 @@ func SeedRetired(ctx context.Context, s *store.Store, f *Fleet) (identity.Worklo
 		return id, err
 	}
 	addr := netip.MustParseAddr("10.80.0.11")
-	facts := &innerwallv1.HostFacts{Hostname: RetiredHost, Os: &innerwallv1.OsInfo{Family: "linux", Name: "debian", Version: "13", KernelVersion: "6.12", Architecture: "amd64"}, Interfaces: []*innerwallv1.NetworkInterface{{Name: "eth0", Addresses: []string{addr.String() + "/16"}}}}
+	facts := &nolateralv1.HostFacts{Hostname: RetiredHost, Os: &nolateralv1.OsInfo{Family: "linux", Name: "debian", Version: "13", KernelVersion: "6.12", Architecture: "amd64"}, Interfaces: []*nolateralv1.NetworkInterface{{Name: "eth0", Addresses: []string{addr.String() + "/16"}}}}
 	if _, err := s.RecordFacts(ctx, id, facts, enrolled); err != nil {
 		return id, err
 	}
@@ -49,7 +49,7 @@ func SeedRetired(ctx context.Context, s *store.Store, f *Fleet) (identity.Worklo
 	if err := s.RecordRenewal(ctx, id, RetiredHost+"-2", renewed.Add(24*time.Hour), renewed, nil); err != nil {
 		return id, err
 	}
-	if err := s.SetWorkloadMode(ctx, id, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED); err != nil {
+	if err := s.SetWorkloadMode(ctx, id, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED); err != nil {
 		return id, err
 	}
 	engine := &compiler.Engine{Store: s}
@@ -67,10 +67,10 @@ func SeedRetired(ctx context.Context, s *store.Store, f *Fleet) (identity.Worklo
 	if err := reportCommitted(ctx, s, id, p.GetVersion(), seen); err != nil {
 		return id, err
 	}
-	if err := s.RecordHeartbeat(ctx, id, registry.Heartbeat{OwnedTable: innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT}, seen); err != nil {
+	if err := s.RecordHeartbeat(ctx, id, registry.Heartbeat{OwnedTable: nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT}, seen); err != nil {
 		return id, err
 	}
-	if err := s.SetSyncState(ctx, id, innerwallv1.SyncState_SYNC_STATE_OFFLINE, "", seen); err != nil {
+	if err := s.SetSyncState(ctx, id, nolateralv1.SyncState_SYNC_STATE_OFFLINE, "", seen); err != nil {
 		return id, err
 	}
 	at := f.Now.Add(-26 * time.Hour)

@@ -16,8 +16,8 @@ import (
 	"github.com/ti-mo/netfilter"
 	"golang.org/x/sys/unix"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/collect"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/collect"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 func flow(src, dst string, proto uint8, dport uint16, mark uint32, bytesOrig, bytesReply uint64) *ct.Flow {
@@ -58,7 +58,7 @@ func TestClassifyEvents(t *testing.T) {
 	now := time.Now()
 
 	o, ok := s.classify(ct.Event{Type: ct.EventNew, Flow: flow("10.0.0.20", "10.0.0.10", protoTCP, 5432, 0, 0, 0)}, now)
-	if !ok || o.Connections != 1 || o.Bytes != 0 || o.DstPort != 5432 || o.Protocol != innerwallv1.Protocol_PROTOCOL_TCP || o.Decision != innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED || o.RuleID != "" {
+	if !ok || o.Connections != 1 || o.Bytes != 0 || o.DstPort != 5432 || o.Protocol != nolateralv1.Protocol_PROTOCOL_TCP || o.Decision != nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED || o.RuleID != "" {
 		t.Fatalf("new tcp = %+v, %v", o, ok)
 	}
 	if o.Src != netip.MustParseAddr("10.0.0.20") || o.Dst != netip.MustParseAddr("10.0.0.10") || !o.At.Equal(now) {
@@ -66,11 +66,11 @@ func TestClassifyEvents(t *testing.T) {
 	}
 	// A close the subscription never sighted is found at close: counted.
 	o, ok = s.classify(ct.Event{Type: ct.EventDestroy, Flow: flow("10.0.0.20", "10.0.0.10", protoUDP, 53, 0, 300, 700)}, now)
-	if !ok || o.Connections != 1 || o.Bytes != 1000 || o.Protocol != innerwallv1.Protocol_PROTOCOL_UDP {
+	if !ok || o.Connections != 1 || o.Bytes != 1000 || o.Protocol != nolateralv1.Protocol_PROTOCOL_UDP {
 		t.Fatalf("destroy udp = %+v, %v", o, ok)
 	}
 	o, ok = s.classify(ct.Event{Type: ct.EventNew, Flow: flow("fd00::20", "fd00::10", protoICMPv6, 0, 0, 0, 0)}, now)
-	if !ok || o.Protocol != innerwallv1.Protocol_PROTOCOL_ICMP || o.DstPort != 0 {
+	if !ok || o.Protocol != nolateralv1.Protocol_PROTOCOL_ICMP || o.DstPort != 0 {
 		t.Fatalf("icmpv6 = %+v, %v", o, ok)
 	}
 	// Mapped addresses are unmapped before the local check.
@@ -96,14 +96,14 @@ func TestClassifyEvents(t *testing.T) {
 	}
 
 	// The mark reaches the classifier, which decides the decision and rule.
-	s.Classify = func(mark uint32) (innerwallv1.PolicyDecision, string) {
+	s.Classify = func(mark uint32) (nolateralv1.PolicyDecision, string) {
 		if mark == 7 {
-			return innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED, "rule-7/tcp"
+			return nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED, "rule-7/tcp"
 		}
-		return innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, ""
+		return nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, ""
 	}
 	o, _ = s.classify(ct.Event{Type: ct.EventNew, Flow: flow("10.0.0.20", "10.0.0.10", protoTCP, 5432, 7, 0, 0)}, now)
-	if o.Decision != innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED || o.RuleID != "rule-7/tcp" {
+	if o.Decision != nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED || o.RuleID != "rule-7/tcp" {
 		t.Fatalf("marked = %+v", o)
 	}
 }
@@ -116,11 +116,11 @@ func withID(f *ct.Flow, id uint32) *ct.Flow {
 // wouldBlockMark is what classifyMarks treats as the would-block mark.
 const wouldBlockMark = 0xffff0000
 
-func classifyMarks(mark uint32) (innerwallv1.PolicyDecision, string) {
+func classifyMarks(mark uint32) (nolateralv1.PolicyDecision, string) {
 	if mark == wouldBlockMark {
-		return innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK, ""
+		return nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK, ""
 	}
-	return innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, ""
+	return nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, ""
 }
 
 type emitted struct {
@@ -403,18 +403,18 @@ func TestOverrunResubscribesAtOnce(t *testing.T) {
 func TestRevokedCountedByTheLogPath(t *testing.T) {
 	const revokedMark = 0xfffd0000
 	s := localSource()
-	s.Classify = func(mark uint32) (innerwallv1.PolicyDecision, string) {
+	s.Classify = func(mark uint32) (nolateralv1.PolicyDecision, string) {
 		if mark&0xffff0000 == revokedMark {
-			return innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED, ""
+			return nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED, ""
 		}
-		return innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, ""
+		return nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, ""
 	}
 	now := time.Now()
 	if o, ok := s.classify(ct.Event{Type: ct.EventNew, Flow: flow("10.0.0.20", "10.0.0.10", protoTCP, 80, revokedMark, 0, 0)}, now); ok {
 		t.Fatalf("a revoked NEW event was counted: %+v", o)
 	}
 	o, ok := s.classify(ct.Event{Type: ct.EventDestroy, Flow: withID(flow("10.0.0.20", "10.0.0.10", protoTCP, 80, revokedMark|0x2a, 100, 50), 9)}, now)
-	if !ok || o.Connections != 0 || o.Bytes != 150 || o.Decision != innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED {
+	if !ok || o.Connections != 0 || o.Bytes != 150 || o.Decision != nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED {
 		t.Fatalf("revoked close = %+v, %v", o, ok)
 	}
 	var e emitted

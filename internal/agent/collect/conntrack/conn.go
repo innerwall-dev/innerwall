@@ -4,7 +4,7 @@ import (
 	"net"
 	"net/netip"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // Conn is one tracked connection as the agent models it, normalized from
@@ -32,7 +32,7 @@ type Conn struct {
 	// Proto is the IP protocol number; Protocol is it in the contract's
 	// terms, unspecified for any protocol the agent does not model.
 	Proto    uint8
-	Protocol innerwallv1.Protocol
+	Protocol nolateralv1.Protocol
 	// Src and Dst are the original direction's addresses, IPv4 unmapped.
 	Src, Dst netip.Addr
 	// SrcPort and DstPort are the original direction's ports, for TCP and
@@ -64,23 +64,23 @@ const (
 )
 
 // protocolOf maps an IP protocol number to the contract's protocol.
-func protocolOf(proto uint8) innerwallv1.Protocol {
+func protocolOf(proto uint8) nolateralv1.Protocol {
 	switch proto {
 	case protoTCP:
-		return innerwallv1.Protocol_PROTOCOL_TCP
+		return nolateralv1.Protocol_PROTOCOL_TCP
 	case protoUDP:
-		return innerwallv1.Protocol_PROTOCOL_UDP
+		return nolateralv1.Protocol_PROTOCOL_UDP
 	case protoICMP, protoICMPv6:
-		return innerwallv1.Protocol_PROTOCOL_ICMP
+		return nolateralv1.Protocol_PROTOCOL_ICMP
 	default:
-		return innerwallv1.Protocol_PROTOCOL_UNSPECIFIED
+		return nolateralv1.Protocol_PROTOCOL_UNSPECIFIED
 	}
 }
 
 // Port is the destination port a rule matches: the original destination
 // port for TCP and UDP, 0 for ICMP, which has none.
 func (c Conn) Port() uint16 {
-	if c.Protocol == innerwallv1.Protocol_PROTOCOL_TCP || c.Protocol == innerwallv1.Protocol_PROTOCOL_UDP {
+	if c.Protocol == nolateralv1.Protocol_PROTOCOL_TCP || c.Protocol == nolateralv1.Protocol_PROTOCOL_UDP {
 		return c.DstPort
 	}
 	return 0
@@ -99,7 +99,7 @@ func (c Conn) Inbound(isLocal func(netip.Addr) bool) bool {
 	if !c.Src.IsValid() || !c.Dst.IsValid() || c.Loopback() {
 		return false
 	}
-	return isLocal(c.Dst) && c.Protocol != innerwallv1.Protocol_PROTOCOL_UNSPECIFIED
+	return isLocal(c.Dst) && c.Protocol != nolateralv1.Protocol_PROTOCOL_UNSPECIFIED
 }
 
 // InterfaceAddresses returns every address on the namespace's interfaces,

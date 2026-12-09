@@ -12,7 +12,7 @@ import (
 // TokenPrefix marks an operator token in transit. It differs from the
 // provisioning token's prefix so a secret scanner, and the surface, can tell
 // the two apart without knowledge of the deployment that minted them.
-const TokenPrefix = "iwo_"
+const TokenPrefix = "nlo_"
 
 // listPrefixChars is how many characters of the random body are kept
 // beside the prefix for listing. Enough to tell tokens apart in a table,

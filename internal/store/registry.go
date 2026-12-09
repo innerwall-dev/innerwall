@@ -11,10 +11,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/store/db"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/store/db"
 )
 
 var _ registry.Store = (*Store)(nil)
@@ -63,12 +63,12 @@ func workloadFromRow(row *db.Workload, labels []registry.Label, addrs []netip.Ad
 		ID:                     identity.FromUUID(row.ID),
 		Hostname:               row.Hostname,
 		Labels:                 labels,
-		Mode:                   innerwallv1.EnforcementMode(row.Mode),
+		Mode:                   nolateralv1.EnforcementMode(row.Mode),
 		Addresses:              addrs,
 		Agent:                  registry.AgentInfo{Version: row.AgentVersion, Capabilities: row.AgentCapabilities},
 		EnrolledAt:             row.EnrolledAt,
 		LastSeenAt:             row.LastSeenAt,
-		SyncState:              innerwallv1.SyncState(row.SyncState),
+		SyncState:              nolateralv1.SyncState(row.SyncState),
 		EffectiveRevision:      uint64(row.EffectiveRevision), //nolint:gosec // non-negative by construction
 		SyncError:              row.SyncError,
 		DroppedFlowRecords:     uint64(row.DroppedFlowRecords), //nolint:gosec // non-negative by construction
@@ -79,7 +79,7 @@ func workloadFromRow(row *db.Workload, labels []registry.Label, addrs []netip.Ad
 		LastSnapshotSentAt:     row.LastSnapshotSentAt,
 		LastAckedAt:            row.LastAckedAt,
 		LastApplyFailedAt:      row.LastApplyFailedAt,
-		OwnedTable:             innerwallv1.OwnedTableState(row.OwnedTableState),
+		OwnedTable:             nolateralv1.OwnedTableState(row.OwnedTableState),
 		OwnedTableAbsentSince:  row.OwnedTableAbsentSince,
 		LastFlowReportAt:       row.LastFlowReportAt,
 		RetiredAt:              row.RetiredAt,
@@ -107,7 +107,7 @@ func workloadFromRow(row *db.Workload, labels []registry.Label, addrs []netip.Ad
 		w.ClockSkew = &registry.ClockSkew{Offset: time.Duration(row.ClockSkewOffsetMs.Int64) * time.Millisecond, ObservedAt: *row.ClockSkewObservedAt, Current: row.ClockSkewCurrent}
 	}
 	if len(row.Facts) > 0 {
-		w.Facts = &innerwallv1.HostFacts{}
+		w.Facts = &nolateralv1.HostFacts{}
 		if err := proto.Unmarshal(row.Facts, w.Facts); err != nil {
 			return nil, fmt.Errorf("store: parsing facts of %s: %w", row.ID, err)
 		}
@@ -153,7 +153,7 @@ func (s *Store) ListListeningServices(ctx context.Context, id identity.WorkloadI
 	}
 	out := make([]registry.ListeningService, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, registry.ListeningService{Protocol: innerwallv1.Protocol(r.Protocol), Port: uint32(r.Port), ProcessName: r.ProcessName, ProcessPath: r.ProcessPath}) //nolint:gosec // ports are non-negative
+		out = append(out, registry.ListeningService{Protocol: nolateralv1.Protocol(r.Protocol), Port: uint32(r.Port), ProcessName: r.ProcessName, ProcessPath: r.ProcessPath}) //nolint:gosec // ports are non-negative
 	}
 	return out, nil
 }
@@ -207,7 +207,7 @@ func (s *Store) ReplaceWorkloadLabels(ctx context.Context, id identity.WorkloadI
 }
 
 // SetWorkloadMode implements registry.Store.
-func (s *Store) SetWorkloadMode(ctx context.Context, id identity.WorkloadID, mode innerwallv1.EnforcementMode) error {
+func (s *Store) SetWorkloadMode(ctx context.Context, id identity.WorkloadID, mode nolateralv1.EnforcementMode) error {
 	n, err := s.q.SetWorkloadMode(ctx, db.SetWorkloadModeParams{ID: id.UUID(), Mode: int32(mode)})
 	if err != nil {
 		return fmt.Errorf("store: setting mode: %w", err)
@@ -219,7 +219,7 @@ func (s *Store) SetWorkloadMode(ctx context.Context, id identity.WorkloadID, mod
 }
 
 // RecordFacts implements registry.Store.
-func (s *Store) RecordFacts(ctx context.Context, id identity.WorkloadID, facts *innerwallv1.HostFacts, now time.Time) (bool, error) {
+func (s *Store) RecordFacts(ctx context.Context, id identity.WorkloadID, facts *nolateralv1.HostFacts, now time.Time) (bool, error) {
 	changed := false
 	err := s.tx(ctx, func(q *db.Queries) error {
 		var factBytes []byte
@@ -379,13 +379,13 @@ func (s *Store) RecordHeartbeat(ctx context.Context, id identity.WorkloadID, hb 
 // ownedTableState is the stored number of a reported state; a value the
 // schema does not know is stored as unknown, which leaves the recorded
 // state as it was.
-func ownedTableState(st innerwallv1.OwnedTableState) int16 {
+func ownedTableState(st nolateralv1.OwnedTableState) int16 {
 	switch st {
-	case innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT:
+	case nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT:
 		return 1
-	case innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT:
+	case nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT:
 		return 2
-	case innerwallv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED:
+	case nolateralv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED:
 		return 0
 	default:
 		return 0
@@ -393,7 +393,7 @@ func ownedTableState(st innerwallv1.OwnedTableState) int16 {
 }
 
 // SetSyncState implements registry.Store.
-func (s *Store) SetSyncState(ctx context.Context, id identity.WorkloadID, state innerwallv1.SyncState, detail string, now time.Time) error {
+func (s *Store) SetSyncState(ctx context.Context, id identity.WorkloadID, state nolateralv1.SyncState, detail string, now time.Time) error {
 	n, err := s.q.SetWorkloadSyncState(ctx, db.SetWorkloadSyncStateParams{ID: id.UUID(), SyncState: int32(state), SyncError: detail, LastSeenAt: &now})
 	if err != nil {
 		return fmt.Errorf("store: setting sync state: %w", err)
@@ -407,7 +407,7 @@ func (s *Store) SetSyncState(ctx context.Context, id identity.WorkloadID, state 
 // RecordStreamOpen implements registry.Store.
 func (s *Store) RecordStreamOpen(ctx context.Context, id identity.WorkloadID, stream uuid.UUID, now time.Time) error {
 	n, err := s.q.RecordWorkloadStreamOpen(ctx, db.RecordWorkloadStreamOpenParams{
-		ID: id.UUID(), SyncState: int32(innerwallv1.SyncState_SYNC_STATE_PENDING), SyncStreamID: stream, LastSeenAt: &now,
+		ID: id.UUID(), SyncState: int32(nolateralv1.SyncState_SYNC_STATE_PENDING), SyncStreamID: stream, LastSeenAt: &now,
 	})
 	if err != nil {
 		return fmt.Errorf("store: recording stream open: %w", err)
@@ -423,7 +423,7 @@ func (s *Store) RecordStreamOpen(ctx context.Context, id identity.WorkloadID, st
 // and the two are told apart by whether the workload exists.
 func (s *Store) MarkStreamOffline(ctx context.Context, id identity.WorkloadID, stream uuid.UUID, now time.Time) (bool, error) {
 	n, err := s.q.MarkWorkloadStreamOffline(ctx, db.MarkWorkloadStreamOfflineParams{
-		ID: id.UUID(), SyncState: int32(innerwallv1.SyncState_SYNC_STATE_OFFLINE), SyncStreamID: stream, LastSeenAt: &now,
+		ID: id.UUID(), SyncState: int32(nolateralv1.SyncState_SYNC_STATE_OFFLINE), SyncStreamID: stream, LastSeenAt: &now,
 	})
 	if err != nil {
 		return false, fmt.Errorf("store: marking stream offline: %w", err)
@@ -443,7 +443,7 @@ func (s *Store) MarkStreamOffline(ctx context.Context, id identity.WorkloadID, s
 // MarkStreamPending implements registry.Store.
 func (s *Store) MarkStreamPending(ctx context.Context, id identity.WorkloadID, stream uuid.UUID, _ time.Time) (bool, error) {
 	n, err := s.q.MarkWorkloadStreamPending(ctx, db.MarkWorkloadStreamPendingParams{
-		ID: id.UUID(), SyncState: int32(innerwallv1.SyncState_SYNC_STATE_PENDING), SyncStreamID: stream,
+		ID: id.UUID(), SyncState: int32(nolateralv1.SyncState_SYNC_STATE_PENDING), SyncStreamID: stream,
 	})
 	if err != nil {
 		return false, fmt.Errorf("store: marking stream pending: %w", err)
@@ -492,7 +492,7 @@ func skipped(ctx context.Context, q *db.Queries, id identity.WorkloadID) error {
 // RecordContractRefused implements registry.Store.
 func (s *Store) RecordContractRefused(ctx context.Context, id identity.WorkloadID, agentContract, controlPlaneContract uint32, detail string, now time.Time) error {
 	n, err := s.q.RecordWorkloadContractRefused(ctx, db.RecordWorkloadContractRefusedParams{
-		ID: id.UUID(), SyncState: int32(innerwallv1.SyncState_SYNC_STATE_DEGRADED), SyncError: detail, RefusedAt: &now,
+		ID: id.UUID(), SyncState: int32(nolateralv1.SyncState_SYNC_STATE_DEGRADED), SyncError: detail, RefusedAt: &now,
 		AgentContract: int64(agentContract), ControlPlaneContract: int64(controlPlaneContract),
 	})
 	if err != nil {

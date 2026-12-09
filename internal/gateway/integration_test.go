@@ -13,11 +13,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	"github.com/nolateral/nolateral/internal/enroll"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // TestEnrollmentEndToEnd runs the complete loop against Postgres and a real
@@ -49,7 +49,7 @@ func TestEnrollmentEndToEnd(t *testing.T) {
 		Server:      h.addr,
 		Token:       plain,
 		BootstrapCA: h.bundle,
-		Facts:       &innerwallv1.HostFacts{Hostname: "db-1"},
+		Facts:       &nolateralv1.HostFacts{Hostname: "db-1"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -73,7 +73,7 @@ func TestEnrollmentEndToEnd(t *testing.T) {
 	if got, err := identity.FromCertificate(cert); err != nil || got != res.WorkloadID {
 		t.Fatalf("identity = %v, %v; want %v", got, err, res.WorkloadID)
 	}
-	if len(cert.URIs) != 1 || cert.URIs[0].String() != "innerwall://workload/"+res.WorkloadID.String() {
+	if len(cert.URIs) != 1 || cert.URIs[0].String() != "nolateral://workload/"+res.WorkloadID.String() {
 		t.Fatalf("URIs = %v", cert.URIs)
 	}
 	if len(cert.DNSNames)+len(cert.IPAddresses)+len(cert.EmailAddresses) != 0 {

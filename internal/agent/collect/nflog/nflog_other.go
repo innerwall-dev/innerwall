@@ -7,14 +7,14 @@ import (
 	"errors"
 	"log/slog"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/collect"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/collect"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // Source is the log event source; unsupported on this host.
 type Source struct {
 	Group      uint16
-	Decide     func() innerwallv1.PolicyDecision
+	Decide     func() nolateralv1.PolicyDecision
 	Log        *slog.Logger
 	Gaps       *collect.Gaps
 	ReadBuffer int

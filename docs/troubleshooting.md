@@ -21,7 +21,7 @@ docker builder prune      # the build cache
 Then `docker compose up -d`; Postgres recovers by itself once it can write.
 
 > [!CAUTION]
-> Never free space with `docker volume prune` or `docker compose down -v`. The `pgdata` volume holds every workload, policy, token, and flow, and `innerwall-state` holds the signing authority every agent's credential chains to. Removing either is starting over.
+> Never free space with `docker volume prune` or `docker compose down -v`. The `pgdata` volume holds every workload, policy, token, and flow, and `nolateral-state` holds the signing authority every agent's credential chains to. Removing either is starting over.
 
 A log line such as `invalid record length at …: expected at least …, got 0` as Postgres starts is its normal end-of-WAL message during recovery, not a sign of damage.
 
@@ -34,7 +34,7 @@ A log line such as `invalid record length at …: expected at least …, got 0` 
 - the fleet already holds workloads, and agents enrolled against an earlier install reconnect to this one;
 - an operator password you never set here is accepted, and an agent dialing a name you added to `--tls-hosts` is refused at the TLS handshake, because the certificate is the earlier one.
 
-**Cause.** Docker Compose names a stack after the directory it runs in, unless `COMPOSE_PROJECT_NAME` says otherwise, and names the stack's volumes after the stack. A clone into a directory named `innerwall` is therefore the same stack, with the same `pgdata` and `innerwall-state` volumes, as every earlier `innerwall` checkout on that Docker host, even one since deleted. The volumes outlive the directory.
+**Cause.** Docker Compose names a stack after the directory it runs in, unless `COMPOSE_PROJECT_NAME` says otherwise, and names the stack's volumes after the stack. A clone into a directory named `nolateral` is therefore the same stack, with the same `pgdata` and `nolateral-state` volumes, as every earlier `nolateral` checkout on that Docker host, even one since deleted. The volumes outlive the directory.
 
 **Remedy.** If the earlier state is worth keeping, nothing is wrong: this is the earlier install, and [upgrading in place](guides/upgrading.md) is how to move it forward. To start clean, choose one:
 
@@ -42,19 +42,19 @@ A log line such as `invalid record length at …: expected at least …, got 0` 
 - **Delete the earlier state** with `docker compose down -v` in the directory, then start again.
 
 > [!CAUTION]
-> `docker compose down -v` deletes both volumes: `pgdata`, which holds every workload, ruleset, token, flow, and the operator password, and `innerwall-state`, which holds the signing authority and the operator certificate. Every agent enrolled against the old authority can no longer connect and must be enrolled again, as a new workload. Use it only on a stack you are willing to start over.
+> `docker compose down -v` deletes both volumes: `pgdata`, which holds every workload, ruleset, token, flow, and the operator password, and `nolateral-state`, which holds the signing authority and the operator certificate. Every agent enrolled against the old authority can no longer connect and must be enrolled again, as a new workload. Use it only on a stack you are willing to start over.
 
 ### A command is refused with its own usage line
 
-**Symptom.** A command such as `innerwall flows list <workload-id> --since 1h` or `innerwall workload set-labels <workload-id> --label role=web` prints `innerwall: usage: …` and does nothing, although every argument is there.
+**Symptom.** A command such as `nolateral flows list <workload-id> --since 1h` or `nolateral workload set-labels <workload-id> --label role=web` prints `nolateral: usage: …` and does nothing, although every argument is there.
 
-**Cause.** `innerwall` v0.4.1 and earlier stops reading flags at a command's first positional argument, so flags written after the workload id are read as extra arguments. Later versions read flags on either side of a command's positional arguments, but a positional argument beyond those the command takes still ends its flags: a value with an unquoted space in it reads as two arguments. `ruleset update` with `-f` before the ruleset refuses anything after the ruleset.
+**Cause.** `nolateral` v0.4.1 and earlier stops reading flags at a command's first positional argument, so flags written after the workload id are read as extra arguments. Later versions read flags on either side of a command's positional arguments, but a positional argument beyond those the command takes still ends its flags: a value with an unquoted space in it reads as two arguments. `ruleset update` with `-f` before the ruleset refuses anything after the ruleset.
 
-**Remedy.** Put the flags first, which every version reads: `innerwall flows list --since 1h <workload-id>`, `innerwall workload set-labels --label role=web <workload-id>`. Quote a value that holds a space ([command-line reference](reference/innerwall-cli.md#conventions)).
+**Remedy.** Put the flags first, which every version reads: `nolateral flows list --since 1h <workload-id>`, `nolateral workload set-labels --label role=web <workload-id>`. Quote a value that holds a space ([command-line reference](reference/nolateral-cli.md#conventions)).
 
 ### Resend snapshot is accepted but the snapshot instant never moves
 
-**Symptom.** **Resend snapshot** on a workload (or `innerwall workload resend-snapshot`) answers that the reconnect was requested, but the workload's *last snapshot sent* instant stays where it was, and the agent's journal shows no `control plane directed a reconnect` line.
+**Symptom.** **Resend snapshot** on a workload (or `nolateral workload resend-snapshot`) answers that the reconnect was requested, but the workload's *last snapshot sent* instant stays where it was, and the agent's journal shows no `control plane directed a reconnect` line.
 
 **What the control plane logs.** Every request accepted on the operator surface logs `reconnect requested` with the workload's id. The replica that hears the directive then logs exactly one of these for it:
 
@@ -91,22 +91,22 @@ level=WARN msg="reconnect directive not sent" workload_id=… reason="…"
 
 ### A remote agent cannot enroll: the certificate is not valid for the address
 
-**Symptom.** `innerwall-agent enroll --server <address>:8443` on another machine fails with a TLS error such as `x509: certificate is valid for localhost, innerwall, not <address>`.
+**Symptom.** `nolateral-agent enroll --server <address>:8443` on another machine fails with a TLS error such as `x509: certificate is valid for localhost, nolateral, not <address>`.
 
-**Cause.** The gateway's certificate does not name the address the agent dials. The Docker Compose stack's certificate names `localhost`, `127.0.0.1`, and `innerwall` only, and the certificate is generated once, when the stack first starts: changing `--tls-hosts` afterwards changes nothing by itself. The error lists the names the certificate carries.
+**Cause.** The gateway's certificate does not name the address the agent dials. The Docker Compose stack's certificate names `localhost`, `127.0.0.1`, and `nolateral` only, and the certificate is generated once, when the stack first starts: changing `--tls-hosts` afterwards changes nothing by itself. The error lists the names the certificate carries.
 
 **Remedy.** Dial an address the certificate names, or make the certificate name the address. On a stack that has not started yet, name the control plane's address in `--tls-hosts` before the first start ([multi-host evaluation](deploy/multi-host-evaluation.md#name-the-control-plane-before-the-first-start)). On one that has, issue a new certificate from the existing signing authority for every name and address agents dial, then restart the control plane:
 
 ```sh
-docker compose exec innerwall /innerwall ca issue-server --hosts localhost,127.0.0.1,innerwall,<address>
-docker compose restart innerwall
+docker compose exec nolateral /nolateral ca issue-server --hosts localhost,127.0.0.1,nolateral,<address>
+docker compose restart nolateral
 ```
 
-The new certificate chains to the same root, so agents already enrolled keep trusting the gateway; nothing is enrolled again, and nothing needs starting over ([a stack that has already started](deploy/multi-host-evaluation.md#a-stack-that-has-already-started), [`ca issue-server`](reference/innerwall-cli.md#ca-issue-server)).
+The new certificate chains to the same root, so agents already enrolled keep trusting the gateway; nothing is enrolled again, and nothing needs starting over ([a stack that has already started](deploy/multi-host-evaluation.md#a-stack-that-has-already-started), [`ca issue-server`](reference/nolateral-cli.md#ca-issue-server)).
 
 ### The agent is gone after the host restarts
 
-**Symptom.** After a VM or host restart, the workload reads Offline and stays so; nothing runs `innerwall-agent` on the host.
+**Symptom.** After a VM or host restart, the workload reads Offline and stays so; nothing runs `nolateral-agent` on the host.
 
 **Cause.** The quickstart runs the daemon in the foreground, so it ends with the terminal session and nothing starts it at boot. The kernel rules it installed survive a daemon exit (fail static) but not a reboot of the host; on a reboot nothing reinstalls them until the daemon runs.
 
@@ -136,7 +136,7 @@ Connections opened after that carry byte counts; ones already open stay at zero.
 
 ### After the kill switch, the console still shows the workload enforced
 
-**Symptom.** `innerwall-agent down` reported the table removed, but the console keeps showing the workload as enforced and synced.
+**Symptom.** `nolateral-agent down` reported the table removed, but the console keeps showing the workload as enforced and synced.
 
 **Cause.** Fixed in v0.2.0. Earlier agents did not report the table's state, so the kill switch was invisible to the control plane. Since v0.2.0 a running daemon reports it on its next heartbeat, within 30 seconds: the workload reads **Enforcement removed on host**, the fleet's `removed` filter selects it, and the time is recorded as a `table_removed` evidence gap.
 
@@ -144,19 +144,19 @@ Connections opened after that carry byte counts; ones already open stay at zero.
 
 ### Degraded with "contract version mismatch" after an upgrade
 
-**Symptom.** After the control plane is upgraded, a workload reads **Degraded** with a refusal naming two contract versions (`innerwall workload status` prints it on the refusal line), the control plane logs `sync stream refused: the agent speaks another contract version`, and the agent's journal repeats `sync stream ended; reconnecting` with the same refusal.
+**Symptom.** After the control plane is upgraded, a workload reads **Degraded** with a refusal naming two contract versions (`nolateral workload status` prints it on the refusal line), the control plane logs `sync stream refused: the agent speaks another contract version`, and the agent's journal repeats `sync stream ended; reconnecting` with the same refusal.
 
-**Cause.** The agent and the control plane are of releases with different wire contracts. v0.7.0 speaks contract version 1; a v0.6 or earlier agent announces none, which reads as version 0. The two ends synchronize only at the same version, so the control plane ends the stream before sending anything. The agent keeps enforcing what it holds and keeps redialing; its flow reports and renewals still arrive, but no policy change reaches the host.
+**Cause.** The agent and the control plane are of releases with different wire contracts. v0.7.0 speaks contract version 1; an agent that announces none reads as version 0. The two ends synchronize only at the same version, so the control plane ends the stream before sending anything. The agent keeps enforcing what it holds and keeps redialing; its flow reports and renewals still arrive, but no policy change reaches the host.
 
-**Remedy.** Upgrade the agent to the control plane's release ([from v0.6 to v0.7](guides/upgrading.md#from-v06-to-v07)). Its next stream is served.
+**Remedy.** Upgrade the agent to the control plane's release ([the agents](guides/upgrading.md#the-agents)). Its next stream is served. A v0.6 agent does not reach a v0.7.0 control plane at all: v0.7.0 is installed fresh, and each host moves by enrolling again ([from v0.6 to v0.7](guides/upgrading.md#from-v06-to-v07)).
 
-### Enforcement removed on host after a reboot during the upgrade
+### Enforcement removed on host after a reboot during the move from v0.6
 
-**Symptom.** A host whose agent was just upgraded to v0.7 was rebooted, and its workload reads **Enforcement removed on host**, or Offline while the control plane is unreachable; `sudo nft list table inet innerwall` finds no table, and the agent logged `PERSISTED DESIRED STATE NOT RESTORED` naming the earlier release's policy file.
+**Symptom.** A host being moved from v0.6 was rebooted after its earlier agent was removed, and `sudo nft list tables inet` lists neither `nolateral` nor `innerwall`; once the new agent is enrolled, its workload reads **Enforcement removed on host** until its first snapshot is applied.
 
-**Cause.** The upgraded agent loads nothing from the earlier release's policy file. The earlier table survives the upgrade itself, but not a reboot, and until the agent's first synchronization it has no desired state of its own to rebuild it from. The host is unenforced until then, and the agent's start log and its effective-state reason say so: `no owned table is in the kernel, so nothing is enforced on this host until the first snapshot builds the table`. Where no reboot came between, the same line reads `the table it installed keeps enforcing until the first snapshot`.
+**Cause.** Kernel rules do not survive a reboot, and the earlier agent that restored its table at start is gone. Until the new agent's first snapshot builds the `nolateral` table, nothing is enforced on the host.
 
-**Remedy.** Let the agent reach the control plane: its first snapshot builds the table and, on an enforced workload, is followed by a full reconciliation pass. Keep the control plane reachable while agents are upgraded, and reboot a host only once its workload reads synced.
+**Remedy.** Enroll the new agent and let it reach the control plane: its first snapshot builds the table. The new workload starts in visibility, so the host drops nothing until it is simulated and promoted ([from v0.6 to v0.7](guides/upgrading.md#from-v06-to-v07)).
 
 ### A session that policy no longer admits is still open
 
@@ -164,7 +164,7 @@ Connections opened after that carry byte counts; ones already open stay at zero.
 
 **Cause.** The rule change refuses new connections at once; sessions already open are reached by the agent's reconciliation pass, which is best effort ([connections already open](guides/promotion-and-enforcement.md#connections-already-open)). The pass may not have run yet (the workload's reconciliation reads `pending`), its scan may have been cut short (`incomplete`, with the reason), or the session is one the pass never touches: one the workload itself opened, one whose addresses or ports the kernel rewrites (a published container port, a local port redirect), or one another connection expected. On a workload that is simulated or in visibility no pass runs at all.
 
-**Remedy.** Read the workload's reconciliation (`innerwall workload status`, the **reconciliation** row of the Policy card): its counts say how many connections were revoked and how many were skipped. A revoked session's packets are dropped from then on and its ends time out; nothing resets it. A session the pass skips ends only when its ends close it.
+**Remedy.** Read the workload's reconciliation (`nolateral workload status`, the **reconciliation** row of the Policy card): its counts say how many connections were revoked and how many were skipped. A revoked session's packets are dropped from then on and its ends time out; nothing resets it. A session the pass skips ends only when its ends close it.
 
 ### The workload's flow count stops while the host keeps receiving traffic
 
@@ -178,7 +178,7 @@ Connections opened after that carry byte counts; ones already open stay at zero.
 
 **Symptom.** The console's credential state for a workload does not match the agent that is evidently running on the host: it shows an expiry, or an expired credential, that is not the one the daemon logs and presents, while the agent's stream works.
 
-**Cause.** `innerwall-agent renew` was run from the command line against the state directory of a running daemon. The control plane's record follows the credential it last issued, which was the command's; the daemon read its credential from disk once, at start, and keeps presenting the one it holds in memory.
+**Cause.** `nolateral-agent renew` was run from the command line against the state directory of a running daemon. The control plane's record follows the credential it last issued, which was the command's; the daemon read its credential from disk once, at start, and keeps presenting the one it holds in memory.
 
 **Remedy.** Restart the daemon so that it adopts the credential on disk, and do not run `renew` against a running daemon ([credential lifecycle](guides/credential-lifecycle.md#rotating-a-credential-by-hand)).
 
@@ -186,7 +186,7 @@ Connections opened after that carry byte counts; ones already open stay at zero.
 
 **Symptom.** The daemon's journal repeats `workload credential refused` for its sync stream, its flow reports, and its renewals, and keeps retrying with backoff. The host keeps enforcing the policy it last applied.
 
-**Cause.** The workload was retired (`innerwall workload retire`, ADR-0023). A retired identity is refused at every door, and the refusal deliberately names no reason to the agent. The control plane's log names it: `refused a retired workload's credential` with the workload and its `retired_at`, and the workload reads as retired in `innerwall workload status`.
+**Cause.** The workload was retired (`nolateral workload retire`, ADR-0023). A retired identity is refused at every door, and the refusal deliberately names no reason to the agent. The control plane's log names it: `refused a retired workload's credential` with the workload and its `retired_at`, and the workload reads as retired in `nolateral workload status`.
 
 **Remedy.** Retirement is one way. If the host should come back, enroll it again with a provisioning token, which makes it a new workload ([credential lifecycle](guides/credential-lifecycle.md#retiring-a-workload)). Its old credential is still valid on the host until it expires, and enrollment refuses to overwrite a valid credential (`the state directory already holds a valid credential; remove it to enroll again`), so stop the daemon and remove the agent's state directory first ([a host returning before its previous credential expires](guides/credential-lifecycle.md#beyond-the-grace-re-enrollment)); if it should not, stop and remove the agent, since the host keeps enforcing its last policy until you do.
 
@@ -202,7 +202,7 @@ Connections opened after that carry byte counts; ones already open stay at zero.
 
 **Symptom.** The daemon logs `sync stream ended; reconnecting` with `workload credential has expired: it expired at …, and a sync stream ends with the credential it opened on; reconnect with a renewed credential`, then refusals of its new streams naming the expiry. The host keeps enforcing the policy it last applied.
 
-**Cause.** The credential the stream opened on expired before the agent renewed it. A stream is authorized by its credential for no longer than that credential's life (ADR-0016 as amended): five minutes before the expiry the control plane directs the agent to reconnect, which an agent that has renewed does on its fresh credential without an error, and a stream still open at the expiry is ended. The workload's `health.credential.last_error` (the renewal error on the workload page, or `renewal error` in `innerwall workload status`) says why renewal has not succeeded, usually the control plane or its signing authority being unreachable from the host.
+**Cause.** The credential the stream opened on expired before the agent renewed it. A stream is authorized by its credential for no longer than that credential's life (ADR-0016 as amended): five minutes before the expiry the control plane directs the agent to reconnect, which an agent that has renewed does on its fresh credential without an error, and a stream still open at the expiry is ended. The workload's `health.credential.last_error` (the renewal error on the workload page, or `renewal error` in `nolateral workload status`) says why renewal has not succeeded, usually the control plane or its signing authority being unreachable from the host.
 
 **Remedy.** Fix what the renewal error names. Within the renewal grace (`health.credential.lifecycle` reads `in-grace`) the agent's next renewal succeeds by itself and its next stream opens on the renewed credential ([credential lifecycle](guides/credential-lifecycle.md#the-renewal-grace)).
 
@@ -210,7 +210,7 @@ Connections opened after that carry byte counts; ones already open stay at zero.
 
 **Symptom.** The daemon's journal repeats `workload credential has expired: it expired at …, beyond the … renewal grace; re-enrollment with a new provisioning token is required` for its renewals and its sync stream, and keeps retrying with backoff. The host keeps enforcing the policy it last applied. The workload's `health.credential.lifecycle` reads `past-grace`, and the control plane's log records each refusal at warning level: `refused a credential expired beyond the renewal grace`, with the workload, the door (`door`, the call refused), and the credential's `expired_at`.
 
-**Cause.** The credential expired longer ago than the control plane's renewal grace (`innerwall serve --renewal-grace`, 72 hours by default), usually because the host or its agent was down, or cut off from the control plane, for that long. Nothing will accept the credential again, and the control plane never directs the agent to stop: the daemon fails static and keeps retrying until an operator acts (ADR-0011, ADR-0015 as amended).
+**Cause.** The credential expired longer ago than the control plane's renewal grace (`nolateral serve --renewal-grace`, 72 hours by default), usually because the host or its agent was down, or cut off from the control plane, for that long. Nothing will accept the credential again, and the control plane never directs the agent to stop: the daemon fails static and keeps retrying until an operator acts (ADR-0011, ADR-0015 as amended).
 
 **Remedy.** Enroll the host again with a new provisioning token, over the expired credential, and restart the daemon; it becomes a new workload, so set its mode again and retire the old one ([credential lifecycle](guides/credential-lifecycle.md#beyond-the-grace-re-enrollment)).
 
@@ -235,7 +235,7 @@ A gap of this kind dated before an upgrade to v0.4.0, on a workload that receive
   level=WARN msg="agent clock skewed: flow windows are stamped with the agent's clock" workload_id=… hostname=db-1 offset=-1h12m0s offset_seconds=-4320 measured_by=sent_at tolerance=2m0s …
   ```
 
-- `innerwall workload status <workload-id>` prints a `clock skew` line.
+- `nolateral workload status <workload-id>` prints a `clock skew` line.
 - Without any of those: a workload's flows show "last seen" ages that are far too old or in the future, traffic you just generated is missing from a recent time range on the flow map or in the simulation review, or the evidence gaps sit at the wrong times.
 
 **Cause.** The agent stamps every flow window, and every evidence gap, with its host's clock. When that clock is off, every window it reports lands at the wrong time, and nothing else about the window looks wrong. The common causes:

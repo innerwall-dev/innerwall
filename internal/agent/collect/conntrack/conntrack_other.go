@@ -11,14 +11,14 @@ import (
 	"log/slog"
 	"net/netip"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/collect"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/collect"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // Source is the conntrack event source; unsupported on this host.
 type Source struct {
 	Log            *slog.Logger
-	Classify       func(mark uint32) (innerwallv1.PolicyDecision, string)
+	Classify       func(mark uint32) (nolateralv1.PolicyDecision, string)
 	LocalAddresses func() []netip.Addr
 	Gaps           *collect.Gaps
 	ReadBuffer     int

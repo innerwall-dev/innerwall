@@ -5,7 +5,7 @@ import (
 	"net/netip"
 	"testing"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 func ipv4(proto byte, dport uint16, total uint16) []byte {
@@ -36,15 +36,15 @@ func ipv6(next byte, dport uint16, payloadLen uint16) []byte {
 
 func TestParse(t *testing.T) {
 	p, err := Parse(ipv4(protoTCP, 9090, 60))
-	if err != nil || p.Src != netip.MustParseAddr("10.0.0.20") || p.Dst != netip.MustParseAddr("10.0.0.10") || p.DstPort != 9090 || p.Protocol != innerwallv1.Protocol_PROTOCOL_TCP || p.Length != 60 {
+	if err != nil || p.Src != netip.MustParseAddr("10.0.0.20") || p.Dst != netip.MustParseAddr("10.0.0.10") || p.DstPort != 9090 || p.Protocol != nolateralv1.Protocol_PROTOCOL_TCP || p.Length != 60 {
 		t.Fatalf("v4 tcp = %+v, %v", p, err)
 	}
 	p, err = Parse(ipv4(protoUDP, 53, 40))
-	if err != nil || p.DstPort != 53 || p.Protocol != innerwallv1.Protocol_PROTOCOL_UDP {
+	if err != nil || p.DstPort != 53 || p.Protocol != nolateralv1.Protocol_PROTOCOL_UDP {
 		t.Fatalf("v4 udp = %+v, %v", p, err)
 	}
 	p, err = Parse(ipv4(protoICMP, 0, 84))
-	if err != nil || p.DstPort != 0 || p.Protocol != innerwallv1.Protocol_PROTOCOL_ICMP || p.Length != 84 {
+	if err != nil || p.DstPort != 0 || p.Protocol != nolateralv1.Protocol_PROTOCOL_ICMP || p.Length != 84 {
 		t.Fatalf("v4 icmp = %+v, %v", p, err)
 	}
 	p, err = Parse(ipv6(protoTCP, 443, 20))
@@ -52,7 +52,7 @@ func TestParse(t *testing.T) {
 		t.Fatalf("v6 tcp = %+v, %v", p, err)
 	}
 	p, err = Parse(ipv6(protoICMPv6, 0, 8))
-	if err != nil || p.Protocol != innerwallv1.Protocol_PROTOCOL_ICMP {
+	if err != nil || p.Protocol != nolateralv1.Protocol_PROTOCOL_ICMP {
 		t.Fatalf("v6 icmp = %+v, %v", p, err)
 	}
 	for name, bad := range map[string][]byte{

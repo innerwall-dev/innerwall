@@ -89,7 +89,7 @@ func generateSelfSigned(certPath, keyPath string, hosts []string, now time.Time)
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber:          serial,
-		Subject:               pkix.Name{CommonName: "innerwall operator surface"},
+		Subject:               pkix.Name{CommonName: "nolateral operator surface"},
 		NotBefore:             now.Add(-clockSkew),
 		NotAfter:              now.Add(selfSignedTTL),
 		KeyUsage:              x509.KeyUsageDigitalSignature,

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/innerwall-dev/innerwall/internal/authn"
+	"github.com/nolateral/nolateral/internal/authn"
 )
 
 // verifier accepts exactly one secret of its form.

@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/fleet"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/fleet"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // TestModeChangeTransaction runs a bulk mode change against the seeded
@@ -34,15 +34,15 @@ func TestModeChangeTransaction(t *testing.T) {
 	}
 	webV, dbV, cacheV := versionOf(f.Web), versionOf(f.DB), versionOf(f.Cache)
 
-	_, err := svc.ChangeMode(ctx, fleet.ModeChangeRequest{Selector: policy.Selector{"env": {"prod"}}, TargetMode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, ExpectedMatchCount: 2}, true)
+	_, err := svc.ChangeMode(ctx, fleet.ModeChangeRequest{Selector: policy.Selector{"env": {"prod"}}, TargetMode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, ExpectedMatchCount: 2}, true)
 	if !errors.Is(err, fleet.ErrMatchCountMismatch) {
 		t.Fatalf("count guard err = %v", err)
 	}
-	if w, _ := s.LookupWorkload(ctx, f.DB); w.Mode != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION {
+	if w, _ := s.LookupWorkload(ctx, f.DB); w.Mode != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION {
 		t.Fatal("a refused change moved a mode")
 	}
 
-	res, err := svc.ChangeMode(ctx, fleet.ModeChangeRequest{Selector: policy.Selector{"env": {"prod"}}, TargetMode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, ExpectedMatchCount: 3}, true)
+	res, err := svc.ChangeMode(ctx, fleet.ModeChangeRequest{Selector: policy.Selector{"env": {"prod"}}, TargetMode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, ExpectedMatchCount: 3}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,18 +54,18 @@ func TestModeChangeTransaction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rec.TargetMode != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED || rec.ExpectedMatchCount != 3 || rec.DesiredUpdated != 2 || len(rec.Workloads) != 3 || rec.Selector["env"][0] != "prod" || !rec.CreatedAt.Equal(f.Now) {
+	if rec.TargetMode != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED || rec.ExpectedMatchCount != 3 || rec.DesiredUpdated != 2 || len(rec.Workloads) != 3 || rec.Selector["env"][0] != "prod" || !rec.CreatedAt.Equal(f.Now) {
 		t.Fatalf("record = %+v", rec)
 	}
-	previous := map[identity.WorkloadID]innerwallv1.EnforcementMode{}
+	previous := map[identity.WorkloadID]nolateralv1.EnforcementMode{}
 	for _, w := range rec.Workloads {
 		previous[w.ID] = w.PreviousMode
 	}
-	if previous[f.Web] != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED || previous[f.DB] != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION || previous[f.Cache] != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY {
+	if previous[f.Web] != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED || previous[f.DB] != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION || previous[f.Cache] != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY {
 		t.Fatalf("previous modes = %v", previous)
 	}
 	for _, id := range []identity.WorkloadID{f.Web, f.DB, f.Cache} {
-		if w, _ := s.LookupWorkload(ctx, id); w.Mode != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED {
+		if w, _ := s.LookupWorkload(ctx, id); w.Mode != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED {
 			t.Fatalf("%s mode = %v", id, w.Mode)
 		}
 	}
@@ -79,7 +79,7 @@ func TestModeChangeTransaction(t *testing.T) {
 		t.Fatalf("db record = %+v %v", rec2, err)
 	}
 	// A change by id records no selector.
-	res, err = svc.ChangeMode(ctx, fleet.ModeChangeRequest{WorkloadIDs: []identity.WorkloadID{f.Cache}, TargetMode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, ExpectedMatchCount: 1}, true)
+	res, err = svc.ChangeMode(ctx, fleet.ModeChangeRequest{WorkloadIDs: []identity.WorkloadID{f.Cache}, TargetMode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, ExpectedMatchCount: 1}, true)
 	if err != nil {
 		t.Fatal(err)
 	}

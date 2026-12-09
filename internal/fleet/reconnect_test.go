@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/fleet"
-	"github.com/innerwall-dev/innerwall/internal/fleet/fleettest"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/readmodel/readmodeltest"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/fleet"
+	"github.com/nolateral/nolateral/internal/fleet/fleettest"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/readmodel/readmodeltest"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // TestRequestReconnect covers the three outcomes of a directed reconnect:
@@ -28,12 +28,12 @@ func TestRequestReconnect(t *testing.T) {
 		w := &f.store.Workloads[i]
 		switch w.ID {
 		case f.web:
-			w.SyncState, w.LastSeenAt, w.LastSnapshotSentAt = innerwallv1.SyncState_SYNC_STATE_SYNCED, &seen, &sent
+			w.SyncState, w.LastSeenAt, w.LastSnapshotSentAt = nolateralv1.SyncState_SYNC_STATE_SYNCED, &seen, &sent
 		case f.db:
-			w.SyncState, w.LastSeenAt = innerwallv1.SyncState_SYNC_STATE_OFFLINE, &seen
+			w.SyncState, w.LastSeenAt = nolateralv1.SyncState_SYNC_STATE_OFFLINE, &seen
 		case f.cache:
 			// Never connected: offline, never seen.
-			w.SyncState = innerwallv1.SyncState_SYNC_STATE_OFFLINE
+			w.SyncState = nolateralv1.SyncState_SYNC_STATE_OFFLINE
 		}
 	}
 	directives := &fleettest.Directives{}
@@ -68,7 +68,7 @@ func TestRequestReconnect(t *testing.T) {
 	if res.LastSnapshotSentAt == nil || !res.LastSnapshotSentAt.Equal(sent) {
 		t.Fatalf("instant = %v, want %v", res.LastSnapshotSentAt, sent)
 	}
-	for _, state := range []innerwallv1.SyncState{innerwallv1.SyncState_SYNC_STATE_PENDING, innerwallv1.SyncState_SYNC_STATE_DEGRADED} {
+	for _, state := range []nolateralv1.SyncState{nolateralv1.SyncState_SYNC_STATE_PENDING, nolateralv1.SyncState_SYNC_STATE_DEGRADED} {
 		f.store.Workloads[1].SyncState = state
 		res, err := f.svc.RequestReconnect(ctx, f.db)
 		if err != nil || res.LastSnapshotSentAt != nil {

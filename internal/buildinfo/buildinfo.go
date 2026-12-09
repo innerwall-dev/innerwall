@@ -14,8 +14,8 @@
 // a git checkout (vcs.revision), so a plain `go build` needs no flags. A
 // release build may set both values at link time instead:
 //
-//	-ldflags "-X github.com/innerwall-dev/innerwall/internal/buildinfo.version=v0.1.0
-//	          -X github.com/innerwall-dev/innerwall/internal/buildinfo.commit=<sha>"
+//	-ldflags "-X github.com/nolateral/nolateral/internal/buildinfo.version=v0.1.0
+//	          -X github.com/nolateral/nolateral/internal/buildinfo.commit=<sha>"
 package buildinfo
 
 import (

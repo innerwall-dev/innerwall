@@ -18,14 +18,14 @@ import (
 	"strconv"
 	"strings"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // Facts collects host facts. Every field is best effort: what cannot be
 // read is left empty rather than failing the report.
-func Facts() *innerwallv1.HostFacts {
+func Facts() *nolateralv1.HostFacts {
 	hostname, _ := os.Hostname()
-	facts := &innerwallv1.HostFacts{Hostname: hostname, Os: osInfo()}
+	facts := &nolateralv1.HostFacts{Hostname: hostname, Os: osInfo()}
 	ifaces, err := net.Interfaces()
 	if err != nil {
 		return facts
@@ -34,7 +34,7 @@ func Facts() *innerwallv1.HostFacts {
 		if iface.Flags&net.FlagUp == 0 {
 			continue
 		}
-		ni := &innerwallv1.NetworkInterface{Name: iface.Name, MacAddress: iface.HardwareAddr.String()}
+		ni := &nolateralv1.NetworkInterface{Name: iface.Name, MacAddress: iface.HardwareAddr.String()}
 		addrs, err := iface.Addrs()
 		if err != nil {
 			continue
@@ -50,8 +50,8 @@ func Facts() *innerwallv1.HostFacts {
 // osInfo reads what the host offers about itself: the release file on
 // Linux, the kernel version from procfs, and the build's own view of the
 // family and architecture.
-func osInfo() *innerwallv1.OsInfo {
-	info := &innerwallv1.OsInfo{Family: runtime.GOOS, Architecture: runtime.GOARCH}
+func osInfo() *nolateralv1.OsInfo {
+	info := &nolateralv1.OsInfo{Family: runtime.GOOS, Architecture: runtime.GOARCH}
 	if b, err := os.ReadFile("/proc/sys/kernel/osrelease"); err == nil {
 		info.KernelVersion = strings.TrimSpace(string(b))
 	}
@@ -88,16 +88,16 @@ func osInfo() *innerwallv1.OsInfo {
 //     is missing the service is reported without a process. Attribution
 //     is a snapshot and may name a process that has since exited.
 //   - Sockets bound inside other network namespaces are not visible.
-func ListeningServices() []*innerwallv1.ListeningService {
+func ListeningServices() []*nolateralv1.ListeningService {
 	tables := []struct {
 		path  string
-		proto innerwallv1.Protocol
+		proto nolateralv1.Protocol
 		state string
 	}{
-		{"/proc/net/tcp", innerwallv1.Protocol_PROTOCOL_TCP, tcpListen},
-		{"/proc/net/tcp6", innerwallv1.Protocol_PROTOCOL_TCP, tcpListen},
-		{"/proc/net/udp", innerwallv1.Protocol_PROTOCOL_UDP, ""},
-		{"/proc/net/udp6", innerwallv1.Protocol_PROTOCOL_UDP, ""},
+		{"/proc/net/tcp", nolateralv1.Protocol_PROTOCOL_TCP, tcpListen},
+		{"/proc/net/tcp6", nolateralv1.Protocol_PROTOCOL_TCP, tcpListen},
+		{"/proc/net/udp", nolateralv1.Protocol_PROTOCOL_UDP, ""},
+		{"/proc/net/udp6", nolateralv1.Protocol_PROTOCOL_UDP, ""},
 	}
 	var sockets []socket
 	for _, t := range tables {
@@ -113,14 +113,14 @@ func ListeningServices() []*innerwallv1.ListeningService {
 	}
 	owners := socketOwners()
 	seen := map[string]struct{}{}
-	out := make([]*innerwallv1.ListeningService, 0, len(sockets))
+	out := make([]*nolateralv1.ListeningService, 0, len(sockets))
 	for _, s := range sockets {
 		key := fmt.Sprintf("%d/%d", s.proto, s.port)
 		if _, dup := seen[key]; dup {
 			continue
 		}
 		seen[key] = struct{}{}
-		svc := &innerwallv1.ListeningService{Protocol: s.proto, Port: s.port}
+		svc := &nolateralv1.ListeningService{Protocol: s.proto, Port: s.port}
 		if p, ok := owners[s.inode]; ok {
 			svc.ProcessName, svc.ProcessPath = p.name, p.path
 		}
@@ -133,7 +133,7 @@ func ListeningServices() []*innerwallv1.ListeningService {
 const tcpListen = "0A"
 
 type socket struct {
-	proto innerwallv1.Protocol
+	proto nolateralv1.Protocol
 	port  uint32
 	inode uint64
 }
@@ -146,7 +146,7 @@ type socket struct {
 // The local port is the hex after the colon in local_address; state is the
 // hex st column; inode is the tenth column. An empty wantState accepts
 // every row.
-func parseTable(r io.Reader, proto innerwallv1.Protocol, wantState string) []socket {
+func parseTable(r io.Reader, proto nolateralv1.Protocol, wantState string) []socket {
 	var out []socket
 	sc := bufio.NewScanner(r)
 	first := true

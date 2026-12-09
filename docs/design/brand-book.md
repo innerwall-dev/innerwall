@@ -39,7 +39,7 @@
 | `innerwall/exploration-6-ia-workload-detail.md` | The A′ IA-change entry, as amended in round 4. |
 | Avi's rulings | Round 1 (R1–R3, F1–F6 and nits), F2-a, round 2 (W1–W3, S1–S8), round 3 (A′), round 4 (R4.1, R4.2), and close-out. All dated 2026-10-14 or 2026-10-15. |
 
-**Naming rule:** [origin withheld]. In this repository the stricter rule holds: no origin reference anywhere (CLAUDE.md), and every token name stays Innerwall-semantic.
+**Naming rule:** [origin withheld]. In this repository the stricter rule holds: no origin reference anywhere (CLAUDE.md), and every token name stays NoLateral-semantic.
 
 **OKLCH values** in this section are the clamped values of the shipped sRGB hex, not the values that were requested.
 
@@ -81,7 +81,7 @@ v2's rule "column headers sentence case, no uppercase" is **superseded** by `met
 
 ## 3. Grounds and neutrals (R2, F4)
 
-**The model:** neutral hue **145** (Innerwall's green band), chroma **0.005** in dark and **0.002** in light. Elevation is a lightness step at level ratios **1 / 1.5 / 2 / 3** for card, popover and dialog, overlay, and top. Higher is lighter **in both themes**.
+**The model:** neutral hue **145** (NoLateral's green band), chroma **0.005** in dark and **0.002** in light. Elevation is a lightness step at level ratios **1 / 1.5 / 2 / 3** for card, popover and dialog, overlay, and top. Higher is lighter **in both themes**.
 
 ### Dark (default) — ground B (ruled 2026-10-14)
 
@@ -201,7 +201,7 @@ v2's rule "column headers sentence case, no uppercase" is **superseded** by `met
 - **Scope:** the light-theme warning foreground only, meaning the word and the glyph in warning contexts.
 - **Measured:** 2.84:1 on the light canvas and 2.49:1 on its own tint.
 - **Mitigation that makes it acceptable:**
-  - Innerwall status is never shown by color alone: every warning carries its glyph (shape) and its word.
+  - NoLateral status is never shown by color alone: every warning carries its glyph (shape) and its word.
   - Chips also carry the border and the tint.
   - The dark theme, which is the default, is unaffected.
 - **Scope guard:**

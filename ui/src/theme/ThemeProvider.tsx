@@ -13,7 +13,7 @@ export type Theme = "dark" | "light";
 // storageKey is where the preference lives; index.html's pre-paint
 // script reads the same key, and resolves the theme the same way
 // (resolveTheme), so the stored theme never flashes.
-export const storageKey = "innerwall.console.theme";
+export const storageKey = "nolateral.console.theme";
 
 interface ThemeContextValue {
 	theme: Theme;

@@ -10,21 +10,21 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft/nfttest"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft/nfttest"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))
 
 const (
-	enforced   = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
-	simulation = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION
-	visibility = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY
-	inbound    = innerwallv1.Direction_DIRECTION_INBOUND
-	committed  = innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED
-	notActive  = innerwallv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED
-	unknown    = innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN
+	enforced   = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
+	simulation = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION
+	visibility = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY
+	inbound    = nolateralv1.Direction_DIRECTION_INBOUND
+	committed  = nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED
+	notActive  = nolateralv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED
+	unknown    = nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN
 )
 
 // sid is the set id of name: 64 hexadecimal characters, as the control
@@ -34,50 +34,50 @@ func sid(name string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func addrSet(name string, gen uint64, members ...string) *innerwallv1.PeerSet {
-	return &innerwallv1.PeerSet{SetId: sid(name), ElementType: innerwallv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS, Reach: innerwallv1.Reach_REACH_EXACT, Generation: gen, Members: members}
+func addrSet(name string, gen uint64, members ...string) *nolateralv1.PeerSet {
+	return &nolateralv1.PeerSet{SetId: sid(name), ElementType: nolateralv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS, Reach: nolateralv1.Reach_REACH_EXACT, Generation: gen, Members: members}
 }
 
-func tcpRule(id string, port uint32, sets ...string) *innerwallv1.SegmentRule {
-	r := &innerwallv1.SegmentRule{RuleId: id, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []*innerwallv1.PortRange{{Start: port, End: port}}}
+func tcpRule(id string, port uint32, sets ...string) *nolateralv1.SegmentRule {
+	r := &nolateralv1.SegmentRule{RuleId: id, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []*nolateralv1.PortRange{{Start: port, End: port}}}
 	for _, s := range sets {
 		r.SetIds = append(r.SetIds, sid(s))
 	}
 	return r
 }
 
-func segment(id string, rules ...*innerwallv1.SegmentRule) *innerwallv1.Segment {
-	return &innerwallv1.Segment{Id: id, Rules: rules}
+func segment(id string, rules ...*nolateralv1.SegmentRule) *nolateralv1.Segment {
+	return &nolateralv1.Segment{Id: id, Rules: rules}
 }
 
-func desired(rev uint64, mode innerwallv1.EnforcementMode, segs []string, barrier map[string]uint64, features ...string) *innerwallv1.TargetDesiredState {
+func desired(rev uint64, mode nolateralv1.EnforcementMode, segs []string, barrier map[string]uint64, features ...string) *nolateralv1.TargetDesiredState {
 	b := map[string]uint64{}
 	for name, floor := range barrier {
 		b[sid(name)] = floor
 	}
-	return &innerwallv1.TargetDesiredState{Target: HostTarget, RequiredFeatures: features, Inbound: &innerwallv1.DirectionDesired{
+	return &nolateralv1.TargetDesiredState{Target: HostTarget, RequiredFeatures: features, Inbound: &nolateralv1.DirectionDesired{
 		Direction: inbound, Revision: rev, SegmentIds: segs, Mode: mode, Barrier: b,
 	}}
 }
 
-func snap(d *innerwallv1.TargetDesiredState, segs []*innerwallv1.Segment, sets ...*innerwallv1.PeerSet) *innerwallv1.DesiredUpdate {
-	return &innerwallv1.DesiredUpdate{Target: HostTarget, Piece: &innerwallv1.DesiredUpdate_Snapshot{Snapshot: &innerwallv1.DesiredSnapshot{Desired: d, Segments: segs, Sets: sets}}}
+func snap(d *nolateralv1.TargetDesiredState, segs []*nolateralv1.Segment, sets ...*nolateralv1.PeerSet) *nolateralv1.DesiredUpdate {
+	return &nolateralv1.DesiredUpdate{Target: HostTarget, Piece: &nolateralv1.DesiredUpdate_Snapshot{Snapshot: &nolateralv1.DesiredSnapshot{Desired: d, Segments: segs, Sets: sets}}}
 }
 
-func pieceDesired(d *innerwallv1.TargetDesiredState) *innerwallv1.DesiredUpdate {
-	return &innerwallv1.DesiredUpdate{Target: HostTarget, Piece: &innerwallv1.DesiredUpdate_Desired{Desired: d}}
+func pieceDesired(d *nolateralv1.TargetDesiredState) *nolateralv1.DesiredUpdate {
+	return &nolateralv1.DesiredUpdate{Target: HostTarget, Piece: &nolateralv1.DesiredUpdate_Desired{Desired: d}}
 }
 
-func pieceSegment(s *innerwallv1.Segment) *innerwallv1.DesiredUpdate {
-	return &innerwallv1.DesiredUpdate{Target: HostTarget, Piece: &innerwallv1.DesiredUpdate_Segment{Segment: s}}
+func pieceSegment(s *nolateralv1.Segment) *nolateralv1.DesiredUpdate {
+	return &nolateralv1.DesiredUpdate{Target: HostTarget, Piece: &nolateralv1.DesiredUpdate_Segment{Segment: s}}
 }
 
-func pieceSet(s *innerwallv1.PeerSet) *innerwallv1.DesiredUpdate {
-	return &innerwallv1.DesiredUpdate{Target: HostTarget, Piece: &innerwallv1.DesiredUpdate_Set{Set: s}}
+func pieceSet(s *nolateralv1.PeerSet) *nolateralv1.DesiredUpdate {
+	return &nolateralv1.DesiredUpdate{Target: HostTarget, Piece: &nolateralv1.DesiredUpdate_Set{Set: s}}
 }
 
-func pieceChange(name string, from, to uint64, added, removed []string) *innerwallv1.DesiredUpdate {
-	return &innerwallv1.DesiredUpdate{Target: HostTarget, Piece: &innerwallv1.DesiredUpdate_SetChange{SetChange: &innerwallv1.PeerSetChange{
+func pieceChange(name string, from, to uint64, added, removed []string) *nolateralv1.DesiredUpdate {
+	return &nolateralv1.DesiredUpdate{Target: HostTarget, Piece: &nolateralv1.DesiredUpdate_SetChange{SetChange: &nolateralv1.PeerSetChange{
 		SetId: sid(name), FromGeneration: from, ToGeneration: to, Added: added, Removed: removed,
 	}}}
 }
@@ -110,7 +110,7 @@ func (g *rig) reconciler() *Reconciler {
 func (g *rig) path() string { return filepath.Join(g.dir, "desired-host.bin") }
 
 // send accepts u and converges, failing the test on a persistence error.
-func (g *rig) send(u *innerwallv1.DesiredUpdate) *innerwallv1.EffectiveState {
+func (g *rig) send(u *nolateralv1.DesiredUpdate) *nolateralv1.EffectiveState {
 	g.t.Helper()
 	if _, err := g.r.Accept(u); err != nil {
 		g.t.Fatal(err)
@@ -119,7 +119,7 @@ func (g *rig) send(u *innerwallv1.DesiredUpdate) *innerwallv1.EffectiveState {
 }
 
 // installed returns the effective state's installed sets by set id.
-func installed(e *innerwallv1.EffectiveState) map[string]uint64 {
+func installed(e *nolateralv1.EffectiveState) map[string]uint64 {
 	out := map[string]uint64{}
 	for _, s := range e.GetInstalledSets() {
 		out[s.GetSetId()] = s.GetGeneration()

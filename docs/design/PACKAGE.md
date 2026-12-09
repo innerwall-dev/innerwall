@@ -1,4 +1,4 @@
-# Innerwall Console — design package v4
+# NoLateral Console — design package v4
 
 **Dated:** 2026-11-27.
 
@@ -177,7 +177,7 @@ These depart from the designs by the maintainer's ruling on the first build's ca
 
 | Source | Detail |
 | --- | --- |
-| Brief | `innerwall/exploration-6-brief-console-v3.md` (Innerwall project), dated 2026-10-14. Includes **Erratum 1**: warning hue is per theme, dark 75 and light 58. |
+| Brief | `innerwall/exploration-6-brief-console-v3.md` (NoLateral project), dated 2026-10-14. Includes **Erratum 1**: warning hue is per theme, dark 75 and light 58. |
 | [origin withheld] | Origin references are withheld in this repository (erratum E1). The unredacted provenance is in the project records and the design-system artifact. |
 | Exploration 6 canvas (Claude Design) | Boards 0–2, the screens round, the Workload detail IA rounds 3–4, and the States board. Rulings are recorded on its notes. |
 | Amendment record | `innerwall/exploration-6-amendment-f2a-light-warning.md`: light-warning set and W1 waiver. |

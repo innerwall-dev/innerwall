@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/store/db"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/store/db"
 )
 
 var _ compiler.Store = (*Store)(nil)
@@ -22,7 +22,7 @@ var _ compiler.Store = (*Store)(nil)
 // <revision>" (ADR-0024 decision 7). A directive for one workload's
 // stream rides the same channel as "<workload-id> <directive>" (ADR-0018
 // as amended); a listener that does not know a payload's form skips it.
-const PolicyChannel = "innerwall_policy"
+const PolicyChannel = "nolateral_policy"
 
 // The first words of the announcement forms.
 const (

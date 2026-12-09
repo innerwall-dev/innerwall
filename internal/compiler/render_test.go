@@ -8,18 +8,18 @@ import (
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/rendered"
+	"github.com/nolateral/nolateral/internal/compiler"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/rendered"
 )
 
 const (
-	tcp  = innerwallv1.Protocol_PROTOCOL_TCP
-	udp  = innerwallv1.Protocol_PROTOCOL_UDP
-	icmp = innerwallv1.Protocol_PROTOCOL_ICMP
+	tcp  = nolateralv1.Protocol_PROTOCOL_TCP
+	udp  = nolateralv1.Protocol_PROTOCOL_UDP
+	icmp = nolateralv1.Protocol_PROTOCOL_ICMP
 )
 
 func wl(t *testing.T, labels map[string]string, addrs ...string) registry.Workload {
@@ -28,7 +28,7 @@ func wl(t *testing.T, labels map[string]string, addrs ...string) registry.Worklo
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := registry.Workload{ID: id, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY}
+	w := registry.Workload{ID: id, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY}
 	for k, v := range labels {
 		w.Labels = append(w.Labels, registry.Label{Key: k, Value: v})
 	}
@@ -38,7 +38,7 @@ func wl(t *testing.T, labels map[string]string, addrs ...string) registry.Worklo
 	return w
 }
 
-func findRule(p *innerwallv1.WorkloadPolicy, id string) *innerwallv1.ResolvedRule {
+func findRule(p *nolateralv1.WorkloadPolicy, id string) *nolateralv1.ResolvedRule {
 	for _, r := range p.GetInboundRules() {
 		if r.GetRuleId() == id {
 			return r
@@ -53,7 +53,7 @@ func TestRenderResolvesSelectorsPeersAndServices(t *testing.T) {
 	web2 := wl(t, map[string]string{"role": "web", "env": "staging"}, "10.0.0.21")
 	api := wl(t, map[string]string{"role": "api", "env": "prod"}, "10.0.0.30")
 	noaddr := wl(t, map[string]string{"role": "web", "env": "prod"}) // matches but has no addresses yet
-	web2.Mode = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
+	web2.Mode = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
 
 	pg := policy.Service{ID: uuid.New(), Name: "postgres", Entries: []policy.ServiceEntry{
 		{Protocol: tcp, Ports: []policy.PortRange{{Start: 5432, End: 5432}}},
@@ -72,7 +72,7 @@ func TestRenderResolvesSelectorsPeersAndServices(t *testing.T) {
 			Scope: policy.Selector{"role": {"db"}, "env": {"prod"}},
 			Rules: []policy.Rule{
 				{
-					ID: ruleA, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+					ID: ruleA, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 					Peers: []policy.Peer{
 						{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"web", "api"}, "env": {"prod"}}},
 						{Kind: policy.PeerAddressGroup, AddressGroupID: corp.ID},
@@ -82,7 +82,7 @@ func TestRenderResolvesSelectorsPeersAndServices(t *testing.T) {
 					Entries:    []policy.ServiceEntry{{Protocol: tcp, Ports: []policy.PortRange{{Start: 22, End: 22}}}},
 				},
 				{
-					ID: ruleDisabled, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: false,
+					ID: ruleDisabled, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: false,
 					Peers:   []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "0.0.0.0/0"}},
 					Entries: []policy.ServiceEntry{{Protocol: tcp}},
 				},
@@ -92,7 +92,7 @@ func TestRenderResolvesSelectorsPeersAndServices(t *testing.T) {
 			ID: uuid.New(), Name: "web-ingress", Enabled: true,
 			Scope: policy.Selector{"role": {"web"}},
 			Rules: []policy.Rule{{
-				ID: ruleB, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+				ID: ruleB, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 				Peers:   []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "0.0.0.0/0"}},
 				Entries: []policy.ServiceEntry{{Protocol: tcp, Ports: []policy.PortRange{{Start: 443, End: 443}, {Start: 80, End: 80}}}},
 			}},
@@ -100,13 +100,13 @@ func TestRenderResolvesSelectorsPeersAndServices(t *testing.T) {
 		{
 			ID: uuid.New(), Name: "disabled-set", Enabled: false,
 			Scope: policy.Selector{"role": {"db"}},
-			Rules: []policy.Rule{{ID: uuid.New(), Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+			Rules: []policy.Rule{{ID: uuid.New(), Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 				Peers: []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "0.0.0.0/0"}}, Entries: []policy.ServiceEntry{{Protocol: udp}}}},
 		},
 		{
 			ID: uuid.New(), Name: "empty-scope-matches-nothing", Enabled: true,
 			Scope: policy.Selector{},
-			Rules: []policy.Rule{{ID: uuid.New(), Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+			Rules: []policy.Rule{{ID: uuid.New(), Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 				Peers: []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "0.0.0.0/0"}}, Entries: []policy.ServiceEntry{{Protocol: udp}}}},
 		},
 	}
@@ -189,7 +189,7 @@ func TestRenderResolvesSelectorsPeersAndServices(t *testing.T) {
 		}
 	}
 	// Mode is carried from the workload.
-	if out[web2.ID].GetMode() != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED || out[web1.ID].GetMode() != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY {
+	if out[web2.ID].GetMode() != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED || out[web1.ID].GetMode() != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY {
 		t.Fatalf("modes = %v / %v", out[web2.ID].GetMode(), out[web1.ID].GetMode())
 	}
 	// api matches nothing: empty policy, but a policy nonetheless.
@@ -211,7 +211,7 @@ func TestRenderUsesAddressesCurrentAtRenderTime(t *testing.T) {
 	db := wl(t, map[string]string{"role": "db"}, "10.0.0.10")
 	web := wl(t, map[string]string{"role": "web"}, "10.0.0.20")
 	rs := []policy.Ruleset{{ID: uuid.New(), Name: "x", Enabled: true, Scope: policy.Selector{"role": {"db"}},
-		Rules: []policy.Rule{{ID: uuid.New(), Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+		Rules: []policy.Rule{{ID: uuid.New(), Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 			Peers:   []policy.Peer{{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"web"}}}},
 			Entries: []policy.ServiceEntry{{Protocol: tcp, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}}}}}}
 	first := compiler.Render(&compiler.Inputs{Workloads: []registry.Workload{db, web}, Rulesets: rs})
@@ -232,7 +232,7 @@ func TestRetiredWorkloadIsNoInput(t *testing.T) {
 	db := wl(t, map[string]string{"role": "db"}, "10.0.0.10")
 	web := wl(t, map[string]string{"role": "web"}, "10.0.0.20")
 	rs := policy.Ruleset{ID: uuid.New(), Name: "web-to-db", Enabled: true, Scope: policy.Selector{"role": {"db"}}, Rules: []policy.Rule{{
-		ID: uuid.New(), Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+		ID: uuid.New(), Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 		Peers:   []policy.Peer{{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"web"}}}},
 		Entries: []policy.ServiceEntry{{Protocol: tcp, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
 	}}}

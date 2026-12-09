@@ -22,8 +22,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/ca"
-	"github.com/innerwall-dev/innerwall/internal/identity"
+	"github.com/nolateral/nolateral/internal/ca"
+	"github.com/nolateral/nolateral/internal/identity"
 )
 
 const (
@@ -77,7 +77,7 @@ func Init(dir string, opts InitOptions) (*Authority, error) {
 		opts.TTL = DefaultRootTTL
 	}
 	if opts.CommonName == "" {
-		opts.CommonName = "Innerwall Root"
+		opts.CommonName = "NoLateral Root"
 	}
 	if err := os.MkdirAll(dir, dirMode); err != nil {
 		return nil, fmt.Errorf("fileca: creating %s: %w", dir, err)

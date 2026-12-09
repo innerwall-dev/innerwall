@@ -22,13 +22,13 @@ import (
 
 	"github.com/vishvananda/netlink"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/collect/conntrack"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	"github.com/innerwall-dev/innerwall/internal/agent/reconcile"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/collect/conntrack"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	"github.com/nolateral/nolateral/internal/agent/reconcile"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
-var simulationMode = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION
+var simulationMode = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION
 
 // guardedTable is the kernel's connection-tracking table, refusing every
 // write until writable is set; refused counts the writes it refused.
@@ -183,7 +183,7 @@ func runEstimate(t *testing.T) {
 	must(d.apply(ctx, enforcedMode, echoRules(keptOnly...)...))
 	rc := d.rec.RunPending(ctx)
 	fmt.Printf("pass: %v\n", rc)
-	if rc.GetState() != innerwallv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE || rc.GetRevoked() != est.GetRevocations() {
+	if rc.GetState() != nolateralv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE || rc.GetRevoked() != est.GetRevocations() {
 		t.Fatalf("the pass after promotion = %v; the estimate was %d", rc, est.GetRevocations())
 	}
 	if got := d.rec.Effective(ctx).GetInbound().GetPromotionEstimate(); got != nil {

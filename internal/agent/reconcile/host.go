@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sync"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // Host is the agent's desired-state path over every target it programs:
@@ -19,12 +19,12 @@ type Host struct {
 	order   []*Reconciler
 	// pending holds the refusal of a piece for a target this agent does
 	// not program, reported by the next Converge for it.
-	pending map[string]*innerwallv1.EffectiveState
+	pending map[string]*nolateralv1.EffectiveState
 }
 
 // NewHost returns the path over rs, one per target.
 func NewHost(rs ...*Reconciler) *Host {
-	h := &Host{targets: map[string]*Reconciler{}, pending: map[string]*innerwallv1.EffectiveState{}}
+	h := &Host{targets: map[string]*Reconciler{}, pending: map[string]*nolateralv1.EffectiveState{}}
 	for _, r := range rs {
 		h.targets[r.Target()] = r
 		h.order = append(h.order, r)
@@ -89,17 +89,17 @@ func (h *Host) ScheduleEstimates() {
 
 // Accept hands u to its target (Reconciler.Accept). A piece for a target
 // this agent does not program is refused and reported.
-func (h *Host) Accept(u *innerwallv1.DesiredUpdate) (bool, error) {
+func (h *Host) Accept(u *nolateralv1.DesiredUpdate) (bool, error) {
 	r := h.targets[u.GetTarget()]
 	if r == nil {
-		h.pending[u.GetTarget()] = &innerwallv1.EffectiveState{
+		h.pending[u.GetTarget()] = &nolateralv1.EffectiveState{
 			Target: u.GetTarget(),
-			Inbound: &innerwallv1.DirectionEffective{
-				Direction:  innerwallv1.Direction_DIRECTION_INBOUND,
-				Activation: innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN,
+			Inbound: &nolateralv1.DirectionEffective{
+				Direction:  nolateralv1.Direction_DIRECTION_INBOUND,
+				Activation: nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN,
 				Reason:     "this agent programs no such target",
 			},
-			Refused: &innerwallv1.RefusedDesired{Reason: fmt.Sprintf("this agent programs no target %q", u.GetTarget())},
+			Refused: &nolateralv1.RefusedDesired{Reason: fmt.Sprintf("this agent programs no target %q", u.GetTarget())},
 		}
 		return false, nil
 	}
@@ -107,21 +107,21 @@ func (h *Host) Accept(u *innerwallv1.DesiredUpdate) (bool, error) {
 }
 
 // Converge converges target and returns its effective state.
-func (h *Host) Converge(ctx context.Context, target string) []*innerwallv1.EffectiveState {
+func (h *Host) Converge(ctx context.Context, target string) []*nolateralv1.EffectiveState {
 	if r := h.targets[target]; r != nil {
-		return []*innerwallv1.EffectiveState{r.Converge(ctx)}
+		return []*nolateralv1.EffectiveState{r.Converge(ctx)}
 	}
 	if p := h.pending[target]; p != nil {
 		delete(h.pending, target)
-		return []*innerwallv1.EffectiveState{p}
+		return []*nolateralv1.EffectiveState{p}
 	}
 	return nil
 }
 
 // Observe is Reconciler.Observe for every target, returning what there is
 // to say.
-func (h *Host) Observe(ctx context.Context) []*innerwallv1.EffectiveState {
-	var out []*innerwallv1.EffectiveState
+func (h *Host) Observe(ctx context.Context) []*nolateralv1.EffectiveState {
+	var out []*nolateralv1.EffectiveState
 	for _, r := range h.order {
 		if eff, ok := r.Observe(ctx); ok {
 			out = append(out, eff)

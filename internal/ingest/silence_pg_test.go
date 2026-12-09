@@ -7,13 +7,13 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/ingest"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/ingest"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // TestSilenceGapEndToEnd drives the derivation through the real store: the
@@ -33,7 +33,7 @@ func TestSilenceGapEndToEnd(t *testing.T) {
 	report := func(start, at time.Time) ingest.Result {
 		t.Helper()
 		now = at
-		res, err := svc.Ingest(ctx, f.DB, &innerwallv1.ReportFlowsRequest{
+		res, err := svc.Ingest(ctx, f.DB, &nolateralv1.ReportFlowsRequest{
 			WindowStart: timestamppb.New(start), WindowEnd: timestamppb.New(start.Add(time.Minute)),
 			SentAt: timestamppb.New(at),
 		})
@@ -51,7 +51,7 @@ func TestSilenceGapEndToEnd(t *testing.T) {
 		}
 		var out []readmodel.Gap
 		for _, g := range res.Gaps {
-			if g.Kind == innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT {
+			if g.Kind == nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT {
 				out = append(out, g)
 			}
 		}
@@ -77,7 +77,7 @@ func TestSilenceGapEndToEnd(t *testing.T) {
 	if !g.From.Equal(base) || !g.To.Equal(restart) {
 		t.Fatalf("gap [%v, %v), want [%v, %v)", g.From, g.To, base, restart)
 	}
-	if g.Count != nil || g.Source != innerwallv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED {
+	if g.Count != nil || g.Source != nolateralv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED {
 		t.Fatalf("gap = %+v, want no count and no source", g)
 	}
 	if name := readmodel.GapKindName(g.Kind); name != "agent_silent" {
@@ -121,13 +121,13 @@ func TestQuietWorkloadSilenceEndToEnd(t *testing.T) {
 	report := func(start, at time.Time) ingest.Result {
 		t.Helper()
 		now = at
-		res, err := svc.Ingest(ctx, f.DB, &innerwallv1.ReportFlowsRequest{
+		res, err := svc.Ingest(ctx, f.DB, &nolateralv1.ReportFlowsRequest{
 			WindowStart: timestamppb.New(start), WindowEnd: timestamppb.New(start.Add(time.Minute)),
 			SentAt: timestamppb.New(at),
-			Records: []*innerwallv1.FlowRecord{{
+			Records: []*nolateralv1.FlowRecord{{
 				SrcAddress: "10.0.0.99", DstAddress: "10.0.0.10", DstPort: 22,
-				Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_INBOUND,
-				Decision: innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, ConnectionCount: 1,
+				Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_INBOUND,
+				Decision: nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, ConnectionCount: 1,
 			}},
 		})
 		if err != nil {
@@ -154,7 +154,7 @@ func TestQuietWorkloadSilenceEndToEnd(t *testing.T) {
 		}
 		var out []readmodel.Gap
 		for _, g := range res.Gaps {
-			if g.Kind == innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT {
+			if g.Kind == nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT {
 				out = append(out, g)
 			}
 		}
@@ -223,7 +223,7 @@ func TestWriteGapsStoresOnce(t *testing.T) {
 	f := storetest.SeedFleet(t, s)
 	flows := s.Flows()
 	gap := flowstore.Gap{
-		Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT,
+		Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT,
 		From: f.Now.Add(-30 * time.Minute), To: f.Now.Add(-10 * time.Minute),
 	}
 	for range 2 {
@@ -237,7 +237,7 @@ func TestWriteGapsStoresOnce(t *testing.T) {
 	}
 	var silent []flowstore.GapRow
 	for _, r := range rows {
-		if r.Kind == innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT {
+		if r.Kind == nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT {
 			silent = append(silent, r)
 		}
 	}
@@ -253,7 +253,7 @@ func TestWriteGapsStoresOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, r := range rows {
-		if r.Kind == innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT {
+		if r.Kind == nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT {
 			t.Fatalf("agent_silent row survived retention: %+v", r)
 		}
 	}

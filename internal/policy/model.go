@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/uuid"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
 )
 
 // PortRange is an inclusive port range; a single port has Start == End.
@@ -20,7 +20,7 @@ type PortRange struct {
 // every port of the protocol, which is the only valid form for a protocol
 // without ports.
 type ServiceEntry struct {
-	Protocol innerwallv1.Protocol
+	Protocol nolateralv1.Protocol
 	Ports    []PortRange
 }
 
@@ -88,7 +88,7 @@ type Peer struct {
 // only when the rule itself changed.
 type Rule struct {
 	ID          uuid.UUID
-	Direction   innerwallv1.Direction
+	Direction   nolateralv1.Direction
 	Enabled     bool
 	Description string
 	Peers       []Peer

@@ -9,9 +9,9 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // TestSilenceAllowanceMatchesLiveness pins the derivation's allowance to
@@ -40,7 +40,7 @@ func silenceService(t *testing.T) (*Service, *fakeFlows, *fakeReports, registry.
 func report(t *testing.T, svc *Service, id registry.Workload, start, at time.Time) Result {
 	t.Helper()
 	svc.Now = func() time.Time { return at }
-	res, err := svc.Ingest(context.Background(), id.ID, &innerwallv1.ReportFlowsRequest{
+	res, err := svc.Ingest(context.Background(), id.ID, &nolateralv1.ReportFlowsRequest{
 		WindowStart: timestamppb.New(start), WindowEnd: timestamppb.New(start.Add(time.Minute)),
 	})
 	if err != nil {
@@ -68,8 +68,8 @@ func TestSilenceDerivedAcrossAgentOutage(t *testing.T) {
 		t.Fatalf("derived = %d, stored %d", res.Derived, len(flows.derived))
 	}
 	g := flows.derived[0]
-	if g.Kind != innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT ||
-		g.Source != innerwallv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED || g.Count != nil {
+	if g.Kind != nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT ||
+		g.Source != nolateralv1.EvidenceSource_EVIDENCE_SOURCE_UNSPECIFIED || g.Count != nil {
 		t.Fatalf("gap = %+v", g)
 	}
 	if !g.From.Equal(t0) || !g.To.Equal(restart) {
@@ -202,7 +202,7 @@ func TestSilenceBoundsClampToReceipt(t *testing.T) {
 	received := t0.Add(10 * time.Minute)
 	svc.Now = func() time.Time { return received }
 	// Window claims to start an hour ahead of the receipt.
-	res, err := svc.Ingest(context.Background(), db.ID, &innerwallv1.ReportFlowsRequest{
+	res, err := svc.Ingest(context.Background(), db.ID, &nolateralv1.ReportFlowsRequest{
 		WindowStart: timestamppb.New(received.Add(time.Hour)), WindowEnd: timestamppb.New(received.Add(61 * time.Minute)),
 	})
 	if err != nil || res.Derived != 1 {
@@ -218,7 +218,7 @@ func TestSilenceBoundsClampToReceipt(t *testing.T) {
 	flows.derived = nil
 	received2 := received.Add(10 * time.Minute)
 	svc.Now = func() time.Time { return received2 }
-	res, err = svc.Ingest(context.Background(), db.ID, &innerwallv1.ReportFlowsRequest{})
+	res, err = svc.Ingest(context.Background(), db.ID, &nolateralv1.ReportFlowsRequest{})
 	if !errors.Is(err, ErrInvalidWindow) || res.Derived != 1 {
 		t.Fatalf("bare report: derived = %d, err = %v", res.Derived, err)
 	}
@@ -269,10 +269,10 @@ func TestAgentCannotReportItsOwnSilence(t *testing.T) {
 	svc, flows, _, db := silenceService(t)
 	start := time.Date(2026, 10, 15, 12, 0, 0, 0, time.UTC)
 	svc.Now = func() time.Time { return start.Add(time.Minute) }
-	res, err := svc.Ingest(context.Background(), db.ID, &innerwallv1.ReportFlowsRequest{
+	res, err := svc.Ingest(context.Background(), db.ID, &nolateralv1.ReportFlowsRequest{
 		WindowStart: timestamppb.New(start), WindowEnd: timestamppb.New(start.Add(time.Minute)),
-		Gaps: []*innerwallv1.EvidenceGap{{
-			Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT,
+		Gaps: []*nolateralv1.EvidenceGap{{
+			Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT,
 			From: timestamppb.New(start.Add(-time.Hour)), To: timestamppb.New(start),
 		}},
 	})

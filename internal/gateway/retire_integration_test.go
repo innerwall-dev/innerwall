@@ -11,19 +11,19 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	"github.com/innerwall-dev/innerwall/internal/authn"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/fleet"
-	"github.com/innerwall-dev/innerwall/internal/gateway"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/rendered"
-	"github.com/innerwall-dev/innerwall/internal/store"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	"github.com/nolateral/nolateral/internal/authn"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/fleet"
+	"github.com/nolateral/nolateral/internal/gateway"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/rendered"
+	"github.com/nolateral/nolateral/internal/store"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // refusedMessage is the one refusal a retired identity receives at every
@@ -104,14 +104,14 @@ func TestRetirementEndToEnd(t *testing.T) {
 	// db admits web on 5432; other is in no rule's scope or peers.
 	authoring := &policy.Authoring{Store: st, Renderer: renderer{h.engine}}
 	rs := &policy.Ruleset{Name: "web-to-db", Enabled: true, Scope: policy.Selector{"role": {"db"}}, Rules: []policy.Rule{{
-		Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+		Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 		Peers:   []policy.Peer{{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"web"}}}},
-		Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
+		Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
 	}}}
 	if err := authoring.CreateRuleset(ctx, rs); err != nil {
 		t.Fatal(err)
 	}
-	ruleID := rendered.RuleID(rs.Rules[0].ID.String(), innerwallv1.Protocol_PROTOCOL_TCP)
+	ruleID := rendered.RuleID(rs.Rules[0].ID.String(), nolateralv1.Protocol_PROTOCOL_TCP)
 
 	db.connect(facts("db-1", "10.0.0.10/24"))
 	web.connect(facts("web-1", "10.0.0.20/24"))
@@ -204,7 +204,7 @@ func TestRetirementEndToEnd(t *testing.T) {
 	_, err = svc.Retire(octx, web.id)
 	wantRetired("a second retirement", err)
 	wantRetired("a label edit", svc.SetLabels(ctx, web.id, []registry.Label{{Key: "role", Value: "web"}}, ""))
-	_, err = svc.ChangeMode(ctx, fleet.ModeChangeRequest{WorkloadIDs: []identity.WorkloadID{web.id}, TargetMode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, ExpectedMatchCount: 1}, true)
+	_, err = svc.ChangeMode(ctx, fleet.ModeChangeRequest{WorkloadIDs: []identity.WorkloadID{web.id}, TargetMode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, ExpectedMatchCount: 1}, true)
 	wantRetired("a mode change by id", err)
 	_, err = svc.RequestReconnect(ctx, web.id)
 	wantRetired("a directed reconnect", err)
@@ -274,7 +274,7 @@ func TestRetirementEndsAStreamHeldElsewhere(t *testing.T) {
 	a.connect(nil)
 	a.expectHelloAck()
 	a.expectSnapshot()
-	waitFor(t, st, a.id, "pending", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_PENDING })
+	waitFor(t, st, a.id, "pending", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_PENDING })
 	if _, err := svc.Retire(octx, a.id); err != nil {
 		t.Fatal(err)
 	}
@@ -287,13 +287,13 @@ func TestRetirementEndsAStreamHeldElsewhere(t *testing.T) {
 	b.connect(nil)
 	b.expectHelloAck()
 	b.expectSnapshot()
-	waitFor(t, st, b.id, "pending", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_PENDING })
+	waitFor(t, st, b.id, "pending", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_PENDING })
 	if _, err := svc.Retire(octx, b.id); err != nil {
 		t.Fatal(err)
 	}
 	// Nothing ends it before then: the replica heard no directive.
 	b.expectNothing(time.Second)
-	b.send(&innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_Heartbeat{Heartbeat: &innerwallv1.Heartbeat{UptimeSeconds: 60}}})
+	b.send(&nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_Heartbeat{Heartbeat: &nolateralv1.Heartbeat{UptimeSeconds: 60}}})
 	wantOpaqueRefusal(t, "a stream whose end directive was lost, at its next heartbeat", streamEnded(t, b))
 }
 

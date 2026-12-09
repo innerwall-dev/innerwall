@@ -7,9 +7,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/collect/conntrack"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/collect/conntrack"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // readOnly is a connection-tracking table that refuses every write and
@@ -34,9 +34,9 @@ func (r readOnly) Delete(context.Context, conntrack.Conn) error {
 // revoked on enforcement and the rest would not.
 func estate() []conntrack.Conn {
 	system := tcpIn(5, "10.0.0.8", nft.SystemIndex<<nft.MarkShift)
-	outbound := conntrack.Conn{ID: 6, Proto: 6, Protocol: innerwallv1.Protocol_PROTOCOL_TCP,
+	outbound := conntrack.Conn{ID: 6, Proto: 6, Protocol: nolateralv1.Protocol_PROTOCOL_TCP,
 		Src: netip.MustParseAddr(local), Dst: netip.MustParseAddr("10.0.0.9"), SrcPort: 50000, DstPort: 443}
-	loop := conntrack.Conn{ID: 7, Proto: 6, Protocol: innerwallv1.Protocol_PROTOCOL_TCP,
+	loop := conntrack.Conn{ID: 7, Proto: 6, Protocol: nolateralv1.Protocol_PROTOCOL_TCP,
 		Src: netip.MustParseAddr("127.0.0.1"), Dst: netip.MustParseAddr("127.0.0.1"), SrcPort: 50001, DstPort: 80}
 	translated := tcpIn(8, "10.0.0.6", 0)
 	translated.Translated = true
@@ -60,7 +60,7 @@ func estate() []conntrack.Conn {
 func (g *passRig) simulate(members ...string) {
 	g.t.Helper()
 	eff := g.send(snap(desired(1, simulation, []string{"seg1"}, map[string]uint64{"A": 1}),
-		[]*innerwallv1.Segment{segment("seg1", tcpRule("a/tcp", 80, "A"))}, addrSet("A", 1, members...)))
+		[]*nolateralv1.Segment{segment("seg1", tcpRule("a/tcp", 80, "A"))}, addrSet("A", 1, members...)))
 	if eff.GetInbound().GetActivation() != committed {
 		g.t.Fatalf("simulate: %v", eff)
 	}
@@ -111,7 +111,7 @@ func TestEstimateEqualsPassAfterPromotion(t *testing.T) {
 	g.r.cfg.Connections = g.conns
 	g.promote()
 	rc := g.r.RunPending(context.Background())
-	if rc.GetState() != innerwallv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE || rc.GetRevoked() != est.GetRevocations() {
+	if rc.GetState() != nolateralv1.ReconciliationState_RECONCILIATION_STATE_COMPLETE || rc.GetRevoked() != est.GetRevocations() {
 		t.Fatalf("the pass after promotion revoked %d (%v), the estimate said %d", rc.GetRevoked(), rc, est.GetRevocations())
 	}
 	for _, id := range []uint32{2, 3, 9} {
@@ -135,7 +135,7 @@ func TestEstimateSchedule(t *testing.T) {
 
 	// Visibility counts nothing, even when asked at the interval.
 	g.send(snap(desired(1, visibility, []string{"seg1"}, map[string]uint64{"A": 1}),
-		[]*innerwallv1.Segment{segment("seg1", tcpRule("a/tcp", 80, "A"))}, addrSet("A", 1, "10.0.0.1")))
+		[]*nolateralv1.Segment{segment("seg1", tcpRule("a/tcp", 80, "A"))}, addrSet("A", 1, "10.0.0.1")))
 	g.r.ScheduleEstimate()
 	if est := g.r.RunEstimate(ctx); est != nil || g.conns.lists != 0 {
 		t.Fatalf("visibility counted: %v", est)
@@ -237,7 +237,7 @@ func TestEstimateNeverDelaysConvergence(t *testing.T) {
 		close(entered)
 		<-block
 	}
-	done := make(chan *innerwallv1.PromotionEstimate)
+	done := make(chan *nolateralv1.PromotionEstimate)
 	go func() { done <- g.r.RunEstimate(context.Background()) }()
 	<-entered
 	g.hook = nil

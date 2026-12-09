@@ -10,17 +10,17 @@ import (
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	"github.com/innerwall-dev/innerwall/internal/api"
-	"github.com/innerwall-dev/innerwall/internal/ca/fileca"
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/fleet"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/ingest"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	"github.com/nolateral/nolateral/internal/api"
+	"github.com/nolateral/nolateral/internal/ca/fileca"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/fleet"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/ingest"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 type renderer struct{ engine *compiler.Engine }
@@ -235,11 +235,11 @@ func TestMintedTokenEnrollsSelectableWorkload(t *testing.T) {
 	// Its agent reports a window; the label scope finds it.
 	start := now.Add(-time.Hour)
 	ing := &ingest.Service{Directory: st, Flows: st.Flows()}
-	if _, err := ing.Ingest(ctx, web, &innerwallv1.ReportFlowsRequest{
+	if _, err := ing.Ingest(ctx, web, &nolateralv1.ReportFlowsRequest{
 		WindowStart: timestamppb.New(start), WindowEnd: timestamppb.New(start.Add(5 * time.Minute)),
-		Records: []*innerwallv1.FlowRecord{{
-			SrcAddress: "198.51.100.7", DstAddress: "10.0.0.10", DstPort: 443, Protocol: innerwallv1.Protocol_PROTOCOL_TCP,
-			Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, ConnectionCount: 4,
+		Records: []*nolateralv1.FlowRecord{{
+			SrcAddress: "198.51.100.7", DstAddress: "10.0.0.10", DstPort: 443, Protocol: nolateralv1.Protocol_PROTOCOL_TCP,
+			Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, ConnectionCount: 4,
 		}},
 	}); err != nil {
 		t.Fatal(err)

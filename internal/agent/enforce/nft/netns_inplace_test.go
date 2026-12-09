@@ -4,10 +4,10 @@ package nft_test
 
 // The in-place suite: activation changes the owned table without
 // replacing it, a refused transaction changes nothing, generations read
-// back from the kernel across a daemon restart, and an agent upgraded onto
-// a table of the earlier layout and the earlier release's policy file
-// keeps that table enforcing until its first snapshot, then rebuilds it
-// once. It runs in the same topology, and the same way, as the rest of
+// back from the kernel across a daemon restart, and an agent started onto
+// a table of another layout and an earlier-format policy file, staged
+// under this release's names, keeps that table enforcing until its first
+// snapshot, then rebuilds it once. It runs in the same topology, and the same way, as the rest of
 // the network-namespace suite.
 
 import (
@@ -28,9 +28,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	"github.com/innerwall-dev/innerwall/internal/agent/reconcile"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	"github.com/nolateral/nolateral/internal/agent/reconcile"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 const (
@@ -121,8 +121,12 @@ func TestInPlaceActivationInNamespace(t *testing.T) {
 	restart.wait()
 }
 
-// TestEarlierLayoutInNamespace is the parent of the upgrade test (ADR-0024
-// decision 17). The target starts with a table in the earlier layout,
+// TestEarlierLayoutInNamespace is the parent of the test of the one
+// rebuild of a table of another layout and of an earlier-format policy
+// file loading nothing (ADR-0024 decisions 8, 9). No release reaches this
+// state any more, since nothing of an earlier install is read (ADR-0025
+// decision 2): the test stages it under this release's table name and
+// allocation format. The target starts with a table in the earlier layout,
 // rendered by the earlier script form, the earlier release's policy file
 // and its mark allocation, and an agent of this release started on them,
 // which loads nothing and leaves the table as it is; the peer holds a
@@ -170,7 +174,7 @@ func expectEcho2(t *testing.T, c net.Conn, line string) {
 	}
 }
 
-const enforced = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
+const enforced = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
 
 // inPlaceRules admit the peer to the allowed TCP port and the UDP port.
 // extra adds a rule that sorts first, which changes the chain; withPeer2
@@ -182,7 +186,7 @@ func inPlaceRules(extra, withPeer2 bool) []wantRule {
 	}
 	rules := []wantRule{
 		tcpRule(ruleA, portAllowed, tcpPeers...),
-		{id: ruleU, proto: innerwallv1.Protocol_PROTOCOL_UDP, ports: []uint32{portUDP}, peers: []string{peerIP, "10.99.1.0/24"}},
+		{id: ruleU, proto: nolateralv1.Protocol_PROTOCOL_UDP, ports: []uint32{portUDP}, peers: []string{peerIP, "10.99.1.0/24"}},
 	}
 	if extra {
 		rules = append([]wantRule{tcpRule(ruleEarly, portDenied, "10.99.0.200")}, rules...)
@@ -356,7 +360,7 @@ func runInPlaceRestart(t *testing.T) {
 	for _, s := range eff.GetInstalledSets() {
 		got[reconcile.KernelKey(s.GetSetId())] = s.GetGeneration()
 	}
-	if !maps.Equal(got, want) || eff.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED {
+	if !maps.Equal(got, want) || eff.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED {
 		t.Fatalf("effective state after a restart = %v, want generations %v", eff, want)
 	}
 	if store.Model() != nil || store.LastApply() != nft.ApplyNone {
@@ -396,10 +400,10 @@ func legacyScript(peers []string) string {
 	fmt.Fprintf(&b, "\tset %s_v6 {\n\t\ttype ipv6_addr\n\t\tflags interval\n\t}\n", set)
 	fmt.Fprintf(&b, "\tchain inbound {\n\t\ttype filter hook input priority filter + 10; policy accept;\n\t\tiif \"lo\" accept\n\t\tct state established,related accept\n")
 	for _, f := range []struct{ family, suffix string }{{"ip", "_v4"}, {"ip6", "_v6"}} {
-		fmt.Fprintf(&b, "\t\t%s saddr @%s%s %s ct state untracked accept comment \"innerwall rule %s untracked\"\n", f.family, set, f.suffix, match, ruleA)
-		fmt.Fprintf(&b, "\t\t%s saddr @%s%s %s ct mark set (ct mark & 0x0000ffff) | %#08x accept comment \"innerwall rule %s mark %d\"\n", f.family, set, f.suffix, match, nft.RuleMark(legacyMark), ruleA, legacyMark)
+		fmt.Fprintf(&b, "\t\t%s saddr @%s%s %s ct state untracked accept comment \"nolateral rule %s untracked\"\n", f.family, set, f.suffix, match, ruleA)
+		fmt.Fprintf(&b, "\t\t%s saddr @%s%s %s ct mark set (ct mark & 0x0000ffff) | %#08x accept comment \"nolateral rule %s mark %d\"\n", f.family, set, f.suffix, match, nft.RuleMark(legacyMark), ruleA, legacyMark)
 	}
-	fmt.Fprintf(&b, "\t\tlog prefix \"innerwall \" group %d drop comment \"innerwall terminal enforced\"\n\t}\n}\n", nflogGroup)
+	fmt.Fprintf(&b, "\t\tlog prefix \"nolateral \" group %d drop comment \"nolateral terminal enforced\"\n\t}\n}\n", nflogGroup)
 	return b.String()
 }
 
@@ -472,7 +476,7 @@ func runLegacy(t *testing.T) {
 	if len(runner.applied()) != 0 || listing(t, "list", "table", "inet", tableName) != earlier {
 		t.Fatal("the start changed the earlier table")
 	}
-	if eff := store.Effective(ctx); eff.GetInbound().GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN || !strings.Contains(eff.GetInbound().GetReason(), "earlier release") ||
+	if eff := store.Effective(ctx); eff.GetInbound().GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN || !strings.Contains(eff.GetInbound().GetReason(), "earlier release") ||
 		!strings.Contains(eff.GetInbound().GetReason(), keepsEnforcing) || strings.Contains(eff.GetInbound().GetReason(), "nothing is enforced") {
 		t.Fatalf("effective state before the first snapshot = %v", eff)
 	}
@@ -483,7 +487,7 @@ func runLegacy(t *testing.T) {
 	}
 
 	// The first snapshot rebuilds the table once, in one transaction.
-	ruleAEcho := wantRule{id: ruleA, proto: innerwallv1.Protocol_PROTOCOL_TCP, ports: []uint32{portAllowed, portEcho}, peers: []string{peerIP, heldIP}}
+	ruleAEcho := wantRule{id: ruleA, proto: nolateralv1.Protocol_PROTOCOL_TCP, ports: []uint32{portAllowed, portEcho}, peers: []string{peerIP, heldIP}}
 	if err := agent.apply(ctx, enforced, ruleAEcho); err != nil {
 		t.Fatal(err)
 	}
@@ -494,12 +498,12 @@ func runLegacy(t *testing.T) {
 	if !strings.Contains(table, nft.LayoutMarker) || !strings.Contains(table, "map "+nft.GenerationMap) || strings.Contains(table, "set r_") {
 		t.Fatalf("the table is not in the current layout:\n%s", table)
 	}
-	// The allocation carried over: rule A keeps the earlier value, and the
-	// connection the earlier table admitted still names rule A.
-	if !strings.Contains(table, fmt.Sprintf("innerwall rule %s mark %d", ruleA, legacyMark)) {
+	// The staged allocation is kept: rule A keeps the value it held, and
+	// the connection the earlier table admitted still names rule A.
+	if !strings.Contains(table, fmt.Sprintf("nolateral rule %s mark %d", ruleA, legacyMark)) {
 		t.Fatalf("rule A did not keep its earlier value:\n%s", table)
 	}
-	if d, id := store.Classify(liveMarkOn(t, heldIP, portEcho)); d != innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED || id != ruleA {
+	if d, id := store.Classify(liveMarkOn(t, heldIP, portEcho)); d != nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED || id != ruleA {
 		t.Fatalf("the held connection after the rebuild = %v %s, want rule A", d, id)
 	}
 	if _, err := os.Stat(reconcile.EarlierPolicyPath(dir)); !errors.Is(err, os.ErrNotExist) {

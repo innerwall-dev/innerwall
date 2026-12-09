@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // kernelOf is what the kernel reads back as after in was installed whole
@@ -20,11 +20,11 @@ func kernelOf(in *Inbound) Installed {
 
 // sequence models each policy in turn through one adapter and one
 // allocator, as a store does, with the kernel holding the previous model.
-func sequence(t *testing.T, policies ...*innerwallv1.WorkloadPolicy) []*Inbound {
+func sequence(t *testing.T, policies ...*nolateralv1.WorkloadPolicy) []*Inbound {
 	t.Helper()
 	alloc, adapter := NewAllocator(), NewAdapter()
 	var out []*Inbound
-	var prevPolicy *innerwallv1.WorkloadPolicy
+	var prevPolicy *nolateralv1.WorkloadPolicy
 	for _, p := range policies {
 		marks, err := alloc.Allocate(p, prevPolicy)
 		if err != nil {
@@ -47,12 +47,12 @@ func sequence(t *testing.T, policies ...*innerwallv1.WorkloadPolicy) []*Inbound 
 // structureChanged is multiRule with the DNS rule removed, the web rule's
 // ports changed and a host added to its set in each family, and a prefix
 // in each family replacing ping's.
-func structureChanged() *innerwallv1.WorkloadPolicy {
-	p := multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED)
+func structureChanged() *nolateralv1.WorkloadPolicy {
+	p := multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED)
 	p.Version = 8
-	p.InboundRules = []*innerwallv1.ResolvedRule{
-		{RuleId: rulePng, Protocol: innerwallv1.Protocol_PROTOCOL_ICMP, PeerCidrs: []string{"172.16.0.0/12", "fd01::/64"}},
-		{RuleId: ruleWeb, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, PeerCidrs: []string{"10.0.0.20/32", "10.0.0.21/32", "fd00::20/128", "fd00::21/128", "192.168.1.0/24"}, Ports: []*innerwallv1.PortRange{{Start: 443, End: 443}}},
+	p.InboundRules = []*nolateralv1.ResolvedRule{
+		{RuleId: rulePng, Protocol: nolateralv1.Protocol_PROTOCOL_ICMP, PeerCidrs: []string{"172.16.0.0/12", "fd01::/64"}},
+		{RuleId: ruleWeb, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, PeerCidrs: []string{"10.0.0.20/32", "10.0.0.21/32", "fd00::20/128", "fd00::21/128", "192.168.1.0/24"}, Ports: []*nolateralv1.PortRange{{Start: 443, End: 443}}},
 	}
 	return p
 }
@@ -60,8 +60,8 @@ func structureChanged() *innerwallv1.WorkloadPolicy {
 // membersChanged is multiRule with peers changed in both families and
 // nothing else: a host replaced and one added in the web rule's host
 // set, and an IPv6 prefix added to ping's.
-func membersChanged() *innerwallv1.WorkloadPolicy {
-	p := multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED)
+func membersChanged() *nolateralv1.WorkloadPolicy {
+	p := multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED)
 	p.Version = 8
 	p.InboundRules[0].PeerCidrs = []string{"10.0.0.0/8", "fd00::/64", "fd01::/64"}
 	p.InboundRules[1].PeerCidrs = []string{"10.0.0.21", "fd00::20/128", "fd00::21/128", "192.168.1.0/24"}
@@ -74,14 +74,14 @@ func membersChanged() *innerwallv1.WorkloadPolicy {
 func TestPlanGolden(t *testing.T) {
 	for _, c := range []struct {
 		name string
-		next *innerwallv1.WorkloadPolicy
+		next *nolateralv1.WorkloadPolicy
 		kind ApplyKind
 	}{
 		{"inplace", structureChanged(), ApplyInPlace},
 		{"members", membersChanged(), ApplyMembers},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			ms := sequence(t, multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), c.next)
+			ms := sequence(t, multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), c.next)
 			kind, script, err := Plan(ms[1], kernelOf(ms[0]), ms[0], Options{})
 			if err != nil {
 				t.Fatal(err)
@@ -99,7 +99,7 @@ func TestPlanGolden(t *testing.T) {
 // another chain, or any object but the direction's chain, the sets and
 // the generation map, and nothing is replaced as a unit.
 func TestInPlaceTouchesOnlyChainSetsAndMap(t *testing.T) {
-	ms := sequence(t, multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), structureChanged())
+	ms := sequence(t, multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), structureChanged())
 	_, script, err := Plan(ms[1], kernelOf(ms[0]), ms[0], Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -129,11 +129,11 @@ func TestInPlaceTouchesOnlyChainSetsAndMap(t *testing.T) {
 	// The removed rule's set goes after the chain stops referencing it,
 	// and the new prefix set comes before any rule references it.
 	gone := SetName(AdapterSetID(ruleDNS, ElementPrefixes), false)
-	if !strings.Contains(script, "delete set inet innerwall "+gone) || strings.Index(script, "delete set inet innerwall "+gone) < strings.LastIndex(script, "add rule") {
+	if !strings.Contains(script, "delete set inet nolateral "+gone) || strings.Index(script, "delete set inet nolateral "+gone) < strings.LastIndex(script, "add rule") {
 		t.Fatalf("removed set not deleted after the chain is refilled:\n%s", script)
 	}
 	chainAt := strings.Index(script, "flush chain")
-	for _, op := range []string{"add set inet innerwall s_", "add element inet innerwall s_", "delete element inet innerwall s_", "flush set inet innerwall s_"} {
+	for _, op := range []string{"add set inet nolateral s_", "add element inet nolateral s_", "delete element inet nolateral s_", "flush set inet nolateral s_"} {
 		if i := strings.LastIndex(script, op); i > chainAt {
 			t.Fatalf("%q after the chain is refilled:\n%s", op, script)
 		}
@@ -145,11 +145,11 @@ func TestInPlaceTouchesOnlyChainSetsAndMap(t *testing.T) {
 // marker, another marker, or no generation map). Every other change is
 // in place.
 func TestPlanBuildsWholeOnlyWhenAbsentOrForeign(t *testing.T) {
-	ms := sequence(t, multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), structureChanged())
+	ms := sequence(t, multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), structureChanged())
 	current := kernelOf(ms[0])
 	noMarker, otherMarker, noMap := current, current, current
 	noMarker.Layout = ""
-	otherMarker.Layout = "innerwall layout 3"
+	otherMarker.Layout = "nolateral layout 3"
 	noMap.HasGenerations, noMap.Generations = false, nil
 	for name, inst := range map[string]Installed{"absent": {}, "no marker": noMarker, "other marker": otherMarker, "no generation map": noMap} {
 		kind, script, err := Plan(ms[1], inst, ms[0], Options{})
@@ -172,7 +172,7 @@ func TestPlanBuildsWholeOnlyWhenAbsentOrForeign(t *testing.T) {
 // generation the kernel records differently, never trusting memory it
 // does not have.
 func TestPlanUnchangedAndRestart(t *testing.T) {
-	ms := sequence(t, multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED))
+	ms := sequence(t, multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED))
 	if !slices.Equal(ms[0].Sets[0].Members, ms[1].Sets[0].Members) || ms[0].Sets[0].Generation != ms[1].Sets[0].Generation {
 		t.Fatal("an unchanged policy changed a generation")
 	}
@@ -184,8 +184,8 @@ func TestPlanUnchangedAndRestart(t *testing.T) {
 	// A start: a fresh adapter seeds past the kernel's generations, and
 	// the store has no previous model.
 	kernel := kernelOf(ms[0])
-	marks, _ := NewAllocator().Allocate(multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), nil)
-	restarted, err := NewAdapter().Inbound(multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), marks, kernel.Generations)
+	marks, _ := NewAllocator().Allocate(multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), nil)
+	restarted, err := NewAdapter().Inbound(multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), marks, kernel.Generations)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,11 +199,11 @@ func TestPlanUnchangedAndRestart(t *testing.T) {
 		t.Fatalf("restart: kind = %s, %v", kind, err)
 	}
 	for _, s := range restarted.Sets {
-		if !strings.Contains(script, "flush set inet innerwall "+SetName(s.ID, false)+"\n") {
+		if !strings.Contains(script, "flush set inet nolateral "+SetName(s.ID, false)+"\n") {
 			t.Fatalf("set %s not refilled after a start:\n%s", s.ID, script)
 		}
 	}
-	if strings.Contains(script, "delete element inet innerwall s_") {
+	if strings.Contains(script, "delete element inet nolateral s_") {
 		t.Fatalf("an element delete computed from memory the store does not have:\n%s", script)
 	}
 }
@@ -212,26 +212,26 @@ func TestPlanUnchangedAndRestart(t *testing.T) {
 // enforced chain and every set leave and the observation chain arrives;
 // back, the reverse.
 func TestPlanModeChanges(t *testing.T) {
-	vis := multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY)
-	ms := sequence(t, multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), vis, multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED))
+	vis := multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY)
+	ms := sequence(t, multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED), vis, multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED))
 	kind, script, err := Plan(ms[1], kernelOf(ms[0]), ms[0], Options{})
 	if err != nil || kind != ApplyInPlace {
 		t.Fatalf("to visibility: %s, %v", kind, err)
 	}
-	for _, want := range []string{"flush chain inet innerwall inbound\ndelete chain inet innerwall inbound\n", "add chain inet innerwall observe", "add rule inet innerwall observe ct state new counter accept", "delete set inet innerwall s_", "delete element inet innerwall generations"} {
+	for _, want := range []string{"flush chain inet nolateral inbound\ndelete chain inet nolateral inbound\n", "add chain inet nolateral observe", "add rule inet nolateral observe ct state new counter accept", "delete set inet nolateral s_", "delete element inet nolateral generations"} {
 		if !strings.Contains(script, want) {
 			t.Fatalf("to visibility: %q missing:\n%s", want, script)
 		}
 	}
-	if strings.Contains(script, "add element inet innerwall generations") {
+	if strings.Contains(script, "add element inet nolateral generations") {
 		t.Fatalf("visibility adds generations:\n%s", script)
 	}
 	kind, script, err = Plan(ms[2], kernelOf(ms[1]), ms[1], Options{})
-	if err != nil || kind != ApplyInPlace || !strings.Contains(script, "delete chain inet innerwall observe") || !strings.Contains(script, "add set inet innerwall s_") {
+	if err != nil || kind != ApplyInPlace || !strings.Contains(script, "delete chain inet nolateral observe") || !strings.Contains(script, "add set inet nolateral s_") {
 		t.Fatalf("back to enforced: %s, %v:\n%s", kind, err, script)
 	}
 	// Visibility to visibility with peers changed holds nothing to change.
-	vis2 := multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY)
+	vis2 := multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY)
 	vis2.InboundRules[1].PeerCidrs = append(vis2.InboundRules[1].PeerCidrs, "10.0.0.99/32")
 	vs := sequence(t, vis, vis2)
 	if kind, script, _ := Plan(vs[1], kernelOf(vs[0]), vs[0], Options{}); kind != ApplyUnchanged || script != "" {
@@ -247,7 +247,7 @@ func TestPlanModeChanges(t *testing.T) {
 func TestAdapterGenerations(t *testing.T) {
 	a := NewAdapter()
 	marks := map[string]uint32{ruleWeb: 1, ruleDNS: 2, rulePng: 3}
-	gens := func(p *innerwallv1.WorkloadPolicy, floor map[string]uint64) map[string]uint64 {
+	gens := func(p *nolateralv1.WorkloadPolicy, floor map[string]uint64) map[string]uint64 {
 		t.Helper()
 		in, err := a.Inbound(p, marks, floor)
 		if err != nil {
@@ -257,18 +257,18 @@ func TestAdapterGenerations(t *testing.T) {
 	}
 	webHosts, webPrefixes, dns := AdapterSetID(ruleWeb, ElementHosts), AdapterSetID(ruleWeb, ElementPrefixes), AdapterSetID(ruleDNS, ElementPrefixes)
 
-	base := multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED)
+	base := multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED)
 	g := gens(base, nil)
 	if g[webHosts] != 1 || g[webPrefixes] != 1 || g[dns] != 1 || len(g) != 4 {
 		t.Fatalf("first generations = %v", g)
 	}
-	bumped := multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION)
+	bumped := multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION)
 	bumped.Version = 99
-	bumped.InboundRules[2].Ports = []*innerwallv1.PortRange{{Start: 5353, End: 5353}}
+	bumped.InboundRules[2].Ports = []*nolateralv1.PortRange{{Start: 5353, End: 5353}}
 	if g := gens(bumped, nil); g[webHosts] != 1 || g[webPrefixes] != 1 || g[dns] != 1 {
 		t.Fatalf("version, mode and port changes advanced a generation: %v", g)
 	}
-	hostAdded := multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED)
+	hostAdded := multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED)
 	hostAdded.InboundRules[1].PeerCidrs = append(hostAdded.InboundRules[1].PeerCidrs, "10.0.0.21/32")
 	if g := gens(hostAdded, nil); g[webHosts] != 2 || g[webPrefixes] != 1 || g[dns] != 1 {
 		t.Fatalf("a host added: %v", g)
@@ -280,7 +280,7 @@ func TestAdapterGenerations(t *testing.T) {
 		t.Fatalf("back to the earlier members: %v", g)
 	}
 	// Visibility models no sets and leaves the generations where they are.
-	if g := gens(multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY), nil); len(g) != 0 {
+	if g := gens(multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY), nil); len(g) != 0 {
 		t.Fatalf("visibility modeled sets: %v", g)
 	}
 	if g := gens(base, nil); g[webHosts] != 3 {
@@ -302,9 +302,9 @@ func TestAdapterGenerations(t *testing.T) {
 // (hosts first), a rule with no peers an empty host set, and malformed
 // values dropped.
 func TestAdapterSets(t *testing.T) {
-	p := &innerwallv1.WorkloadPolicy{Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, InboundRules: []*innerwallv1.ResolvedRule{
-		{RuleId: "mixed/tcp", Protocol: innerwallv1.Protocol_PROTOCOL_TCP, PeerCidrs: []string{"10.0.0.5/32", "fd00::5", "10.1.0.0/16", "fd01::/48", "not-an-address"}},
-		{RuleId: "none/tcp", Protocol: innerwallv1.Protocol_PROTOCOL_TCP},
+	p := &nolateralv1.WorkloadPolicy{Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, InboundRules: []*nolateralv1.ResolvedRule{
+		{RuleId: "mixed/tcp", Protocol: nolateralv1.Protocol_PROTOCOL_TCP, PeerCidrs: []string{"10.0.0.5/32", "fd00::5", "10.1.0.0/16", "fd01::/48", "not-an-address"}},
+		{RuleId: "none/tcp", Protocol: nolateralv1.Protocol_PROTOCOL_TCP},
 	}}
 	in, err := NewAdapter().Inbound(p, map[string]uint32{"mixed/tcp": 1, "none/tcp": 2}, nil)
 	if err != nil {
@@ -330,7 +330,7 @@ func TestAdapterSets(t *testing.T) {
 
 // TestValidate checks what the renderer refuses before a transaction.
 func TestValidate(t *testing.T) {
-	good := func() *Inbound { return model(t, multiRule(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED)) }
+	good := func() *Inbound { return model(t, multiRule(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED)) }
 	if err := good().Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -343,7 +343,7 @@ func TestValidate(t *testing.T) {
 		"no mark":          func(in *Inbound) { in.Rules[0].Mark = 0 },
 		"no set":           func(in *Inbound) { in.Rules[0].Sets = nil },
 		"duplicate rule":   func(in *Inbound) { in.Rules[1].ID = in.Rules[0].ID },
-		"visibility rules": func(in *Inbound) { in.Mode = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY },
+		"visibility rules": func(in *Inbound) { in.Mode = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY },
 	} {
 		in := good()
 		damage(in)
@@ -354,7 +354,7 @@ func TestValidate(t *testing.T) {
 			t.Fatalf("%s: rendered", name)
 		}
 	}
-	if _, err := RenderFull(&Inbound{Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, Rules: make([]Rule, MaxRules+1)}, Options{}); !errors.Is(err, ErrTooManyRules) {
+	if _, err := RenderFull(&Inbound{Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED, Rules: make([]Rule, MaxRules+1)}, Options{}); !errors.Is(err, ErrTooManyRules) {
 		t.Fatalf("too many rules: %v", err)
 	}
 }

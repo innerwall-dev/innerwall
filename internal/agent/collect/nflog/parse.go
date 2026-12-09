@@ -15,7 +15,7 @@ import (
 	"errors"
 	"net/netip"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // Packet is what a logged packet's headers say about the flow it belongs
@@ -24,7 +24,7 @@ type Packet struct {
 	Src      netip.Addr
 	Dst      netip.Addr
 	DstPort  uint16
-	Protocol innerwallv1.Protocol
+	Protocol nolateralv1.Protocol
 	Length   uint64
 }
 
@@ -79,11 +79,11 @@ func Parse(payload []byte) (Packet, error) {
 	}
 	switch proto {
 	case protoTCP:
-		p.Protocol = innerwallv1.Protocol_PROTOCOL_TCP
+		p.Protocol = nolateralv1.Protocol_PROTOCOL_TCP
 	case protoUDP:
-		p.Protocol = innerwallv1.Protocol_PROTOCOL_UDP
+		p.Protocol = nolateralv1.Protocol_PROTOCOL_UDP
 	case protoICMP, protoICMPv6:
-		p.Protocol = innerwallv1.Protocol_PROTOCOL_ICMP
+		p.Protocol = nolateralv1.Protocol_PROTOCOL_ICMP
 		return p, nil
 	default:
 		return Packet{}, ErrUnparseable

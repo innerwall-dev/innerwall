@@ -13,13 +13,13 @@ import (
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/status"
 
-	"github.com/innerwall-dev/innerwall/internal/ca"
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/ingest"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/ca"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/enroll"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/ingest"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // DesiredStore reads persisted desired state (ADR-0024 decision 7).
@@ -58,7 +58,7 @@ type Deps struct {
 	Ingest *ingest.Service
 	// SyncConfig is handed to every agent in HelloAck; DefaultSyncConfig
 	// when nil.
-	SyncConfig *innerwallv1.SyncConfig
+	SyncConfig *nolateralv1.SyncConfig
 	Log        *slog.Logger
 	// Now is the clock; time.Now if nil.
 	Now func() time.Time
@@ -66,8 +66,8 @@ type Deps struct {
 
 // Server implements EnrollmentService and AgentService.
 type Server struct {
-	innerwallv1.UnimplementedEnrollmentServiceServer
-	innerwallv1.UnimplementedAgentServiceServer
+	nolateralv1.UnimplementedEnrollmentServiceServer
+	nolateralv1.UnimplementedAgentServiceServer
 
 	enroll     *enroll.Service
 	registry   registry.Store
@@ -76,7 +76,7 @@ type Server struct {
 	engine     *compiler.Engine
 	events     PolicyEvents
 	ingest     *ingest.Service
-	syncConfig *innerwallv1.SyncConfig
+	syncConfig *nolateralv1.SyncConfig
 	sessions   *sessions
 	// announced counts the announcements this replica's listener has
 	// received, so a stream opening can tell whether one arrived while it
@@ -126,14 +126,14 @@ func NewGRPCServer(tlsCfg *tls.Config, srv *Server, opts ...grpc.ServerOption) *
 		grpc.ChainStreamInterceptor(auth.stream),
 	)
 	g := grpc.NewServer(opts...)
-	innerwallv1.RegisterEnrollmentServiceServer(g, srv)
-	innerwallv1.RegisterAgentServiceServer(g, srv)
+	nolateralv1.RegisterEnrollmentServiceServer(g, srv)
+	nolateralv1.RegisterAgentServiceServer(g, srv)
 	return g
 }
 
 // Enroll implements EnrollmentService. The token is the credential; no
 // identity is read from the connection.
-func (s *Server) Enroll(ctx context.Context, req *innerwallv1.EnrollRequest) (*innerwallv1.EnrollResponse, error) {
+func (s *Server) Enroll(ctx context.Context, req *nolateralv1.EnrollRequest) (*nolateralv1.EnrollResponse, error) {
 	hostname := ""
 	if req.GetFacts() != nil {
 		hostname = req.GetFacts().GetHostname()
@@ -144,13 +144,13 @@ func (s *Server) Enroll(ctx context.Context, req *innerwallv1.EnrollRequest) (*i
 		s.log.Info("enrollment refused", "hostname", hostname, "error", err)
 		return nil, toStatus(err)
 	}
-	labels := make([]*innerwallv1.Label, 0, len(res.Workload.Labels))
+	labels := make([]*nolateralv1.Label, 0, len(res.Workload.Labels))
 	for _, l := range res.Workload.Labels {
-		labels = append(labels, &innerwallv1.Label{Key: l.Key, Value: l.Value})
+		labels = append(labels, &nolateralv1.Label{Key: l.Key, Value: l.Value})
 	}
 	s.log.Info("workload enrolled", "workload_id", res.Workload.ID, "hostname", hostname, "token_id", res.Workload.TokenID)
 	s.afterEnroll(ctx, res.Workload.ID, req.GetFacts())
-	return &innerwallv1.EnrollResponse{
+	return &nolateralv1.EnrollResponse{
 		WorkloadId:     res.Workload.ID.String(),
 		CertificatePem: res.Credential.CertificatePEM,
 		CaBundlePem:    res.Credential.BundlePEM,
@@ -163,7 +163,7 @@ func (s *Server) Enroll(ctx context.Context, req *innerwallv1.EnrollRequest) (*i
 // and so that peers whose selectors it matches learn its addresses. A
 // failure here is logged, not returned: the identity is already granted
 // and persisted, and the connect path renders again if no policy exists.
-func (s *Server) afterEnroll(ctx context.Context, id identity.WorkloadID, facts *innerwallv1.HostFacts) {
+func (s *Server) afterEnroll(ctx context.Context, id identity.WorkloadID, facts *nolateralv1.HostFacts) {
 	if s.registry == nil || s.engine == nil {
 		return
 	}
@@ -183,7 +183,7 @@ func (s *Server) afterEnroll(ctx context.Context, id identity.WorkloadID, facts 
 // a credential may make (ADR-0016 as amended). A late renewal is logged
 // at WARN, naming the workload and how late it was, and recorded on the
 // workload.
-func (s *Server) RenewCredential(ctx context.Context, req *innerwallv1.RenewCredentialRequest) (*innerwallv1.RenewCredentialResponse, error) {
+func (s *Server) RenewCredential(ctx context.Context, req *nolateralv1.RenewCredentialRequest) (*nolateralv1.RenewCredentialResponse, error) {
 	id, ok := IdentityFromContext(ctx)
 	if !ok {
 		// Unreachable when the interceptor is installed; kept so a handler
@@ -205,7 +205,7 @@ func (s *Server) RenewCredential(ctx context.Context, req *innerwallv1.RenewCred
 	} else {
 		s.log.Info("credential renewed", "workload_id", id, "serial", cred.Serial)
 	}
-	return &innerwallv1.RenewCredentialResponse{
+	return &nolateralv1.RenewCredentialResponse{
 		CertificatePem: cred.CertificatePEM,
 		CaBundlePem:    cred.BundlePEM,
 	}, nil

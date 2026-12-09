@@ -173,7 +173,7 @@ function FreshInstall({ onRetry }: { onRetry: () => void }) {
 						the command line on the control-plane host, and nowhere else:
 					</p>
 					<pre className="mt-3 overflow-x-auto rounded-control border border-stronger bg-field-sunk px-3 py-2 type-mono-sm text-primary">
-						innerwall operator set-password
+						nolateral operator set-password
 					</pre>
 					<p className="mt-3 type-caption text-tertiary">
 						The command also takes the display name shown in this console. Once

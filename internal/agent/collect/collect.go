@@ -19,7 +19,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // Observation is one event from a Source: a connection seen inbound to
@@ -31,8 +31,8 @@ type Observation struct {
 	Src         netip.Addr
 	Dst         netip.Addr
 	DstPort     uint16
-	Protocol    innerwallv1.Protocol
-	Decision    innerwallv1.PolicyDecision
+	Protocol    nolateralv1.Protocol
+	Decision    nolateralv1.PolicyDecision
 	RuleID      string
 	Connections uint64
 	Bytes       uint64
@@ -53,8 +53,8 @@ type Key struct {
 	Src      netip.Addr
 	Dst      netip.Addr
 	DstPort  uint16
-	Protocol innerwallv1.Protocol
-	Decision innerwallv1.PolicyDecision
+	Protocol nolateralv1.Protocol
+	Decision nolateralv1.PolicyDecision
 	RuleID   string
 }
 
@@ -70,7 +70,7 @@ type record struct {
 type Window struct {
 	Start   time.Time
 	End     time.Time
-	Records []*innerwallv1.FlowRecord
+	Records []*nolateralv1.FlowRecord
 }
 
 // Len returns the number of records.
@@ -214,7 +214,7 @@ func (a *Aggregator) close(end, next time.Time, within bool) *Window {
 		a.Gaps.Record(Gap{Kind: GapWindowOverflow, Source: GapNoSource, From: hold(a.firstDrop), To: end, Count: a.dropped, HasCount: true})
 		a.dropped = 0
 	}
-	w := &Window{Start: start, End: end, Records: make([]*innerwallv1.FlowRecord, 0, len(a.records))}
+	w := &Window{Start: start, End: end, Records: make([]*nolateralv1.FlowRecord, 0, len(a.records))}
 	keys := make([]Key, 0, len(a.records))
 	for k := range a.records {
 		keys = append(keys, k)
@@ -222,12 +222,12 @@ func (a *Aggregator) close(end, next time.Time, within bool) *Window {
 	sort.Slice(keys, func(i, j int) bool { return lessKey(keys[i], keys[j]) })
 	for _, k := range keys {
 		r := a.records[k]
-		w.Records = append(w.Records, &innerwallv1.FlowRecord{
+		w.Records = append(w.Records, &nolateralv1.FlowRecord{
 			SrcAddress:      k.Src.String(),
 			DstAddress:      k.Dst.String(),
 			DstPort:         uint32(k.DstPort),
 			Protocol:        k.Protocol,
-			Direction:       innerwallv1.Direction_DIRECTION_INBOUND,
+			Direction:       nolateralv1.Direction_DIRECTION_INBOUND,
 			Decision:        k.Decision,
 			MatchedRuleId:   k.RuleID,
 			ConnectionCount: r.connections,

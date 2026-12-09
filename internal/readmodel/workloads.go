@@ -10,11 +10,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/enroll"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // Page limits for the fleet list.
@@ -59,8 +59,8 @@ type WorkloadCursor struct {
 // is the first page.
 type WorkloadPageQuery struct {
 	IDs       []identity.WorkloadID
-	Mode      innerwallv1.EnforcementMode
-	SyncState innerwallv1.SyncState
+	Mode      nolateralv1.EnforcementMode
+	SyncState nolateralv1.SyncState
 	Retired   bool
 	After     *WorkloadCursor
 	Limit     int
@@ -153,7 +153,7 @@ type CredentialStatus struct {
 // inbound direction has rules in this release (ADR-0010), so it is the
 // one direction reported.
 type SyncStatus struct {
-	State innerwallv1.SyncState
+	State nolateralv1.SyncState
 	// Error is why the inbound direction is not activated, or why desired
 	// state was refused; empty when nothing stands.
 	Error   string
@@ -258,7 +258,7 @@ type PromotionEstimate struct {
 // revision, its mode, and when the revision was rendered.
 type DesiredDirection struct {
 	Revision   uint64
-	Mode       innerwallv1.EnforcementMode
+	Mode       nolateralv1.EnforcementMode
 	RenderedAt time.Time
 }
 
@@ -284,13 +284,13 @@ const (
 )
 
 // ActivationOf is the activation state a reported one reads as.
-func ActivationOf(s innerwallv1.ActivationState) Activation {
+func ActivationOf(s nolateralv1.ActivationState) Activation {
 	switch s {
-	case innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED:
+	case nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED:
 		return ActivationCommitted
-	case innerwallv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED:
+	case nolateralv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED:
 		return ActivationNotActivated
-	case innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN, innerwallv1.ActivationState_ACTIVATION_STATE_VALIDATING, innerwallv1.ActivationState_ACTIVATION_STATE_UNSPECIFIED:
+	case nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN, nolateralv1.ActivationState_ACTIVATION_STATE_VALIDATING, nolateralv1.ActivationState_ACTIVATION_STATE_UNSPECIFIED:
 		return ActivationUnknown
 	default:
 		return ActivationUnknown
@@ -306,7 +306,7 @@ type EffectiveDirection struct {
 	// Revision is the revision the kernel enforces, 0 when it holds none
 	// of this contract; Mode is unspecified then.
 	Revision    uint64
-	Mode        innerwallv1.EnforcementMode
+	Mode        nolateralv1.EnforcementMode
 	ActivatedAt *time.Time
 	Activation  Activation
 	// Reason is why the held revision is not committed: set with
@@ -382,7 +382,7 @@ type Health struct {
 	// first heard it was absent, nil unless it is. An absent table means
 	// the host enforces and observes nothing, whatever the sync state
 	// says of the version the agent acknowledged (issue #64).
-	OwnedTable            innerwallv1.OwnedTableState
+	OwnedTable            nolateralv1.OwnedTableState
 	OwnedTableAbsentSince *time.Time
 	// LastFlowReportAt is when the control plane last received a flow
 	// report from the agent; nil when none has been. TelemetryLive says
@@ -410,10 +410,10 @@ type Workload struct {
 	ID                identity.WorkloadID
 	Hostname          string
 	Labels            []registry.Label
-	Mode              innerwallv1.EnforcementMode
+	Mode              nolateralv1.EnforcementMode
 	EnrolledAt        time.Time
 	Addresses         []netip.Addr
-	Facts             *innerwallv1.HostFacts
+	Facts             *nolateralv1.HostFacts
 	Agent             registry.AgentInfo
 	ListeningServices []registry.ListeningService
 	Sync              SyncStatus
@@ -431,8 +431,8 @@ type Workload struct {
 // previous page.
 type WorkloadsRequest struct {
 	Selector  policy.Selector
-	Mode      innerwallv1.EnforcementMode
-	SyncState innerwallv1.SyncState
+	Mode      nolateralv1.EnforcementMode
+	SyncState nolateralv1.SyncState
 	Lifecycle Lifecycle
 	Cursor    string
 	Limit     int
@@ -541,7 +541,7 @@ func (s *Reader) ListWorkloads(ctx context.Context, req WorkloadsRequest) (*Work
 // alone, in no bucket and not in Total (ADR-0023).
 type WorkloadCounts struct {
 	Total   int64
-	BySync  map[innerwallv1.SyncState]int64
+	BySync  map[nolateralv1.SyncState]int64
 	Removed int64
 	Retired int64
 }
@@ -549,7 +549,7 @@ type WorkloadCounts struct {
 // StatusCount is how many workloads hold one sync state with their owned
 // table recorded absent (Removed), or not, and retired, or not.
 type StatusCount struct {
-	SyncState innerwallv1.SyncState
+	SyncState nolateralv1.SyncState
 	Removed   bool
 	Retired   bool
 	Workloads int64
@@ -557,11 +557,11 @@ type StatusCount struct {
 
 // syncStates are the states a workload can hold, each counted even when
 // no workload holds it.
-var syncStates = []innerwallv1.SyncState{
-	innerwallv1.SyncState_SYNC_STATE_SYNCED,
-	innerwallv1.SyncState_SYNC_STATE_PENDING,
-	innerwallv1.SyncState_SYNC_STATE_DEGRADED,
-	innerwallv1.SyncState_SYNC_STATE_OFFLINE,
+var syncStates = []nolateralv1.SyncState{
+	nolateralv1.SyncState_SYNC_STATE_SYNCED,
+	nolateralv1.SyncState_SYNC_STATE_PENDING,
+	nolateralv1.SyncState_SYNC_STATE_DEGRADED,
+	nolateralv1.SyncState_SYNC_STATE_OFFLINE,
 }
 
 // CountWorkloads returns how many workloads the fleet holds, in total,
@@ -575,7 +575,7 @@ func (s *Reader) CountWorkloads(ctx context.Context) (*WorkloadCounts, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := &WorkloadCounts{BySync: make(map[innerwallv1.SyncState]int64, len(syncStates))}
+	out := &WorkloadCounts{BySync: make(map[nolateralv1.SyncState]int64, len(syncStates))}
 	for _, st := range syncStates {
 		out.BySync[st] = 0
 	}

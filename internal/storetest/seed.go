@@ -9,15 +9,15 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/ingest"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/store"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/ingest"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/store"
 )
 
 // Fleet is the seeded estate SeedFleet builds: three workloads in three
@@ -123,7 +123,7 @@ func Seed(ctx context.Context, s *store.Store, now time.Time) (*Fleet, error) {
 		if err := s.CreateWorkload(ctx, w, enrolledAt); err != nil {
 			return id, err
 		}
-		facts := &innerwallv1.HostFacts{Hostname: hostname, Os: &innerwallv1.OsInfo{Family: "linux", Name: "debian", Version: "13", KernelVersion: "6.12", Architecture: "amd64"}, Interfaces: []*innerwallv1.NetworkInterface{{Name: "eth0", Addresses: []string{addr.String() + "/24"}}}}
+		facts := &nolateralv1.HostFacts{Hostname: hostname, Os: &nolateralv1.OsInfo{Family: "linux", Name: "debian", Version: "13", KernelVersion: "6.12", Architecture: "amd64"}, Interfaces: []*nolateralv1.NetworkInterface{{Name: "eth0", Addresses: []string{addr.String() + "/24"}}}}
 		if _, err := s.RecordFacts(ctx, id, facts, enrolledAt); err != nil {
 			return id, err
 		}
@@ -138,7 +138,7 @@ func Seed(ctx context.Context, s *store.Store, now time.Time) (*Fleet, error) {
 	if f.Cache, err = enrollOne("cache-1", "cache", f.Now.Add(-time.Hour), f.CacheAddr, f.Now.Add(-24*time.Hour)); err != nil {
 		return nil, err
 	}
-	if err := s.RecordListeningServices(ctx, f.DB, []registry.ListeningService{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Port: 5432, ProcessName: "postgres", ProcessPath: "/usr/lib/postgresql/16/bin/postgres"}}, f.Now.Add(-5*time.Minute)); err != nil {
+	if err := s.RecordListeningServices(ctx, f.DB, []registry.ListeningService{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Port: 5432, ProcessName: "postgres", ProcessPath: "/usr/lib/postgresql/16/bin/postgres"}}, f.Now.Add(-5*time.Minute)); err != nil {
 		return nil, err
 	}
 
@@ -152,18 +152,18 @@ func Seed(ctx context.Context, s *store.Store, now time.Time) (*Fleet, error) {
 		Name: "web-to-db", Description: "web tier reaches the database", Enabled: true,
 		Scope: policy.Selector{"role": {"db"}},
 		Rules: []policy.Rule{{
-			Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true, Description: "postgres from web",
+			Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true, Description: "postgres from web",
 			Peers:   []policy.Peer{{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"web"}}}},
-			Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
+			Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
 		}},
 	}
 	if err := authoring.CreateRuleset(ctx, &f.Ruleset); err != nil {
 		return nil, err
 	}
-	for id, mode := range map[identity.WorkloadID]innerwallv1.EnforcementMode{
-		f.Web:   innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED,
-		f.DB:    innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION,
-		f.Cache: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY,
+	for id, mode := range map[identity.WorkloadID]nolateralv1.EnforcementMode{
+		f.Web:   nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED,
+		f.DB:    nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION,
+		f.Cache: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY,
 	} {
 		if err := s.SetWorkloadMode(ctx, id, mode); err != nil {
 			return nil, err
@@ -192,7 +192,7 @@ func Seed(ctx context.Context, s *store.Store, now time.Time) (*Fleet, error) {
 	if err := reportCommitted(ctx, s, f.Web, webPolicy.GetVersion(), f.Now.Add(-time.Minute)); err != nil {
 		return nil, err
 	}
-	if err := s.RecordHeartbeat(ctx, f.Web, registry.Heartbeat{OwnedTable: innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT}, f.Now.Add(-time.Minute)); err != nil {
+	if err := s.RecordHeartbeat(ctx, f.Web, registry.Heartbeat{OwnedTable: nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT}, f.Now.Add(-time.Minute)); err != nil {
 		return nil, err
 	}
 	if err := s.RecordAgent(ctx, f.DB, registry.AgentInfo{Version: "0.3.0", Capabilities: []string{"nftables", "conntrack"}}, nil, f.Now.Add(-5*time.Minute)); err != nil {
@@ -201,13 +201,13 @@ func Seed(ctx context.Context, s *store.Store, now time.Time) (*Fleet, error) {
 	if err := reportApplyFailed(ctx, s, f.DB, 0, dbPolicy.GetVersion(), "apply refused: set element exceeds the table's size", f.Now.Add(-5*time.Minute)); err != nil {
 		return nil, err
 	}
-	if err := s.RecordHeartbeat(ctx, f.DB, registry.Heartbeat{DroppedFlowRecords: 42, RenewalError: "renewal refused: authority unreachable", OwnedTable: innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT}, f.Now.Add(-5*time.Minute)); err != nil {
+	if err := s.RecordHeartbeat(ctx, f.DB, registry.Heartbeat{DroppedFlowRecords: 42, RenewalError: "renewal refused: authority unreachable", OwnedTable: nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT}, f.Now.Add(-5*time.Minute)); err != nil {
 		return nil, err
 	}
 	if err := s.RecordAgent(ctx, f.Cache, registry.AgentInfo{Version: "0.2.0"}, nil, f.Now.Add(-3*time.Hour)); err != nil {
 		return nil, err
 	}
-	if err := s.SetSyncState(ctx, f.Cache, innerwallv1.SyncState_SYNC_STATE_OFFLINE, "", f.Now.Add(-3*time.Hour)); err != nil {
+	if err := s.SetSyncState(ctx, f.Cache, nolateralv1.SyncState_SYNC_STATE_OFFLINE, "", f.Now.Add(-3*time.Hour)); err != nil {
 		return nil, err
 	}
 
@@ -221,19 +221,19 @@ func Seed(ctx context.Context, s *store.Store, now time.Time) (*Fleet, error) {
 		return nil, err
 	}
 	index := ingest.BuildIndex(workloads, groups)
-	record := func(src string, dst netip.Addr, port uint16, decision innerwallv1.PolicyDecision, rule string, conns, bytes uint64, start time.Time) flowstore.Record {
+	record := func(src string, dst netip.Addr, port uint16, decision nolateralv1.PolicyDecision, rule string, conns, bytes uint64, start time.Time) flowstore.Record {
 		addr := netip.MustParseAddr(src)
 		return flowstore.Record{
 			Peer: index.Resolve(addr), SrcAddress: addr, DstAddress: dst, DstPort: port,
-			Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: decision,
+			Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: decision,
 			MatchedRuleID: rule, ConnectionCount: conns, ByteCount: bytes, FirstSeen: start.Add(10 * time.Second), LastSeen: start.Add(f.WindowLength - 10*time.Second),
 		}
 	}
 	const (
-		allowed    = innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED
-		wouldBlock = innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK
-		blocked    = innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED
-		observed   = innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED
+		allowed    = nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED
+		wouldBlock = nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK
+		blocked    = nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED
+		observed   = nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED
 	)
 	for _, start := range []time.Time{f.Window1, f.Window2} {
 		windows := []flowstore.Window{

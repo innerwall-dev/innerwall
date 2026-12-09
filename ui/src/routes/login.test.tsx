@@ -105,7 +105,7 @@ describe("login", () => {
 		await typeAndSubmit("anything");
 		const block = await screen.findByTestId("fresh-install");
 		expect(block).toHaveTextContent("No operator password has been set");
-		expect(block).toHaveTextContent("innerwall operator set-password");
+		expect(block).toHaveTextContent("nolateral operator set-password");
 		expect(
 			screen.queryByLabelText("Operator password"),
 		).not.toBeInTheDocument();

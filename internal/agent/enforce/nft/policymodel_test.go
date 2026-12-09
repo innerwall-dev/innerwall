@@ -8,8 +8,8 @@ import (
 	"slices"
 	"sync"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/rendered"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/rendered"
 )
 
 // Adapter builds the applier's model from a list of resolved rules with
@@ -39,7 +39,7 @@ func NewAdapter() *Adapter { return &Adapter{sets: map[string]adapted{}} }
 
 // Allocate numbers the rules of next under a, with the rules of installed
 // live (AllocateIDs).
-func (a *Allocator) Allocate(next, installed *innerwallv1.WorkloadPolicy) (map[string]uint32, error) {
+func (a *Allocator) Allocate(next, installed *nolateralv1.WorkloadPolicy) (map[string]uint32, error) {
 	rules := rendered.Canonical(next).GetInboundRules()
 	ids := make([]string, 0, len(rules))
 	for _, r := range rules {
@@ -55,7 +55,7 @@ func (a *Allocator) Allocate(next, installed *innerwallv1.WorkloadPolicy) (map[s
 // AdapterSetID returns the id of the set holding one rule's peers of one
 // element type: the first 128 bits of a SHA-256 over both, in hexadecimal.
 func AdapterSetID(ruleID string, t ElementType) string {
-	sum := sha256.Sum256([]byte("innerwall rule peers\x00" + ruleID + "\x00" + t.String()))
+	sum := sha256.Sum256([]byte("nolateral rule peers\x00" + ruleID + "\x00" + t.String()))
 	return hex.EncodeToString(sum[:16])
 }
 
@@ -64,7 +64,7 @@ func AdapterSetID(ruleID string, t ElementType) string {
 // the generation the kernel's map records for each set id, as read back
 // before this apply; nil when there is none. A visibility policy, or one
 // of unspecified mode, models to a state with no rules and no sets.
-func (a *Adapter) Inbound(policy *innerwallv1.WorkloadPolicy, marks map[string]uint32, installed map[string]uint64) (*Inbound, error) {
+func (a *Adapter) Inbound(policy *nolateralv1.WorkloadPolicy, marks map[string]uint32, installed map[string]uint64) (*Inbound, error) {
 	policy = rendered.Canonical(policy)
 	out := &Inbound{Mode: policy.GetMode()}
 	if !carriesSets(policy.GetMode()) {

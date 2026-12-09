@@ -1,6 +1,6 @@
-# Contributing to Innerwall
+# Contributing to NoLateral
 
-Thanks for considering a contribution. Innerwall is early; the most valuable contributions right now are issues from real environments, docs fixes, and focused PRs.
+Thanks for considering a contribution. NoLateral is early; the most valuable contributions right now are issues from real environments, docs fixes, and focused PRs.
 
 ## Before you write code
 

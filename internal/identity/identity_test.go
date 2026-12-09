@@ -17,7 +17,7 @@ func TestURIRoundTrip(t *testing.T) {
 			t.Fatal(err)
 		}
 		u := id.URI()
-		if u.String() != "innerwall://workload/"+id.String() {
+		if u.String() != "nolateral://workload/"+id.String() {
 			t.Fatalf("unexpected uri %q", u)
 		}
 		back, err := ParseURI(u)
@@ -52,27 +52,27 @@ func TestParseURIRejectsNonCanonicalForms(t *testing.T) {
 	bad := []string{
 		"",
 		"other://workload/" + id.String(),
-		"innerwall://Workload/" + id.String(),
-		"innerwall://workload/",
-		"innerwall://workload",
-		"innerwall://workload/" + id.String() + "/extra",
-		"innerwall://workload/" + id.String() + "?x=1",
-		"innerwall://workload/" + id.String() + "#frag",
-		"innerwall://user@workload/" + id.String(),
-		"innerwall://workload:443/" + id.String(),
-		"innerwall://workload/{" + id.String() + "}",
-		"innerwall://workload/urn:uuid:" + id.String(),
-		"innerwall://workload/0192f4a02d6e7c1a9b3e5f1c2d3e4f50",
-		"innerwall://workload/not-a-uuid",
-		"innerwall://workload/00000000-0000-0000-0000-000000000000",
-		"innerwall:workload/" + id.String(),
+		"nolateral://Workload/" + id.String(),
+		"nolateral://workload/",
+		"nolateral://workload",
+		"nolateral://workload/" + id.String() + "/extra",
+		"nolateral://workload/" + id.String() + "?x=1",
+		"nolateral://workload/" + id.String() + "#frag",
+		"nolateral://user@workload/" + id.String(),
+		"nolateral://workload:443/" + id.String(),
+		"nolateral://workload/{" + id.String() + "}",
+		"nolateral://workload/urn:uuid:" + id.String(),
+		"nolateral://workload/0192f4a02d6e7c1a9b3e5f1c2d3e4f50",
+		"nolateral://workload/not-a-uuid",
+		"nolateral://workload/00000000-0000-0000-0000-000000000000",
+		"nolateral:workload/" + id.String(),
 		// Another spelling of a valid id is not the id: upper case, and a
 		// percent-encoded path that decodes to the canonical form.
-		"innerwall://workload/" + strings.ToUpper(id.String()),
-		"innerwall://workload/0192F4A0-2d6e-7c1a-9b3e-5f1c2d3e4f50",
-		"innerwall://workload/%30%31%392f4a0-2d6e-7c1a-9b3e-5f1c2d3e4f50",
-		"innerwall://workload/%30192f4a0-2d6e-7c1a-9b3e-5f1c2d3e4f50",
-		"innerwall://workload%2F" + id.String(),
+		"nolateral://workload/" + strings.ToUpper(id.String()),
+		"nolateral://workload/0192F4A0-2d6e-7c1a-9b3e-5f1c2d3e4f50",
+		"nolateral://workload/%30%31%392f4a0-2d6e-7c1a-9b3e-5f1c2d3e4f50",
+		"nolateral://workload/%30192f4a0-2d6e-7c1a-9b3e-5f1c2d3e4f50",
+		"nolateral://workload%2F" + id.String(),
 	}
 	for _, s := range bad {
 		if _, err := ParseURIString(s); err == nil {
@@ -121,14 +121,14 @@ func TestFromCertificate(t *testing.T) {
 // percent-encoded path, each naming the same id as the canonical form.
 // Only the formatter's own output parses.
 func TestParseURIAcceptsOnlyTheFormattersSpelling(t *testing.T) {
-	canonical := "innerwall://workload/019a0000-0000-7000-8000-000000000001"
+	canonical := "nolateral://workload/019a0000-0000-7000-8000-000000000001"
 	id, err := ParseURIString(canonical)
 	if err != nil || id.URI().String() != canonical {
 		t.Fatalf("canonical form = %v, %v", id, err)
 	}
 	for _, s := range []string{
-		"innerwall://workload/019A0000-0000-7000-8000-000000000001",
-		"innerwall://workload/%30%31%39a0000-0000-7000-8000-000000000001",
+		"nolateral://workload/019A0000-0000-7000-8000-000000000001",
+		"nolateral://workload/%30%31%39a0000-0000-7000-8000-000000000001",
 	} {
 		if got, err := ParseURIString(s); err == nil {
 			t.Errorf("ParseURIString(%q) = %s, want rejection", s, got)

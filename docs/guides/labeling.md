@@ -12,14 +12,14 @@ A label is `key=value`, in one grammar wherever a label enters:
 
 A workload holds at most one value for each key. Because neither part can contain whitespace, `=`, or `|`, every label can be written back as the `key=value` text it was entered as, and text such as `app=web env=lab` is always two labels, never one.
 
-The grammar is admitted at every entry point: a provisioning token's labels at mint, a label edit (console or `innerwall workload set-labels`), a ruleset's scope and its workload peers, a mode change's selector, and the `label` filters of the reads. Text outside it is refused with a finding that quotes the offending key or value, so whitespace in it shows. A label stored before the grammar existed and outside it is drawn quoted in the console; repair it in the workload's label editor. Enrollment refuses a provisioning token whose stored labels fall outside the grammar: mint a new token.
+The grammar is admitted at every entry point: a provisioning token's labels at mint, a label edit (console or `nolateral workload set-labels`), a ruleset's scope and its workload peers, a mode change's selector, and the `label` filters of the reads. Text outside it is refused with a finding that quotes the offending key or value, so whitespace in it shows. A label stored before the grammar existed and outside it is drawn quoted in the console; repair it in the workload's label editor. Enrollment refuses a provisioning token whose stored labels fall outside the grammar: mint a new token.
 
 ## Where labels come from
 
 **At enrollment, from the token.** A provisioning token carries labels, and every workload it enrolls is assigned them:
 
 ```sh
-innerwall token mint --name web-prod --label role=web --label env=prod
+nolateral token mint --name web-prod --label role=web --label env=prod
 ```
 
 Minting one token per tier you protect means each host enrolls already labeled for its tier, and nothing about it is left to edit by hand afterwards.
@@ -27,7 +27,7 @@ Minting one token per tier you protect means each host enrolls already labeled f
 **Later, by a label edit.** A label edit replaces the workload's whole label set. In the console, a workload's labels are edited in place on its page, as a write conditioned on the set you read, with a review of what changes before it is saved. On the command line:
 
 ```sh
-innerwall workload set-labels --label role=web --label env=prod <workload-id>
+nolateral workload set-labels --label role=web --label env=prod <workload-id>
 ```
 
 > [!IMPORTANT]

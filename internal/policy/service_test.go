@@ -10,12 +10,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/fleet/fleettest"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/fleet/fleettest"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // authoringFixture is an authoring service over the in-memory store with
@@ -33,10 +33,10 @@ func newAuthoringFixture(t *testing.T) *authoringFixture {
 	t.Helper()
 	f := &authoringFixture{store: fleettest.New(), now: time.Date(2026, 9, 13, 12, 0, 0, 0, time.UTC)}
 	f.db, _ = identity.NewWorkloadID()
-	f.store.Workloads = []registry.Workload{{ID: f.db, Hostname: "db-1", Labels: []registry.Label{{Key: "role", Value: "db"}}, Addresses: []netip.Addr{netip.MustParseAddr("10.0.0.20")}, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY}}
+	f.store.Workloads = []registry.Workload{{ID: f.db, Hostname: "db-1", Labels: []registry.Label{{Key: "role", Value: "db"}}, Addresses: []netip.Addr{netip.MustParseAddr("10.0.0.20")}, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY}}
 	engine := &compiler.Engine{Store: f.store, Now: func() time.Time { return f.now }}
 	f.auth = &policy.Authoring{Store: f.store, Renderer: fleettest.Renderer{Engine: engine}, Now: func() time.Time { return f.now }}
-	f.svc = policy.Service{Name: "postgres", Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}}}
+	f.svc = policy.Service{Name: "postgres", Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}}}
 	if err := f.auth.CreateService(context.Background(), &f.svc); err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func newAuthoringFixture(t *testing.T) *authoringFixture {
 }
 
 func (f *authoringFixture) rule(desc string) policy.Rule {
-	return policy.Rule{Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true, Description: desc, Peers: []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "192.0.2.0/24"}}, ServiceIDs: []uuid.UUID{f.svc.ID}}
+	return policy.Rule{Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true, Description: desc, Peers: []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "192.0.2.0/24"}}, ServiceIDs: []uuid.UUID{f.svc.ID}}
 }
 
 func (f *authoringFixture) ruleset(t *testing.T, name string, rules ...policy.Rule) *policy.Ruleset {
@@ -238,10 +238,10 @@ func TestRuleLevelOperations(t *testing.T) {
 func TestFindingsAreCollected(t *testing.T) {
 	rs := goodRuleset()
 	rs.Name = ""
-	rs.Rules[0].Direction = innerwallv1.Direction_DIRECTION_OUTBOUND
+	rs.Rules[0].Direction = nolateralv1.Direction_DIRECTION_OUTBOUND
 	rs.Rules[0].Peers = append(rs.Rules[0].Peers, policy.Peer{Kind: policy.PeerCIDR, CIDR: "nope"})
 	rs.Rules[0].ID = uuid.New()
-	rs.Rules = append(rs.Rules, policy.Rule{ID: rs.Rules[0].ID, Direction: innerwallv1.Direction_DIRECTION_INBOUND})
+	rs.Rules = append(rs.Rules, policy.Rule{ID: rs.Rules[0].ID, Direction: nolateralv1.Direction_DIRECTION_INBOUND})
 	err := policy.ValidateRuleset(rs, refs)
 	f := policy.AsFindings(err)
 	if f == nil {
@@ -277,14 +277,14 @@ func TestFindingsAreCollected(t *testing.T) {
 	if !errors.Is(policy.ValidateSelector(policy.Selector{}), policy.ErrEmptySelector) {
 		t.Fatal("empty selector admitted")
 	}
-	if rule := policy.ValidateRule(&policy.Rule{Direction: innerwallv1.Direction_DIRECTION_INBOUND, Peers: []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "10.0.0.0/8"}}}, refs); policy.AsFindings(rule).Errors[0].Path != "services" {
+	if rule := policy.ValidateRule(&policy.Rule{Direction: nolateralv1.Direction_DIRECTION_INBOUND, Peers: []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "10.0.0.0/8"}}}, refs); policy.AsFindings(rule).Errors[0].Path != "services" {
 		t.Fatalf("rule-relative path = %v", rule)
 	}
 }
 
 func TestDocumentCarriesVersions(t *testing.T) {
 	now := time.Date(2026, 9, 13, 12, 0, 0, 0, time.UTC)
-	rs := &policy.Ruleset{ID: uuid.New(), Name: "n", Enabled: true, Scope: policy.Selector{"role": {"db"}}, CreatedAt: now, UpdatedAt: now.Add(time.Hour), Version: 3, Rules: []policy.Rule{{ID: uuid.New(), Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true, Peers: []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "10.0.0.0/8"}}, ServiceIDs: []uuid.UUID{svcID}, CreatedAt: now, UpdatedAt: now.Add(2 * time.Hour), Version: 2}}}
+	rs := &policy.Ruleset{ID: uuid.New(), Name: "n", Enabled: true, Scope: policy.Selector{"role": {"db"}}, CreatedAt: now, UpdatedAt: now.Add(time.Hour), Version: 3, Rules: []policy.Rule{{ID: uuid.New(), Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true, Peers: []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "10.0.0.0/8"}}, ServiceIDs: []uuid.UUID{svcID}, CreatedAt: now, UpdatedAt: now.Add(2 * time.Hour), Version: 2}}}
 	names := policy.NewNames([]policy.Service{{ID: svcID, Name: "postgres"}}, nil)
 	doc := policy.RulesetToDoc(rs, names)
 	if doc.Version != "3" || doc.CreatedAt != "2026-09-13T12:00:00Z" || doc.UpdatedAt != "2026-09-13T13:00:00Z" {

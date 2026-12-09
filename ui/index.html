@@ -4,7 +4,7 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta name="color-scheme" content="dark light" />
-		<title>Innerwall</title>
+		<title>NoLateral</title>
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<!-- The theme is resolved before first paint so a stored preference
 		     never flashes the other theme: a stored choice wins, the system
@@ -19,7 +19,7 @@
 			(() => {
 				let stored = null;
 				try {
-					stored = localStorage.getItem("innerwall.console.theme");
+					stored = localStorage.getItem("nolateral.console.theme");
 				} catch (_) {}
 				const theme =
 					stored === "dark" || stored === "light"

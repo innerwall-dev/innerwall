@@ -1,6 +1,6 @@
 # Records — Exploration 6 (console v3)
 
-The records are kept in the **Innerwall** project, not duplicated here. Read them there; the project copy is the current one.
+The records are kept in the **NoLateral** project, not duplicated here. Read them there; the project copy is the current one.
 
 | Record | Path |
 | --- | --- |
@@ -11,7 +11,7 @@ The records are kept in the **Innerwall** project, not duplicated here. Read the
 
 ## Design-system artifact
 
-The "Innerwall Console" artifact has a new section, **Console v3**, saved as `console-v3.md` (the same text as `../brand-book.md`). Its README marks the v2 console foundations as superseded on lock.
+The "NoLateral Console" artifact has a new section, **Console v3**, saved as `console-v3.md` (the same text as `../brand-book.md`). Its README marks the v2 console foundations as superseded on lock.
 
 ## Canvas
 
@@ -28,4 +28,4 @@ Every ruling is recorded on the canvas notes.
 
 ## Console v4 (locked 2026-11-27, INN-174)
 
-The v4 designs (23 screens, each in a dark and a light theme) and their rulings are kept in the **Innerwall** project, as the v3 records are. What the build took from them, and where the screens' content departs from them, is in [`../PACKAGE.md`](../PACKAGE.md).
+The v4 designs (23 screens, each in a dark and a light theme) and their rulings are kept in the **NoLateral** project, as the v3 records are. What the build took from them, and where the screens' content departs from them, is in [`../PACKAGE.md`](../PACKAGE.md).

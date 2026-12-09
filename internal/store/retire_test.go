@@ -8,14 +8,14 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/authn"
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/fleet"
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/authn"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/fleet"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // TestRetirementClosesAnOpenSilence retires four workloads against
@@ -79,7 +79,7 @@ func TestRetirementClosesAnOpenSilence(t *testing.T) {
 			t.Fatalf("%s: stored %+v, want one gap", c.name, rows)
 		}
 		g := rows[0]
-		if g.Kind != innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT || !g.From.Equal(lastReport) || !g.To.Equal(now) || g.Count != nil {
+		if g.Kind != nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_AGENT_SILENT || !g.From.Equal(lastReport) || !g.To.Equal(now) || g.Count != nil {
 			t.Fatalf("%s: gap %+v, want agent_silent from %v to %v", c.name, g, lastReport, now)
 		}
 		if res.Closed == nil || !res.Closed.From.Equal(lastReport) || !res.Closed.To.Equal(now) {
@@ -119,7 +119,7 @@ func TestRetiredWorkloadRefusesStreamWrites(t *testing.T) {
 			t.Fatalf("%s: err = %v, want retired at %v", what, err, now)
 		}
 	}
-	_, err := s.RecordFacts(ctx, id, &innerwallv1.HostFacts{Hostname: "h"}, now)
+	_, err := s.RecordFacts(ctx, id, &nolateralv1.HostFacts{Hostname: "h"}, now)
 	wantRetired("facts", err)
 	wantRetired("listening services", s.RecordListeningServices(ctx, id, nil, now))
 	wantRetired("hello", s.RecordAgent(ctx, id, registry.AgentInfo{Version: "test"}, nil, now))

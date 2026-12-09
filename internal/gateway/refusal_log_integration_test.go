@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/gateway"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/gateway"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // pastGraceRefused is the control plane's line for a refusal of a
@@ -80,8 +80,8 @@ func TestPastGraceRefusalIsLogged(t *testing.T) {
 		t.Fatalf("logged %d past-grace refusals, want one per door (renewal, sync): %q", len(lines), lines)
 	}
 	doors := []string{
-		innerwallv1.AgentService_RenewCredential_FullMethodName,
-		innerwallv1.AgentService_Sync_FullMethodName,
+		nolateralv1.AgentService_RenewCredential_FullMethodName,
+		nolateralv1.AgentService_Sync_FullMethodName,
 	}
 	for i, line := range lines {
 		for _, want := range []string{

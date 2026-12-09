@@ -10,10 +10,10 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/readmodel/readmodeltest"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/readmodel/readmodeltest"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // TestReconciliationReadBesideEffective covers the workload read's
@@ -31,12 +31,12 @@ func TestReconciliationReadBesideEffective(t *testing.T) {
 	id := enrollWorkload(t, s)
 	at := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
 
-	report := func(rc *innerwallv1.Reconciliation) *innerwallv1.Reconciliation {
+	report := func(rc *nolateralv1.Reconciliation) *nolateralv1.Reconciliation {
 		r := storetest.Committed(4)
-		r.Effective.Inbound.Mode = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
+		r.Effective.Inbound.Mode = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
 		if rc != nil {
-			rc = proto.Clone(rc).(*innerwallv1.Reconciliation) //nolint:forcetypeassert // Clone returns its argument's type
-			if rc.GetState() != innerwallv1.ReconciliationState_RECONCILIATION_STATE_PENDING {
+			rc = proto.Clone(rc).(*nolateralv1.Reconciliation) //nolint:forcetypeassert // Clone returns its argument's type
+			if rc.GetState() != nolateralv1.ReconciliationState_RECONCILIATION_STATE_PENDING {
 				rc.StartedAt, rc.FinishedAt = timestamppb.New(at.Add(-2*time.Second)), timestamppb.New(at.Add(-750*time.Millisecond))
 			}
 		}
@@ -47,10 +47,10 @@ func TestReconciliationReadBesideEffective(t *testing.T) {
 		}
 		return rc
 	}
-	pending := &innerwallv1.Reconciliation{State: innerwallv1.ReconciliationState_RECONCILIATION_STATE_PENDING, Revision: 4}
+	pending := &nolateralv1.Reconciliation{State: nolateralv1.ReconciliationState_RECONCILIATION_STATE_PENDING, Revision: 4}
 	for _, c := range []struct {
 		name string
-		rc   *innerwallv1.Reconciliation
+		rc   *nolateralv1.Reconciliation
 	}{
 		{"pending", pending}, {"complete", readmodeltest.PassComplete}, {"scan incomplete", readmodeltest.PassScanIncomplete},
 		{"failed", readmodeltest.PassFailed}, {"none reported", nil},
@@ -62,7 +62,7 @@ func TestReconciliationReadBesideEffective(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			page, err := s.ListWorkloadPage(ctx, readmodel.WorkloadPageQuery{SyncState: innerwallv1.SyncState_SYNC_STATE_SYNCED, Limit: 10})
+			page, err := s.ListWorkloadPage(ctx, readmodel.WorkloadPageQuery{SyncState: nolateralv1.SyncState_SYNC_STATE_SYNCED, Limit: 10})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -74,7 +74,7 @@ func TestReconciliationReadBesideEffective(t *testing.T) {
 					t.Fatalf("%s reconciliation = %+v, want %+v", where, got, want)
 				}
 			}
-			if rec.SyncState != innerwallv1.SyncState_SYNC_STATE_SYNCED || rec.Inbound.Effective == nil || rec.Inbound.Effective.Activation != readmodel.ActivationCommitted {
+			if rec.SyncState != nolateralv1.SyncState_SYNC_STATE_SYNCED || rec.Inbound.Effective == nil || rec.Inbound.Effective.Activation != readmodel.ActivationCommitted {
 				t.Fatalf("record = %v, effective %+v", rec.SyncState, rec.Inbound.Effective)
 			}
 			if want != nil {
@@ -89,7 +89,7 @@ func TestReconciliationReadBesideEffective(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if fmt.Sprint(counts) != fmt.Sprint([]readmodel.StatusCount{{SyncState: innerwallv1.SyncState_SYNC_STATE_SYNCED, Workloads: 1}}) {
+			if fmt.Sprint(counts) != fmt.Sprint([]readmodel.StatusCount{{SyncState: nolateralv1.SyncState_SYNC_STATE_SYNCED, Workloads: 1}}) {
 				t.Fatalf("counts = %v", counts)
 			}
 		})

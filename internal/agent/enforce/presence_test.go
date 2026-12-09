@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // TestPresenceReportsRemovalOnceAndItsInterval drives the owned table
@@ -32,24 +32,24 @@ func TestPresenceReportsRemovalOnceAndItsInterval(t *testing.T) {
 		Now:       func() time.Time { return now },
 	}
 
-	if st := p.Check(ctx); st != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED {
+	if st := p.Check(ctx); st != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED {
 		t.Fatalf("before any install: %v", st)
 	}
 	installed = true
 	p.MarkInstalled(now)
 	now = t0.Add(30 * time.Second)
-	if st := p.Check(ctx); st != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT {
+	if st := p.Check(ctx); st != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT {
 		t.Fatalf("installed: %v", st)
 	}
 
 	// The kill switch runs between two heartbeats.
 	present = false
 	now = t0.Add(60 * time.Second)
-	if st := p.Check(ctx); st != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
+	if st := p.Check(ctx); st != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
 		t.Fatalf("after the kill switch: %v", st)
 	}
 	now = t0.Add(90 * time.Second)
-	if st := p.Check(ctx); st != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
+	if st := p.Check(ctx); st != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT {
 		t.Fatalf("still gone: %v", st)
 	}
 	if len(removed) != 1 || !removed[0].Equal(t0.Add(30*time.Second)) {
@@ -57,7 +57,7 @@ func TestPresenceReportsRemovalOnceAndItsInterval(t *testing.T) {
 	}
 
 	probeErr = errors.New("nft: exec failed")
-	if st := p.Check(ctx); st != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED {
+	if st := p.Check(ctx); st != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED {
 		t.Fatalf("failed read: %v", st)
 	}
 	probeErr = nil
@@ -70,7 +70,7 @@ func TestPresenceReportsRemovalOnceAndItsInterval(t *testing.T) {
 		t.Fatalf("restorations = %v", restored)
 	}
 	now = t0.Add(120 * time.Second)
-	if st := p.Check(ctx); st != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT || len(restored) != 1 {
+	if st := p.Check(ctx); st != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT || len(restored) != 1 {
 		t.Fatalf("after reinstall: %v, restorations %v", st, restored)
 	}
 
@@ -86,7 +86,7 @@ func TestPresenceReportsRemovalOnceAndItsInterval(t *testing.T) {
 // TestPresenceNilSaysNothing keeps the daemon's wiring optional.
 func TestPresenceNilSaysNothing(t *testing.T) {
 	var p *Presence
-	if st := p.Check(context.Background()); st != innerwallv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED {
+	if st := p.Check(context.Background()); st != nolateralv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED {
 		t.Fatalf("nil presence: %v", st)
 	}
 	p.MarkInstalled(time.Now())

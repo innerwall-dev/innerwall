@@ -12,12 +12,12 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/innerwall-dev/innerwall/internal/gateway"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/store"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/gateway"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/store"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // failedOpen fails the next stream-open writes with the errors queued on
@@ -69,11 +69,11 @@ func syncedThenOffline(t *testing.T, st *store.Store, a *testAgent, what string)
 	a.expectSnapshot()
 	a.applied()
 	waitFor(t, st, a.id, what+": synced", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED
 	})
 	a.disconnect()
 	waitFor(t, st, a.id, what+": offline", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_OFFLINE
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_OFFLINE
 	})
 }
 
@@ -104,7 +104,7 @@ func TestStreamEndsWhenItsOpenIsNotRecorded(t *testing.T) {
 		t.Fatalf("the agent was given the store's error: %v", err)
 	}
 	notHeld(t, h, a)
-	if w, err := st.LookupWorkload(ctx, a.id); err != nil || w.SyncState != innerwallv1.SyncState_SYNC_STATE_OFFLINE {
+	if w, err := st.LookupWorkload(ctx, a.id); err != nil || w.SyncState != nolateralv1.SyncState_SYNC_STATE_OFFLINE {
 		t.Fatalf("after a stream whose open was not recorded the workload reads %v (err %v), want offline", w.SyncState, err)
 	}
 
@@ -131,7 +131,7 @@ func TestStreamOpenRecordedButReportedFailedEndsOffline(t *testing.T) {
 	a.connect(nil)
 	wantCode(t, streamEnded(t, a), codes.Unavailable)
 	notHeld(t, h, a)
-	if w, err := st.LookupWorkload(ctx, a.id); err != nil || w.SyncState != innerwallv1.SyncState_SYNC_STATE_OFFLINE {
+	if w, err := st.LookupWorkload(ctx, a.id); err != nil || w.SyncState != nolateralv1.SyncState_SYNC_STATE_OFFLINE {
 		t.Fatalf("after a stream whose open landed but was reported failed the workload reads %v (err %v), want offline", w.SyncState, err)
 	}
 
@@ -160,7 +160,7 @@ func TestFailedStreamOpenLeavesAnotherReplicasStream(t *testing.T) {
 	live.expectSnapshot()
 	live.applied()
 	waitFor(t, st, live.id, "synced on replica B", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED
 	})
 
 	failed := live.twin()
@@ -169,13 +169,13 @@ func TestFailedStreamOpenLeavesAnotherReplicasStream(t *testing.T) {
 	failed.connect(nil)
 	wantCode(t, streamEnded(t, failed), codes.Unavailable)
 	notHeld(t, a, failed)
-	if w, err := st.LookupWorkload(ctx, live.id); err != nil || w.SyncState != innerwallv1.SyncState_SYNC_STATE_SYNCED {
+	if w, err := st.LookupWorkload(ctx, live.id); err != nil || w.SyncState != nolateralv1.SyncState_SYNC_STATE_SYNCED {
 		t.Fatalf("a failed open on replica A left the workload served on replica B reading %v (err %v)", w.SyncState, err)
 	}
 	live.applied()
 	live.disconnect()
 	waitFor(t, st, live.id, "offline once replica B's stream ends", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_OFFLINE
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_OFFLINE
 	})
 }
 
@@ -304,7 +304,7 @@ func TestStreamEndWaitsForItsSnapshotStamp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if w.LastSnapshotSentAt == nil || w.SyncState != innerwallv1.SyncState_SYNC_STATE_OFFLINE {
+	if w.LastSnapshotSentAt == nil || w.SyncState != nolateralv1.SyncState_SYNC_STATE_OFFLINE {
 		t.Fatalf("after the stream ended the workload reads %v with snapshot instant %v", w.SyncState, w.LastSnapshotSentAt)
 	}
 }

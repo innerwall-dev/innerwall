@@ -11,7 +11,7 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce"
+	"github.com/nolateral/nolateral/internal/agent/enforce"
 )
 
 // FormatVersion is the format of the persisted desired state this agent
@@ -23,10 +23,11 @@ const FormatVersion = 2
 
 // The file starts with a magic line naming its format, so a file of
 // another format is told apart from a damaged one before its checksum is
-// read.
+// read. The earlier release's policy file carries the product's earlier
+// name in its magic line, so both name prefixes are accepted.
 var (
-	magicLine   = regexp.MustCompile(`^innerwall-(desired|policy)-v([0-9]{1,9})\n`)
-	currentLine = []byte("innerwall-desired-v" + strconv.Itoa(FormatVersion) + "\n")
+	magicLine   = regexp.MustCompile(`^(?:nolateral|innerwall)-(desired|policy)-v([0-9]{1,9})\n`)
+	currentLine = []byte("nolateral-desired-v" + strconv.Itoa(FormatVersion) + "\n")
 )
 
 // Errors a load reports. Each loads nothing: the caller leaves the kernel

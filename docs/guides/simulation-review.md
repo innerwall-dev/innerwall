@@ -54,7 +54,7 @@ The review lists the traffic three ways: **Grouped by peer**, as a **Peer × ser
 To admit network traffic, name its sources once as an address group and admit the group where it is needed:
 
 ```sh
-innerwall address-group create --name ipv6-link-local --cidr fe80::/10
+nolateral address-group create --name ipv6-link-local --cidr fe80::/10
 ```
 
 Then, in the tier's ruleset (or one scoped to every workload that needs it), add a rule whose peer is `ipv6-link-local` and whose service is `icmp`. Address groups are created on the command line or the API; the console names them in a rule's peer input.

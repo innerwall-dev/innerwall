@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // probeTimeout bounds one read of the kernel's tables, so a heartbeat is
@@ -67,26 +67,26 @@ func (p *Presence) log() *slog.Logger {
 // Check reads the kernel and returns the owned table's state as a
 // heartbeat carries it: unspecified before any table is expected or when
 // the read fails, present, or absent. A nil Presence says nothing.
-func (p *Presence) Check(ctx context.Context) innerwallv1.OwnedTableState {
+func (p *Presence) Check(ctx context.Context) nolateralv1.OwnedTableState {
 	if p == nil || p.Probe == nil {
-		return innerwallv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED
+		return nolateralv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED
 	}
 	if p.Installed != nil && !p.Installed() {
-		return innerwallv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED
+		return nolateralv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED
 	}
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 	present, err := p.Probe(ctx)
 	if err != nil {
 		p.log().Warn("could not read whether the owned table is installed; the heartbeat reports it unknown", "error", err)
-		return innerwallv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED
+		return nolateralv1.OwnedTableState_OWNED_TABLE_STATE_UNSPECIFIED
 	}
 	now := p.now()
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if present {
 		p.restoredLocked(now)
-		return innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT
+		return nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT
 	}
 	if !p.absent {
 		p.absent = true
@@ -94,13 +94,13 @@ func (p *Presence) Check(ctx context.Context) innerwallv1.OwnedTableState {
 		if since.IsZero() {
 			since = now
 		}
-		p.log().Error("THE OWNED TABLE IS GONE FROM THE KERNEL: nothing on this host is enforced or observed by Innerwall; the next convergence or daemon restart reinstalls it",
+		p.log().Error("THE OWNED TABLE IS GONE FROM THE KERNEL: nothing on this host is enforced or observed by NoLateral; the next convergence or daemon restart reinstalls it",
 			"known_present_at", since)
 		if p.Removed != nil {
 			p.Removed(since)
 		}
 	}
-	return innerwallv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT
+	return nolateralv1.OwnedTableState_OWNED_TABLE_STATE_ABSENT
 }
 
 // MarkInstalled records that an apply installed the table at at. A nil

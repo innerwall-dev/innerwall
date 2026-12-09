@@ -643,7 +643,7 @@ export interface paths {
          *     host returns by enrolling again, which yields a new workload with no
          *     history. Retiring does not revoke the provisioning token that
          *     enrolled it. The same domain function serves
-         *     `innerwall workload retire`.
+         *     `nolateral workload retire`.
          */
         post: operations["retireWorkload"];
         delete?: never;
@@ -979,7 +979,7 @@ export interface components {
              * @description The stable identifier of the condition.
              * @enum {string}
              */
-            type: "urn:innerwall:problem:unauthenticated" | "urn:innerwall:problem:invalid-credentials" | "urn:innerwall:problem:no-password" | "urn:innerwall:problem:cross-origin" | "urn:innerwall:problem:too-many-attempts" | "urn:innerwall:problem:invalid-request" | "urn:innerwall:problem:invalid-parameter" | "urn:innerwall:problem:validation" | "urn:innerwall:problem:precondition-required" | "urn:innerwall:problem:precondition-failed" | "urn:innerwall:problem:match-count-mismatch" | "urn:innerwall:problem:duplicate-name" | "urn:innerwall:problem:in-use" | "urn:innerwall:problem:already-revoked" | "urn:innerwall:problem:agent-offline" | "urn:innerwall:problem:workload-retired" | "urn:innerwall:problem:not-found" | "urn:innerwall:problem:method-not-allowed" | "urn:innerwall:problem:internal";
+            type: "urn:nolateral:problem:unauthenticated" | "urn:nolateral:problem:invalid-credentials" | "urn:nolateral:problem:no-password" | "urn:nolateral:problem:cross-origin" | "urn:nolateral:problem:too-many-attempts" | "urn:nolateral:problem:invalid-request" | "urn:nolateral:problem:invalid-parameter" | "urn:nolateral:problem:validation" | "urn:nolateral:problem:precondition-required" | "urn:nolateral:problem:precondition-failed" | "urn:nolateral:problem:match-count-mismatch" | "urn:nolateral:problem:duplicate-name" | "urn:nolateral:problem:in-use" | "urn:nolateral:problem:already-revoked" | "urn:nolateral:problem:agent-offline" | "urn:nolateral:problem:workload-retired" | "urn:nolateral:problem:not-found" | "urn:nolateral:problem:method-not-allowed" | "urn:nolateral:problem:internal";
         };
         /** @description How many live connections enforcement would revoke on a simulated direction, as its agent counted them by running the reconciliation pass with writes off against the installed rules, judged as if enforced. The agent counts after each activation of the direction and at the inventory interval; nothing asks it to. It estimates sessions already open that promotion would interrupt, with no grace period. It is not a guarantee: connections the pass skips (loopback, connections the target opened, connections the kernel rewrites or another connection expected, the management and system mark) are not in it, and neither is a session opened after `counted_at`. It is not the count of new connections enforcement would refuse, which the simulation's would-block evidence describes. */
         PromotionEstimate: {
@@ -1492,7 +1492,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:innerwall:problem:precondition-failed",
+                 *       "type": "urn:nolateral:problem:precondition-failed",
                  *       "title": "Precondition failed",
                  *       "status": 412,
                  *       "current_version": "1789300800007000000"
@@ -1528,7 +1528,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:innerwall:problem:validation",
+                 *       "type": "urn:nolateral:problem:validation",
                  *       "title": "Validation failed",
                  *       "status": 400,
                  *       "detail": "the request was refused by admission; see errors",
@@ -1933,7 +1933,7 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "type": "urn:innerwall:problem:match-count-mismatch",
+                     *       "type": "urn:nolateral:problem:match-count-mismatch",
                      *       "title": "Match count mismatch",
                      *       "status": 409,
                      *       "expected": 2,
@@ -1994,7 +1994,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OperatorToken"] & {
-                        /** @description The secret, prefixed `iwo_`. Shown once. */
+                        /** @description The secret, prefixed `nlo_`. Shown once. */
                         token: string;
                     };
                 };
@@ -2110,7 +2110,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProvisioningToken"] & {
-                        /** @description The secret, prefixed `iw_`. Shown once. */
+                        /** @description The secret, prefixed `nl_`. Shown once. */
                         token: string;
                     };
                 };
@@ -2859,7 +2859,7 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "type": "urn:innerwall:problem:agent-offline",
+                     *       "type": "urn:nolateral:problem:agent-offline",
                      *       "title": "Agent offline",
                      *       "status": 409,
                      *       "last_seen_at": "2026-09-24T18:02:11Z"
@@ -2902,7 +2902,7 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "type": "urn:innerwall:problem:workload-retired",
+                     *       "type": "urn:nolateral:problem:workload-retired",
                      *       "title": "Workload retired",
                      *       "status": 409,
                      *       "retired_at": "2026-10-20T18:02:11Z"

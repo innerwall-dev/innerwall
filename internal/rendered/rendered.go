@@ -17,13 +17,13 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // Empty returns the policy of a workload that has none: version 0,
 // visibility mode, no rules.
-func Empty() *innerwallv1.WorkloadPolicy {
-	return &innerwallv1.WorkloadPolicy{Version: 0, Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY}
+func Empty() *nolateralv1.WorkloadPolicy {
+	return &nolateralv1.WorkloadPolicy{Version: 0, Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY}
 }
 
 // Canonical returns a copy of p in canonical form: rules sorted by id, each
@@ -31,12 +31,12 @@ func Empty() *innerwallv1.WorkloadPolicy {
 // sorted. Two policies that permit the same traffic have identical canonical
 // forms, so Equal on canonical forms is exact, and a persisted policy and a
 // freshly rendered one can be compared byte for byte.
-func Canonical(p *innerwallv1.WorkloadPolicy) *innerwallv1.WorkloadPolicy {
+func Canonical(p *nolateralv1.WorkloadPolicy) *nolateralv1.WorkloadPolicy {
 	if p == nil {
 		return Empty()
 	}
-	out := &innerwallv1.WorkloadPolicy{Version: p.GetVersion(), Mode: p.GetMode()}
-	byID := make(map[string]*innerwallv1.ResolvedRule, len(p.GetInboundRules()))
+	out := &nolateralv1.WorkloadPolicy{Version: p.GetVersion(), Mode: p.GetMode()}
+	byID := make(map[string]*nolateralv1.ResolvedRule, len(p.GetInboundRules()))
 	for _, r := range p.GetInboundRules() {
 		// A later rule with the same id replaces an earlier one, matching
 		// the semantics of upsert_rule on the wire.
@@ -53,8 +53,8 @@ func Canonical(p *innerwallv1.WorkloadPolicy) *innerwallv1.WorkloadPolicy {
 	return out
 }
 
-func canonicalRule(r *innerwallv1.ResolvedRule) *innerwallv1.ResolvedRule {
-	out := &innerwallv1.ResolvedRule{RuleId: r.GetRuleId(), Protocol: r.GetProtocol()}
+func canonicalRule(r *nolateralv1.ResolvedRule) *nolateralv1.ResolvedRule {
+	out := &nolateralv1.ResolvedRule{RuleId: r.GetRuleId(), Protocol: r.GetProtocol()}
 	out.PeerCidrs = canonicalCIDRs(r.GetPeerCidrs())
 	out.Ports = canonicalPorts(r.GetPorts())
 	return out
@@ -96,13 +96,13 @@ func HostRoute(addr netip.Addr) string {
 	return netip.PrefixFrom(addr, addr.BitLen()).String()
 }
 
-func canonicalPorts(in []*innerwallv1.PortRange) []*innerwallv1.PortRange {
+func canonicalPorts(in []*nolateralv1.PortRange) []*nolateralv1.PortRange {
 	if len(in) == 0 {
 		return nil
 	}
-	out := make([]*innerwallv1.PortRange, 0, len(in))
+	out := make([]*nolateralv1.PortRange, 0, len(in))
 	for _, p := range in {
-		out = append(out, &innerwallv1.PortRange{Start: p.GetStart(), End: p.GetEnd()})
+		out = append(out, &nolateralv1.PortRange{Start: p.GetStart(), End: p.GetEnd()})
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].GetStart() != out[j].GetStart() {
@@ -110,7 +110,7 @@ func canonicalPorts(in []*innerwallv1.PortRange) []*innerwallv1.PortRange {
 		}
 		return out[i].GetEnd() < out[j].GetEnd()
 	})
-	return slices.CompactFunc(out, func(a, b *innerwallv1.PortRange) bool {
+	return slices.CompactFunc(out, func(a, b *nolateralv1.PortRange) bool {
 		return a.GetStart() == b.GetStart() && a.GetEnd() == b.GetEnd()
 	})
 }
@@ -118,7 +118,7 @@ func canonicalPorts(in []*innerwallv1.PortRange) []*innerwallv1.PortRange {
 // Equal reports whether a and b permit the same traffic in the same mode.
 // Versions are not compared: equality is about content, and the version is
 // a consequence of content changing.
-func Equal(a, b *innerwallv1.WorkloadPolicy) bool {
+func Equal(a, b *nolateralv1.WorkloadPolicy) bool {
 	ca, cb := Canonical(a), Canonical(b)
 	ca.Version, cb.Version = 0, 0
 	return proto.Equal(ca, cb)

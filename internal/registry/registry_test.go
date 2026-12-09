@@ -4,12 +4,12 @@ import (
 	"net/netip"
 	"testing"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 func TestAddressesFromFacts(t *testing.T) {
-	facts := &innerwallv1.HostFacts{Interfaces: []*innerwallv1.NetworkInterface{
+	facts := &nolateralv1.HostFacts{Interfaces: []*nolateralv1.NetworkInterface{
 		{Name: "lo", Addresses: []string{"127.0.0.1/8", "::1/128"}},
 		{Name: "eth0", Addresses: []string{"10.0.4.17/24", "fe80::1/64", "fd00::17/64", "10.0.4.17/24", "garbage"}},
 		{Name: "eth1", Addresses: []string{"192.168.1.5", "0.0.0.0/0", "224.0.0.1/32"}},

@@ -3,7 +3,7 @@ package ingest
 import (
 	"time"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // ClockSkewWindows is the clock-skew tolerance in flow aggregation
@@ -51,7 +51,7 @@ type ClockReading struct {
 // buffer while the control plane is unreachable and delivers them late by
 // design (ADR-0019), so a late window says nothing about the clock; a
 // window cannot legitimately arrive before it ends, so an early one does.
-func ReadClock(req *innerwallv1.ReportFlowsRequest, receivedAt time.Time, window time.Duration) ClockReading {
+func ReadClock(req *nolateralv1.ReportFlowsRequest, receivedAt time.Time, window time.Duration) ClockReading {
 	tolerance := ClockSkewWindows * window
 	if sent := req.GetSentAt(); sent != nil {
 		offset := sent.AsTime().Sub(receivedAt)

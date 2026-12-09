@@ -9,29 +9,29 @@ import (
 
 // The fixtures are what nft 1.0.9 prints.
 const (
-	tablesJSON   = `{"nftables": [{"metainfo": {"version": "1.0.9", "release_name": "Old Doc Yak #3", "json_schema_version": 1}}, {"table": {"family": "inet", "name": "filter", "handle": 1}}, {"table": {"family": "inet", "name": "innerwall", "handle": 2, "comment": "innerwall layout 2"}}]}`
-	legacyJSON   = `{"nftables": [{"metainfo": {"version": "1.0.9", "release_name": "Old Doc Yak #3", "json_schema_version": 1}}, {"table": {"family": "inet", "name": "innerwall", "handle": 2}}]}`
+	tablesJSON   = `{"nftables": [{"metainfo": {"version": "1.0.9", "release_name": "Old Doc Yak #3", "json_schema_version": 1}}, {"table": {"family": "inet", "name": "filter", "handle": 1}}, {"table": {"family": "inet", "name": "nolateral", "handle": 2, "comment": "nolateral layout 2"}}]}`
+	legacyJSON   = `{"nftables": [{"metainfo": {"version": "1.0.9", "release_name": "Old Doc Yak #3", "json_schema_version": 1}}, {"table": {"family": "inet", "name": "nolateral", "handle": 2}}]}`
 	emptyJSON    = `{"nftables": [{"metainfo": {"version": "1.0.9", "release_name": "Old Doc Yak #3", "json_schema_version": 1}}]}`
-	chainsJSON   = `{"nftables": [{"metainfo": {"version": "1.0.9", "release_name": "Old Doc Yak #3", "json_schema_version": 1}}, {"chain": {"family": "inet", "table": "innerwall", "name": "inbound", "handle": 1, "type": "filter", "hook": "input", "prio": 10, "policy": "accept"}}, {"chain": {"family": "inet", "table": "other", "name": "c", "handle": 1}}]}`
-	genMapJSON   = `{"nftables": [{"metainfo": {"version": "1.0.9", "release_name": "Old Doc Yak #3", "json_schema_version": 1}}, {"map": {"family": "inet", "name": "generations", "table": "innerwall", "type": ["mark", "mark", "mark", "mark"], "handle": 1, "map": "mark . mark", "elem": [[{"concat": [19088743, 2309737967, 19088743, 2309737967]}, {"concat": [0, 5]}], [{"concat": [0, 0, 0, 1]}, {"concat": [1, 2]}]]}}]}`
-	emptyMapJSON = `{"nftables": [{"metainfo": {"version": "1.0.9", "release_name": "Old Doc Yak #3", "json_schema_version": 1}}, {"map": {"family": "inet", "name": "generations", "table": "innerwall", "type": ["mark", "mark", "mark", "mark"], "handle": 1, "map": "mark . mark"}}]}`
+	chainsJSON   = `{"nftables": [{"metainfo": {"version": "1.0.9", "release_name": "Old Doc Yak #3", "json_schema_version": 1}}, {"chain": {"family": "inet", "table": "nolateral", "name": "inbound", "handle": 1, "type": "filter", "hook": "input", "prio": 10, "policy": "accept"}}, {"chain": {"family": "inet", "table": "other", "name": "c", "handle": 1}}]}`
+	genMapJSON   = `{"nftables": [{"metainfo": {"version": "1.0.9", "release_name": "Old Doc Yak #3", "json_schema_version": 1}}, {"map": {"family": "inet", "name": "generations", "table": "nolateral", "type": ["mark", "mark", "mark", "mark"], "handle": 1, "map": "mark . mark", "elem": [[{"concat": [19088743, 2309737967, 19088743, 2309737967]}, {"concat": [0, 5]}], [{"concat": [0, 0, 0, 1]}, {"concat": [1, 2]}]]}}]}`
+	emptyMapJSON = `{"nftables": [{"metainfo": {"version": "1.0.9", "release_name": "Old Doc Yak #3", "json_schema_version": 1}}, {"map": {"family": "inet", "name": "generations", "table": "nolateral", "type": ["mark", "mark", "mark", "mark"], "handle": 1, "map": "mark . mark"}}]}`
 )
 
 // TestParseReadBack reads the owned table's presence, layout marker,
 // chains and generations out of nft's JSON, and refuses what it cannot
 // read rather than guessing.
 func TestParseReadBack(t *testing.T) {
-	inst, err := parseTablesJSON([]byte(tablesJSON), "innerwall")
+	inst, err := parseTablesJSON([]byte(tablesJSON), "nolateral")
 	if err != nil || !inst.Present || inst.Layout != LayoutMarker {
 		t.Fatalf("tables = %+v, %v", inst, err)
 	}
-	if inst, err := parseTablesJSON([]byte(legacyJSON), "innerwall"); err != nil || !inst.Present || inst.Layout != "" {
+	if inst, err := parseTablesJSON([]byte(legacyJSON), "nolateral"); err != nil || !inst.Present || inst.Layout != "" {
 		t.Fatalf("earlier layout = %+v, %v", inst, err)
 	}
-	if inst, err := parseTablesJSON([]byte(emptyJSON), "innerwall"); err != nil || inst.Present {
+	if inst, err := parseTablesJSON([]byte(emptyJSON), "nolateral"); err != nil || inst.Present {
 		t.Fatalf("absent = %+v, %v", inst, err)
 	}
-	if chains, err := parseChainsJSON([]byte(chainsJSON), "innerwall"); err != nil || !slices.Equal(chains, []string{"inbound"}) {
+	if chains, err := parseChainsJSON([]byte(chainsJSON), "nolateral"); err != nil || !slices.Equal(chains, []string{"inbound"}) {
 		t.Fatalf("chains = %v, %v", chains, err)
 	}
 	gens, err := parseGenerationsJSON([]byte(genMapJSON))
@@ -48,7 +48,7 @@ func TestParseReadBack(t *testing.T) {
 	if _, err := parseGenerationsJSON([]byte(`{"nftables": [{"map": {"name": "generations", "elem": [[{"concat": [1, 2]}, {"concat": [0, 5]}]]}}]}`)); !errors.Is(err, ErrUnreadableListing) {
 		t.Fatalf("a short key: %v", err)
 	}
-	if _, err := parseTablesJSON([]byte("not json"), "innerwall"); !errors.Is(err, ErrUnreadableListing) {
+	if _, err := parseTablesJSON([]byte("not json"), "nolateral"); !errors.Is(err, ErrUnreadableListing) {
 		t.Fatalf("not json: %v", err)
 	}
 }

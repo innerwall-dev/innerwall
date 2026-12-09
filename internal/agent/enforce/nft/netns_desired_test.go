@@ -22,12 +22,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/collect"
-	"github.com/innerwall-dev/innerwall/internal/agent/collect/conntrack"
-	"github.com/innerwall-dev/innerwall/internal/agent/collect/nflog"
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	"github.com/innerwall-dev/innerwall/internal/agent/reconcile"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/collect"
+	"github.com/nolateral/nolateral/internal/agent/collect/conntrack"
+	"github.com/nolateral/nolateral/internal/agent/collect/nflog"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	"github.com/nolateral/nolateral/internal/agent/reconcile"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 const (
@@ -39,8 +39,8 @@ const (
 )
 
 var (
-	committedState = innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED
-	enforcedMode   = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
+	committedState = nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED
+	enforcedMode   = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
 )
 
 // TestDesiredStateInNamespace is the parent of the desired-state suite.
@@ -88,47 +88,47 @@ func desiredReconciler(runner nft.Runner) *reconcile.Reconciler {
 	})
 }
 
-func netnsSegment(id string, withB bool) *innerwallv1.Segment {
-	s := &innerwallv1.Segment{Id: id, Rules: []*innerwallv1.SegmentRule{{
-		RuleId: ruleA, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []*innerwallv1.PortRange{{Start: portAllowed, End: portAllowed}}, SetIds: []string{desiredSetP},
+func netnsSegment(id string, withB bool) *nolateralv1.Segment {
+	s := &nolateralv1.Segment{Id: id, Rules: []*nolateralv1.SegmentRule{{
+		RuleId: ruleA, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []*nolateralv1.PortRange{{Start: portAllowed, End: portAllowed}}, SetIds: []string{desiredSetP},
 	}}}
 	if withB {
-		s.Rules = append(s.Rules, &innerwallv1.SegmentRule{
-			RuleId: ruleB, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []*innerwallv1.PortRange{{Start: portDenied, End: portDenied}}, SetIds: []string{desiredSetQ},
+		s.Rules = append(s.Rules, &nolateralv1.SegmentRule{
+			RuleId: ruleB, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []*nolateralv1.PortRange{{Start: portDenied, End: portDenied}}, SetIds: []string{desiredSetQ},
 		})
 	}
 	return s
 }
 
-func netnsDesired(rev uint64, seg string, barrier map[string]uint64) *innerwallv1.TargetDesiredState {
-	return &innerwallv1.TargetDesiredState{Target: reconcile.HostTarget, Inbound: &innerwallv1.DirectionDesired{
-		Direction: innerwallv1.Direction_DIRECTION_INBOUND, Revision: rev, SegmentIds: []string{seg}, Mode: enforcedMode, Barrier: barrier,
+func netnsDesired(rev uint64, seg string, barrier map[string]uint64) *nolateralv1.TargetDesiredState {
+	return &nolateralv1.TargetDesiredState{Target: reconcile.HostTarget, Inbound: &nolateralv1.DirectionDesired{
+		Direction: nolateralv1.Direction_DIRECTION_INBOUND, Revision: rev, SegmentIds: []string{seg}, Mode: enforcedMode, Barrier: barrier,
 	}}
 }
 
-func netnsSet(id string, gen uint64, members ...string) *innerwallv1.PeerSet {
-	return &innerwallv1.PeerSet{SetId: id, ElementType: innerwallv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS, Reach: innerwallv1.Reach_REACH_EXACT, Generation: gen, Members: members}
+func netnsSet(id string, gen uint64, members ...string) *nolateralv1.PeerSet {
+	return &nolateralv1.PeerSet{SetId: id, ElementType: nolateralv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS, Reach: nolateralv1.Reach_REACH_EXACT, Generation: gen, Members: members}
 }
 
-func update(piece any) *innerwallv1.DesiredUpdate {
-	u := &innerwallv1.DesiredUpdate{Target: reconcile.HostTarget}
+func update(piece any) *nolateralv1.DesiredUpdate {
+	u := &nolateralv1.DesiredUpdate{Target: reconcile.HostTarget}
 	switch p := piece.(type) {
-	case *innerwallv1.DesiredSnapshot:
-		u.Piece = &innerwallv1.DesiredUpdate_Snapshot{Snapshot: p}
-	case *innerwallv1.Segment:
-		u.Piece = &innerwallv1.DesiredUpdate_Segment{Segment: p}
-	case *innerwallv1.PeerSet:
-		u.Piece = &innerwallv1.DesiredUpdate_Set{Set: p}
-	case *innerwallv1.PeerSetChange:
-		u.Piece = &innerwallv1.DesiredUpdate_SetChange{SetChange: p}
-	case *innerwallv1.TargetDesiredState:
-		u.Piece = &innerwallv1.DesiredUpdate_Desired{Desired: p}
+	case *nolateralv1.DesiredSnapshot:
+		u.Piece = &nolateralv1.DesiredUpdate_Snapshot{Snapshot: p}
+	case *nolateralv1.Segment:
+		u.Piece = &nolateralv1.DesiredUpdate_Segment{Segment: p}
+	case *nolateralv1.PeerSet:
+		u.Piece = &nolateralv1.DesiredUpdate_Set{Set: p}
+	case *nolateralv1.PeerSetChange:
+		u.Piece = &nolateralv1.DesiredUpdate_SetChange{SetChange: p}
+	case *nolateralv1.TargetDesiredState:
+		u.Piece = &nolateralv1.DesiredUpdate_Desired{Desired: p}
 	}
 	return u
 }
 
 // deliver accepts u and converges, as the daemon does for each piece.
-func deliver(t *testing.T, r *reconcile.Reconciler, u *innerwallv1.DesiredUpdate) *innerwallv1.EffectiveState {
+func deliver(t *testing.T, r *reconcile.Reconciler, u *nolateralv1.DesiredUpdate) *nolateralv1.EffectiveState {
 	t.Helper()
 	if _, err := r.Accept(u); err != nil {
 		t.Fatal(err)
@@ -160,17 +160,17 @@ func runDesired(t *testing.T) {
 	}
 	go func() { _ = sources.Run(ctx, obs.add) }()
 	time.Sleep(300 * time.Millisecond) // let both subscriptions register
-	from := func(ip string, port uint16, d innerwallv1.PolicyDecision) func(collect.Observation) bool {
+	from := func(ip string, port uint16, d nolateralv1.PolicyDecision) func(collect.Observation) bool {
 		return func(o collect.Observation) bool {
-			return o.Src == netip.MustParseAddr(ip) && o.DstPort == port && o.Decision == d && o.Protocol == innerwallv1.Protocol_PROTOCOL_TCP
+			return o.Src == netip.MustParseAddr(ip) && o.DstPort == port && o.Decision == d && o.Protocol == nolateralv1.Protocol_PROTOCOL_TCP
 		}
 	}
 
 	// Revision 1, from a snapshot.
-	eff := deliver(t, r, update(&innerwallv1.DesiredSnapshot{
+	eff := deliver(t, r, update(&nolateralv1.DesiredSnapshot{
 		Desired:  netnsDesired(1, "seg1", map[string]uint64{desiredSetP: 1}),
-		Segments: []*innerwallv1.Segment{netnsSegment("seg1", false)},
-		Sets:     []*innerwallv1.PeerSet{netnsSet(desiredSetP, 1, peerIP)},
+		Segments: []*nolateralv1.Segment{netnsSegment("seg1", false)},
+		Sets:     []*nolateralv1.PeerSet{netnsSet(desiredSetP, 1, peerIP)},
 	}))
 	if in := eff.GetInbound(); in.GetActivation() != committedState || in.GetRevision() != 1 || in.GetMode() != enforcedMode {
 		t.Fatalf("effective after the snapshot = %v", eff)
@@ -178,11 +178,11 @@ func runDesired(t *testing.T) {
 	fmt.Println("READY activated")
 	waitGo()
 	obs.waitFor(t, "allowed connection attributed to rule A", func(o collect.Observation) bool {
-		return from(peerIP, portAllowed, innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED)(o) && o.RuleID == ruleA
+		return from(peerIP, portAllowed, nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED)(o) && o.RuleID == ruleA
 	})
-	obs.waitFor(t, "blocked attempt on the denied port", from(peerIP, portDenied, innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED))
-	obs.waitFor(t, "blocked attempt from the unlisted peer", from(peer2IP, portAllowed, innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED))
-	if d, id := r.Classify(nft.RuleMark(1)); d != innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED || id != ruleA {
+	obs.waitFor(t, "blocked attempt on the denied port", from(peerIP, portDenied, nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED))
+	obs.waitFor(t, "blocked attempt from the unlisted peer", from(peer2IP, portAllowed, nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED))
+	if d, id := r.Classify(nft.RuleMark(1)); d != nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED || id != ruleA {
 		t.Fatalf("value 1 classifies as %v %s", d, id)
 	}
 	if got := liveMark(t, peerIP); nft.RuleIndex(got) != 1 {
@@ -193,7 +193,7 @@ func runDesired(t *testing.T) {
 	// keeping every rule handle.
 	chain := listing(t, "-a", "list", "chain", "inet", tableName, nft.ChainName)
 	applies := len(runner.applied())
-	eff = deliver(t, r, update(&innerwallv1.PeerSetChange{SetId: desiredSetP, FromGeneration: 1, ToGeneration: 2, Added: []string{peer2IP}}))
+	eff = deliver(t, r, update(&nolateralv1.PeerSetChange{SetId: desiredSetP, FromGeneration: 1, ToGeneration: 2, Added: []string{peer2IP}}))
 	scripts := runner.applied()
 	if len(scripts) != applies+1 || strings.Contains(scripts[applies], "chain") || strings.Contains(scripts[applies], nft.DirectionMap) {
 		t.Fatalf("the set change was not membership alone:\n%s", strings.Join(scripts[applies:], "\n---\n"))
@@ -207,13 +207,13 @@ func runDesired(t *testing.T) {
 	fmt.Println("READY member")
 	waitGo()
 	obs.waitFor(t, "second peer allowed after the set change", func(o collect.Observation) bool {
-		return from(peer2IP, portAllowed, innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED)(o) && o.RuleID == ruleA
+		return from(peer2IP, portAllowed, nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED)(o) && o.RuleID == ruleA
 	})
 
 	// Revision 2 names set Q, not yet sent.
 	deliver(t, r, update(netnsSegment("seg2", true)))
 	eff = deliver(t, r, update(netnsDesired(2, "seg2", map[string]uint64{desiredSetP: 2, desiredSetQ: 1})))
-	if in := eff.GetInbound(); in.GetActivation() != innerwallv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED || in.GetRevision() != 1 ||
+	if in := eff.GetInbound(); in.GetActivation() != nolateralv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED || in.GetRevision() != 1 ||
 		in.GetDesiredRevision() != 2 || !strings.Contains(in.GetReason(), desiredSetQ) {
 		t.Fatalf("effective while Q is missing = %v", eff)
 	}
@@ -230,7 +230,7 @@ func runDesired(t *testing.T) {
 	fmt.Println("READY activated2")
 	waitGo()
 	obs.waitFor(t, "denied port allowed by rule B", func(o collect.Observation) bool {
-		return from(peerIP, portDenied, innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED)(o) && o.RuleID == ruleB
+		return from(peerIP, portDenied, nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED)(o) && o.RuleID == ruleB
 	})
 }
 
@@ -262,7 +262,7 @@ func runDesiredRestart(t *testing.T) {
 	}
 }
 
-func installedGens(e *innerwallv1.EffectiveState) map[string]uint64 {
+func installedGens(e *nolateralv1.EffectiveState) map[string]uint64 {
 	out := map[string]uint64{}
 	for _, s := range e.GetInstalledSets() {
 		out[s.GetSetId()] = s.GetGeneration()

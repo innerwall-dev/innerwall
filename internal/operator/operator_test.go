@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/operator"
-	"github.com/innerwall-dev/innerwall/internal/operator/operatortest"
+	"github.com/nolateral/nolateral/internal/operator"
+	"github.com/nolateral/nolateral/internal/operator/operatortest"
 )
 
 func ptr(s string) *string { return &s }
@@ -223,7 +223,7 @@ func TestTokenLifecycle(t *testing.T) {
 		t.Fatalf("principal %+v, err %v", p, err)
 	}
 
-	for _, bad := range []string{"", "iw_" + plain[4:], plain[:len(plain)-1], operator.TokenPrefix + "not base64!"} {
+	for _, bad := range []string{"", "nl_" + plain[4:], plain[:len(plain)-1], operator.TokenPrefix + "not base64!"} {
 		if _, err := svc.ValidateToken(ctx, bad); !errors.Is(err, operator.ErrTokenMalformed) {
 			t.Errorf("malformed token %q: got %v", bad, err)
 		}

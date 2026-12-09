@@ -33,7 +33,7 @@ export default defineConfig({
 		// production, so the cookie and the origin guard behave the same.
 		proxy: {
 			"/api": {
-				target: process.env.INNERWALL_OPERATOR_URL ?? "https://127.0.0.1:8080",
+				target: process.env.NOLATERAL_OPERATOR_URL ?? "https://127.0.0.1:8080",
 				secure: false,
 				changeOrigin: false,
 			},

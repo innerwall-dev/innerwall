@@ -11,13 +11,13 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // Errors a caller branches on. A transport maps each to its own problem;
@@ -124,7 +124,7 @@ func (s *Reader) resolveRange(from, to time.Time) (Range, error) {
 // Service is a destination port and protocol, the unit a flow record and
 // a rendered rule share. A protocol without ports (ICMP) has Port 0.
 type Service struct {
-	Protocol innerwallv1.Protocol
+	Protocol nolateralv1.Protocol
 	Port     uint16
 }
 
@@ -136,7 +136,7 @@ func ParseService(s string) (Service, error) {
 	if err != nil {
 		return Service{}, fmt.Errorf("%w: %q", ErrInvalidService, s)
 	}
-	if proto == innerwallv1.Protocol_PROTOCOL_ICMP {
+	if proto == nolateralv1.Protocol_PROTOCOL_ICMP {
 		if hasPort && portText != "" && portText != "0" {
 			return Service{}, fmt.Errorf("%w: %q", ErrInvalidService, s)
 		}
@@ -154,7 +154,7 @@ func ParseService(s string) (Service, error) {
 
 // String is the inverse of ParseService.
 func (s Service) String() string {
-	if s.Protocol == innerwallv1.Protocol_PROTOCOL_ICMP {
+	if s.Protocol == nolateralv1.Protocol_PROTOCOL_ICMP {
 		return policy.ProtocolName(s.Protocol)
 	}
 	return fmt.Sprintf("%s/%d", policy.ProtocolName(s.Protocol), s.Port)
@@ -166,7 +166,7 @@ func (s Service) String() string {
 type RuleRef struct {
 	ID             string
 	AuthoredRuleID string
-	Protocol       innerwallv1.Protocol
+	Protocol       nolateralv1.Protocol
 }
 
 func ruleRef(id string) *RuleRef {

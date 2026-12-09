@@ -10,9 +10,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/store/db"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/store/db"
 )
 
 var _ policy.Store = (*Store)(nil)
@@ -126,7 +126,7 @@ func entriesFromRows(rows []struct {
 		if !ok {
 			i = len(out)
 			index[r.Protocol] = i
-			out = append(out, policy.ServiceEntry{Protocol: innerwallv1.Protocol(r.Protocol)})
+			out = append(out, policy.ServiceEntry{Protocol: nolateralv1.Protocol(r.Protocol)})
 		}
 		if r.Start != nil && r.End != nil {
 			out[i].Ports = append(out[i].Ports, policy.PortRange{Start: uint32(*r.Start), End: uint32(*r.End)}) //nolint:gosec // non-negative by CHECK
@@ -533,7 +533,7 @@ func listRulesets(ctx context.Context, q *db.Queries) ([]policy.Ruleset, error) 
 	for _, r := range rules {
 		ruleIndex[r.RulesetID] = append(ruleIndex[r.RulesetID], policy.Rule{
 			ID:          r.ID,
-			Direction:   innerwallv1.Direction(r.Direction),
+			Direction:   nolateralv1.Direction(r.Direction),
 			Enabled:     r.Enabled,
 			Description: r.Description,
 			Peers:       peerIndex[r.ID],

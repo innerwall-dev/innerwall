@@ -10,10 +10,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/store/db"
+	"github.com/nolateral/nolateral/internal/compiler"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/store/db"
 )
 
 // What a sync stream sends and what the rendered-policy read resolves,
@@ -61,7 +61,7 @@ func (s *Store) GetPeerSets(ctx context.Context, ids []string) (map[string]*comp
 // inbound desired state's segments joined with the sets they reference,
 // at a version equal to the desired revision. It is nil when no desired
 // state is persisted.
-func (s *Store) GetWorkloadPolicy(ctx context.Context, id identity.WorkloadID) (*innerwallv1.WorkloadPolicy, error) {
+func (s *Store) GetWorkloadPolicy(ctx context.Context, id identity.WorkloadID) (*nolateralv1.WorkloadPolicy, error) {
 	t, err := s.GetTarget(ctx, id)
 	if err != nil || t == nil {
 		return nil, err
@@ -79,7 +79,7 @@ func targetDesired(ctx context.Context, q *db.Queries, id identity.WorkloadID) (
 	if err != nil {
 		return nil, time.Time{}, fmt.Errorf("store: reading desired state: %w", err)
 	}
-	d := &compiler.Desired{Revision: uint64(r.Revision), Segments: r.SegmentIds, Mode: innerwallv1.EnforcementMode(r.Mode)} //nolint:gosec // non-negative by construction
+	d := &compiler.Desired{Revision: uint64(r.Revision), Segments: r.SegmentIds, Mode: nolateralv1.EnforcementMode(r.Mode)} //nolint:gosec // non-negative by construction
 	if err := json.Unmarshal(r.Barrier, &d.Barrier); err != nil {
 		return nil, time.Time{}, fmt.Errorf("store: barrier of %s: %w", id, err)
 	}

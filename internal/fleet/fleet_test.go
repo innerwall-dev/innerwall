@@ -14,19 +14,19 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/fleet"
-	"github.com/innerwall-dev/innerwall/internal/fleet/fleettest"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/fleet"
+	"github.com/nolateral/nolateral/internal/fleet/fleettest"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 const (
-	visibility = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY
-	simulation = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION
-	enforced   = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
+	visibility = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY
+	simulation = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION
+	enforced   = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
 )
 
 type fixture struct {
@@ -51,9 +51,9 @@ func newFixture(t *testing.T) *fixture {
 	f.store.Workloads = []registry.Workload{mk(f.web, "web-1", "web", "10.0.0.10"), mk(f.db, "db-1", "db", "10.0.0.20"), mk(f.cache, "cache-1", "cache", "10.0.0.30")}
 	now := time.Date(2026, 9, 13, 12, 0, 0, 0, time.UTC)
 	f.ruleset = policy.Ruleset{ID: uuid.New(), Name: "web-to-db", Enabled: true, Scope: policy.Selector{"role": {"db"}}, CreatedAt: now, UpdatedAt: now, Rules: []policy.Rule{{
-		ID: uuid.New(), Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+		ID: uuid.New(), Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 		Peers:     []policy.Peer{{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"web"}}}},
-		Entries:   []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
+		Entries:   []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
 		CreatedAt: now, UpdatedAt: now,
 	}}}
 	f.store.Rulesets = []policy.Ruleset{f.ruleset}
@@ -96,11 +96,11 @@ func TestChangeModeRecordsTheResolvedSet(t *testing.T) {
 	}
 	// The resolved set is recorded as "these N workloads", with the
 	// mode each held before.
-	got := map[identity.WorkloadID]innerwallv1.EnforcementMode{}
+	got := map[identity.WorkloadID]nolateralv1.EnforcementMode{}
 	for _, w := range rec.Workloads {
 		got[w.ID] = w.PreviousMode
 	}
-	if !reflect.DeepEqual(got, map[identity.WorkloadID]innerwallv1.EnforcementMode{f.db: simulation, f.cache: visibility}) {
+	if !reflect.DeepEqual(got, map[identity.WorkloadID]nolateralv1.EnforcementMode{f.db: simulation, f.cache: visibility}) {
 		t.Fatalf("recorded set = %v", got)
 	}
 	// Exactly that set moved, and only their versions advanced.
@@ -282,9 +282,9 @@ func TestDryRunIsPure(t *testing.T) {
 	// compared byte for byte; one without is given a fresh id on every
 	// run, as a create would (TestDryRunAssignsIDsAsCreateWould).
 	hypothetical := []policy.Ruleset{f.ruleset, {Name: "office-to-web", Enabled: true, Scope: policy.Selector{"role": {"web"}}, Rules: []policy.Rule{{
-		ID: uuid.New(), Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+		ID: uuid.New(), Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 		Peers:   []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "192.0.2.0/24"}},
-		Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 443, End: 443}}}},
+		Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 443, End: 443}}}},
 	}}}}
 	hypothetical[0].Scope = policy.Selector{"role": {"db", "cache"}}
 	first, err := f.svc.DryRun(ctx, fleet.DryRunRequest{Rulesets: hypothetical, StateVersion: stateVersion})
@@ -365,11 +365,11 @@ func TestDryRunAssignsIDsAsCreateWould(t *testing.T) {
 	ctx := context.Background()
 	f := newFixture(t)
 	tcp := func(port uint32) []policy.ServiceEntry {
-		return []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: port, End: port}}}}
+		return []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: port, End: port}}}}
 	}
 	fresh := policy.Ruleset{Name: "office-to-web", Enabled: true, Scope: policy.Selector{"role": {"web"}}, Rules: []policy.Rule{
-		{Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true, Peers: []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "192.0.2.0/24"}}, Entries: tcp(443)},
-		{Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true, Peers: []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "198.51.100.7/24"}}, Entries: tcp(8443)},
+		{Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true, Peers: []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "192.0.2.0/24"}}, Entries: tcp(443)},
+		{Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true, Peers: []policy.Peer{{Kind: policy.PeerCIDR, CIDR: "198.51.100.7/24"}}, Entries: tcp(8443)},
 	}}
 	hypothetical := []policy.Ruleset{f.ruleset, fresh}
 	res, err := f.svc.DryRun(ctx, fleet.DryRunRequest{Rulesets: hypothetical})
@@ -410,7 +410,7 @@ func TestDryRunAssignsIDsAsCreateWould(t *testing.T) {
 
 // withoutIDs is the resolved rules' content, keyed by what they admit
 // rather than the ids they were given.
-func withoutIDs(rules []*innerwallv1.ResolvedRule) []string {
+func withoutIDs(rules []*nolateralv1.ResolvedRule) []string {
 	out := make([]string, 0, len(rules))
 	for _, r := range rules {
 		out = append(out, fmt.Sprintf("%v %v %v", r.GetProtocol(), r.GetPorts(), r.GetPeerCidrs()))

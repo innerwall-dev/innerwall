@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/policy"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/policy"
 )
 
 var (
@@ -26,7 +26,7 @@ func goodRuleset() *policy.Ruleset {
 		Name:  "web-to-db",
 		Scope: policy.Selector{"role": {"db"}},
 		Rules: []policy.Rule{{
-			Direction:  innerwallv1.Direction_DIRECTION_INBOUND,
+			Direction:  nolateralv1.Direction_DIRECTION_INBOUND,
 			Enabled:    true,
 			Peers:      []policy.Peer{{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"web", "api"}}}},
 			ServiceIDs: []uuid.UUID{svcID},
@@ -47,8 +47,8 @@ func TestValidateRulesetRejections(t *testing.T) {
 		want   error
 		path   string
 	}{
-		{"outbound", func(r *policy.Ruleset) { r.Rules[0].Direction = innerwallv1.Direction_DIRECTION_OUTBOUND }, policy.ErrDirectionOutbound, "rules[0].direction"},
-		{"unspecified direction", func(r *policy.Ruleset) { r.Rules[0].Direction = innerwallv1.Direction_DIRECTION_UNSPECIFIED }, policy.ErrDirectionUnspecified, "rules[0].direction"},
+		{"outbound", func(r *policy.Ruleset) { r.Rules[0].Direction = nolateralv1.Direction_DIRECTION_OUTBOUND }, policy.ErrDirectionOutbound, "rules[0].direction"},
+		{"unspecified direction", func(r *policy.Ruleset) { r.Rules[0].Direction = nolateralv1.Direction_DIRECTION_UNSPECIFIED }, policy.ErrDirectionUnspecified, "rules[0].direction"},
 		{"empty scope", func(r *policy.Ruleset) { r.Scope = nil }, policy.ErrEmptySelector, "scope"},
 		{"scope match without values", func(r *policy.Ruleset) { r.Scope = policy.Selector{"role": {}} }, policy.ErrEmptyLabelValues, "scope[role]"},
 		{"empty peer selector", func(r *policy.Ruleset) { r.Rules[0].Peers[0].Workloads = policy.Selector{} }, policy.ErrEmptySelector, "rules[0].peers[0].workloads"},
@@ -64,16 +64,16 @@ func TestValidateRulesetRejections(t *testing.T) {
 		{"unknown service", func(r *policy.Ruleset) { r.Rules[0].ServiceIDs = []uuid.UUID{uuid.New()} }, policy.ErrUnknownService, "rules[0].services[0]"},
 		{"no services", func(r *policy.Ruleset) { r.Rules[0].ServiceIDs = nil }, policy.ErrNoServices, "rules[0].services"},
 		{"inverted port range", func(r *policy.Ruleset) {
-			r.Rules[0].Entries = []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 90, End: 80}}}}
+			r.Rules[0].Entries = []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 90, End: 80}}}}
 		}, policy.ErrBadPortRange, "rules[0].entries[0].ports[0]"},
 		{"port above 65535", func(r *policy.Ruleset) {
-			r.Rules[0].Entries = []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_UDP, Ports: []policy.PortRange{{Start: 1, End: 70000}}}}
+			r.Rules[0].Entries = []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_UDP, Ports: []policy.PortRange{{Start: 1, End: 70000}}}}
 		}, policy.ErrBadPortRange, "rules[0].entries[0].ports[0]"},
 		{"icmp with ports", func(r *policy.Ruleset) {
-			r.Rules[0].Entries = []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_ICMP, Ports: []policy.PortRange{{Start: 1, End: 1}}}}
+			r.Rules[0].Entries = []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_ICMP, Ports: []policy.PortRange{{Start: 1, End: 1}}}}
 		}, policy.ErrPortsOnPortless, "rules[0].entries[0].ports"},
 		{"unspecified protocol", func(r *policy.Ruleset) {
-			r.Rules[0].Entries = []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_UNSPECIFIED}}
+			r.Rules[0].Entries = []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_UNSPECIFIED}}
 		}, policy.ErrBadProtocol, "rules[0].entries[0].protocol"},
 		{"empty name", func(r *policy.Ruleset) { r.Name = "" }, policy.ErrEmptyName, "name"},
 	}
@@ -265,14 +265,14 @@ func TestEmptyPortSpecFindingSaysWhatToWrite(t *testing.T) {
 }
 
 func TestValidateServiceAndAddressGroup(t *testing.T) {
-	ok := &policy.Service{Name: "postgres", Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}}}
+	ok := &policy.Service{Name: "postgres", Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}}}
 	if err := policy.ValidateService(ok); err != nil {
 		t.Fatal(err)
 	}
 	if err := policy.ValidateService(&policy.Service{Name: "x"}); !errors.Is(err, policy.ErrNoEntries) {
 		t.Fatalf("err = %v", err)
 	}
-	if err := policy.ValidateService(&policy.Service{Name: "icmp", Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_ICMP}}}); err != nil {
+	if err := policy.ValidateService(&policy.Service{Name: "icmp", Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_ICMP}}}); err != nil {
 		t.Fatalf("icmp without ports rejected: %v", err)
 	}
 	if err := policy.ValidateAddressGroup(&policy.AddressGroup{Name: "corp", CIDRs: []string{"10.0.0.0/8", "fd00::/8"}}); err != nil {

@@ -11,11 +11,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/store/db"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/store/db"
 )
 
 var _ readmodel.Store = (*Store)(nil)
@@ -28,7 +28,7 @@ func (s *Store) CountWorkloadsByStatus(ctx context.Context) ([]readmodel.StatusC
 	}
 	out := make([]readmodel.StatusCount, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, readmodel.StatusCount{SyncState: innerwallv1.SyncState(r.SyncState), Removed: r.Removed, Retired: r.Retired, Workloads: r.Workloads})
+		out = append(out, readmodel.StatusCount{SyncState: nolateralv1.SyncState(r.SyncState), Removed: r.Removed, Retired: r.Retired, Workloads: r.Workloads})
 	}
 	return out, nil
 }
@@ -112,7 +112,7 @@ func desiredDirection(revision pgtype.Int8, mode *int32, renderedAt *time.Time) 
 	if !revision.Valid || mode == nil || renderedAt == nil {
 		return nil
 	}
-	return &readmodel.DesiredDirection{Revision: uint64(revision.Int64), Mode: innerwallv1.EnforcementMode(*mode), RenderedAt: *renderedAt} //nolint:gosec // revisions are non-negative
+	return &readmodel.DesiredDirection{Revision: uint64(revision.Int64), Mode: nolateralv1.EnforcementMode(*mode), RenderedAt: *renderedAt} //nolint:gosec // revisions are non-negative
 }
 
 // GetWorkloadRecord implements readmodel.Store.
@@ -177,7 +177,7 @@ func (s *Store) workloadChildren(ctx context.Context, ids []uuid.UUID) (*workloa
 		return nil, fmt.Errorf("store: listing listening services: %w", err)
 	}
 	for _, r := range services {
-		c.services[r.WorkloadID] = append(c.services[r.WorkloadID], registry.ListeningService{Protocol: innerwallv1.Protocol(r.Protocol), Port: uint32(r.Port), ProcessName: r.ProcessName, ProcessPath: r.ProcessPath}) //nolint:gosec // ports are non-negative
+		c.services[r.WorkloadID] = append(c.services[r.WorkloadID], registry.ListeningService{Protocol: nolateralv1.Protocol(r.Protocol), Port: uint32(r.Port), ProcessName: r.ProcessName, ProcessPath: r.ProcessPath}) //nolint:gosec // ports are non-negative
 	}
 	return c, nil
 }

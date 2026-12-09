@@ -13,12 +13,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/rendered"
+	"github.com/nolateral/nolateral/internal/compiler"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/rendered"
 )
 
 // --- a random estate and random edits to it ----------------------------------
@@ -30,11 +30,11 @@ var (
 		"role": {"mon", "bastion"},
 	}
 	labelKeys = []string{"app", "tier", "role"}
-	modes     = []innerwallv1.EnforcementMode{
-		innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED,
-		innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY,
-		innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION,
-		innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED,
+	modes     = []nolateralv1.EnforcementMode{
+		nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED,
+		nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY,
+		nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION,
+		nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED,
 	}
 )
 
@@ -96,19 +96,19 @@ func (e *estate) entries() []policy.ServiceEntry {
 	for range 1 + e.pick(2) {
 		switch e.pick(4) {
 		case 0:
-			out = append(out, policy.ServiceEntry{Protocol: innerwallv1.Protocol_PROTOCOL_UDP})
+			out = append(out, policy.ServiceEntry{Protocol: nolateralv1.Protocol_PROTOCOL_UDP})
 		case 1:
-			out = append(out, policy.ServiceEntry{Protocol: innerwallv1.Protocol_PROTOCOL_ICMP})
+			out = append(out, policy.ServiceEntry{Protocol: nolateralv1.Protocol_PROTOCOL_ICMP})
 		default:
 			ports := []policy.PortRange{{Start: 8000, End: 8000}, {Start: 8001, End: 8001}, {Start: 8000, End: 8002}, {Start: 8003, End: 8003}}
-			out = append(out, policy.ServiceEntry{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{ports[e.pick(len(ports))]}})
+			out = append(out, policy.ServiceEntry{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{ports[e.pick(len(ports))]}})
 		}
 	}
 	return out
 }
 
 func (e *estate) rule() policy.Rule {
-	r := policy.Rule{ID: uuid.New(), Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: e.pick(6) > 0, Entries: e.entries()}
+	r := policy.Rule{ID: uuid.New(), Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: e.pick(6) > 0, Entries: e.entries()}
 	for range 1 + e.pick(3) {
 		switch e.pick(5) {
 		case 0:

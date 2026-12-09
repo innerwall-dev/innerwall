@@ -60,7 +60,7 @@ type Finding struct {
 // problemTypeBase namespaces the surface's problem types. They are opaque
 // identifiers, not locations; a client compares them and never fetches
 // them.
-const problemTypeBase = "urn:innerwall:problem:"
+const problemTypeBase = "urn:nolateral:problem:"
 
 // The problem types the surface emits. A console branches on
 // ProblemNoPassword to show its fresh-install state, and on

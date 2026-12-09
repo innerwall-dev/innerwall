@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // HostTarget is the id of the one target this release programs: the
@@ -26,14 +26,14 @@ var ErrMalformed = errors.New("reconcile: malformed desired state")
 type Direction struct {
 	Revision uint64                      `json:"revision"`
 	Segments []string                    `json:"segments"`
-	Mode     innerwallv1.EnforcementMode `json:"mode"`
+	Mode     nolateralv1.EnforcementMode `json:"mode"`
 	Barrier  map[string]uint64           `json:"barrier,omitempty"`
 }
 
 // Rule is one resolved rule of a segment.
 type Rule struct {
 	ID       string               `json:"id"`
-	Protocol innerwallv1.Protocol `json:"protocol"`
+	Protocol nolateralv1.Protocol `json:"protocol"`
 	Ports    []nft.PortRange      `json:"ports,omitempty"`
 	Sets     []string             `json:"sets,omitempty"`
 }
@@ -49,8 +49,8 @@ type Segment struct {
 // changed in place; a change replaces it.
 type Set struct {
 	ID         string                     `json:"id"`
-	Element    innerwallv1.SetElementType `json:"element"`
-	Reach      innerwallv1.Reach          `json:"reach"`
+	Element    nolateralv1.SetElementType `json:"element"`
+	Reach      nolateralv1.Reach          `json:"reach"`
 	Generation uint64                     `json:"generation"`
 	Members    []string                   `json:"members,omitempty"`
 }
@@ -114,19 +114,19 @@ func malformed(format string, args ...any) error {
 }
 
 // directionFrom validates a wire direction and returns it as held.
-func directionFrom(d *innerwallv1.DirectionDesired) (*Direction, error) {
+func directionFrom(d *nolateralv1.DirectionDesired) (*Direction, error) {
 	if d == nil {
 		return nil, malformed("no inbound desired state")
 	}
-	if d.GetDirection() != innerwallv1.Direction_DIRECTION_INBOUND {
+	if d.GetDirection() != nolateralv1.Direction_DIRECTION_INBOUND {
 		return nil, malformed("the inbound desired state names direction %s", d.GetDirection())
 	}
 	if d.GetRevision() == 0 {
 		return nil, malformed("desired revision 0")
 	}
 	switch d.GetMode() {
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED:
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED:
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED:
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED:
 		return nil, malformed("revision %d names no mode", d.GetRevision())
 	default:
 		return nil, malformed("revision %d names mode %d", d.GetRevision(), d.GetMode())
@@ -161,7 +161,7 @@ func checkSegmentID(id string) error {
 }
 
 // segmentFrom validates a wire segment and returns it as held.
-func segmentFrom(s *innerwallv1.Segment) (*Segment, error) {
+func segmentFrom(s *nolateralv1.Segment) (*Segment, error) {
 	if err := checkSegmentID(s.GetId()); err != nil {
 		return nil, err
 	}
@@ -177,8 +177,8 @@ func segmentFrom(s *innerwallv1.Segment) (*Segment, error) {
 		}
 		seen[id] = true
 		switch r.GetProtocol() {
-		case innerwallv1.Protocol_PROTOCOL_TCP, innerwallv1.Protocol_PROTOCOL_UDP, innerwallv1.Protocol_PROTOCOL_ICMP:
-		case innerwallv1.Protocol_PROTOCOL_UNSPECIFIED:
+		case nolateralv1.Protocol_PROTOCOL_TCP, nolateralv1.Protocol_PROTOCOL_UDP, nolateralv1.Protocol_PROTOCOL_ICMP:
+		case nolateralv1.Protocol_PROTOCOL_UNSPECIFIED:
 			return nil, malformed("segment %s: rule %s names no protocol", s.GetId(), id)
 		default:
 			return nil, malformed("segment %s: rule %s names protocol %d", s.GetId(), id, r.GetProtocol())
@@ -205,7 +205,7 @@ func segmentFrom(s *innerwallv1.Segment) (*Segment, error) {
 
 // setFrom validates a wire set and returns it as held, members in
 // canonical form, sorted and unique.
-func setFrom(s *innerwallv1.PeerSet) (*Set, error) {
+func setFrom(s *nolateralv1.PeerSet) (*Set, error) {
 	if !validSetID(s.GetSetId()) {
 		return nil, malformed("set id %q", s.GetSetId())
 	}
@@ -222,17 +222,17 @@ func setFrom(s *innerwallv1.PeerSet) (*Set, error) {
 	return &Set{ID: s.GetSetId(), Element: s.GetElementType(), Reach: s.GetReach(), Generation: s.GetGeneration(), Members: members}, nil
 }
 
-func checkSetKind(id string, t innerwallv1.SetElementType, reach innerwallv1.Reach) error {
+func checkSetKind(id string, t nolateralv1.SetElementType, reach nolateralv1.Reach) error {
 	switch t {
-	case innerwallv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS, innerwallv1.SetElementType_SET_ELEMENT_TYPE_PREFIX:
-	case innerwallv1.SetElementType_SET_ELEMENT_TYPE_UNSPECIFIED:
+	case nolateralv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS, nolateralv1.SetElementType_SET_ELEMENT_TYPE_PREFIX:
+	case nolateralv1.SetElementType_SET_ELEMENT_TYPE_UNSPECIFIED:
 		return malformed("set %s names no element type", id)
 	default:
 		return malformed("set %s names element type %d", id, t)
 	}
 	switch reach {
-	case innerwallv1.Reach_REACH_EXACT, innerwallv1.Reach_REACH_SERVICE, innerwallv1.Reach_REACH_APPROXIMATE, innerwallv1.Reach_REACH_UNSUPPORTED:
-	case innerwallv1.Reach_REACH_UNSPECIFIED:
+	case nolateralv1.Reach_REACH_EXACT, nolateralv1.Reach_REACH_SERVICE, nolateralv1.Reach_REACH_APPROXIMATE, nolateralv1.Reach_REACH_UNSUPPORTED:
+	case nolateralv1.Reach_REACH_UNSPECIFIED:
 		return malformed("set %s names no reach", id)
 	default:
 		return malformed("set %s names reach %d", id, reach)
@@ -242,7 +242,7 @@ func checkSetKind(id string, t innerwallv1.SetElementType, reach innerwallv1.Rea
 
 // canonicalMembers parses members as t says and returns them canonical,
 // sorted and unique: bare unmapped addresses, or masked prefixes.
-func canonicalMembers(setID string, t innerwallv1.SetElementType, members []string) ([]string, error) {
+func canonicalMembers(setID string, t nolateralv1.SetElementType, members []string) ([]string, error) {
 	out := make([]string, 0, len(members))
 	for _, m := range members {
 		c, err := canonicalMember(t, m)
@@ -255,15 +255,15 @@ func canonicalMembers(setID string, t innerwallv1.SetElementType, members []stri
 	return slices.Compact(out), nil
 }
 
-func canonicalMember(t innerwallv1.SetElementType, m string) (string, error) {
+func canonicalMember(t nolateralv1.SetElementType, m string) (string, error) {
 	switch t {
-	case innerwallv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS:
+	case nolateralv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS:
 		a, err := netip.ParseAddr(m)
 		if err != nil || a.Zone() != "" {
 			return "", fmt.Errorf("member %q is not a host address", m)
 		}
 		return a.Unmap().String(), nil
-	case innerwallv1.SetElementType_SET_ELEMENT_TYPE_PREFIX:
+	case nolateralv1.SetElementType_SET_ELEMENT_TYPE_PREFIX:
 		p, err := netip.ParsePrefix(m)
 		if err != nil || p.Addr().Zone() != "" {
 			return "", fmt.Errorf("member %q is not a prefix", m)
@@ -272,7 +272,7 @@ func canonicalMember(t innerwallv1.SetElementType, m string) (string, error) {
 			p = netip.PrefixFrom(p.Addr().Unmap(), p.Bits()-96)
 		}
 		return p.Masked().String(), nil
-	case innerwallv1.SetElementType_SET_ELEMENT_TYPE_UNSPECIFIED:
+	case nolateralv1.SetElementType_SET_ELEMENT_TYPE_UNSPECIFIED:
 		return "", errors.New("no element type")
 	default:
 		return "", fmt.Errorf("element type %d", t)
@@ -281,7 +281,7 @@ func canonicalMember(t innerwallv1.SetElementType, m string) (string, error) {
 
 // applyChange returns s with change applied. The caller has checked the
 // base.
-func applyChange(s *Set, c *innerwallv1.PeerSetChange) (*Set, error) {
+func applyChange(s *Set, c *nolateralv1.PeerSetChange) (*Set, error) {
 	if c.GetToGeneration() <= c.GetFromGeneration() {
 		return nil, malformed("set %s: change from generation %d to %d", s.ID, c.GetFromGeneration(), c.GetToGeneration())
 	}
@@ -306,7 +306,7 @@ func applyChange(s *Set, c *innerwallv1.PeerSetChange) (*Set, error) {
 // waiting reports what keeps d from activating: the segments it names
 // that are not held, and the sets those segments reference that are not
 // held at or above their floor, each sorted by id.
-func (h *Held) waiting(d *Direction) (missing []string, behind []*innerwallv1.SetBehindFloor) {
+func (h *Held) waiting(d *Direction) (missing []string, behind []*nolateralv1.SetBehindFloor) {
 	seen := map[string]bool{}
 	for _, sid := range d.Segments {
 		seg := h.Segments[sid]
@@ -326,13 +326,13 @@ func (h *Held) waiting(d *Direction) (missing []string, behind []*innerwallv1.Se
 					gen = s.Generation
 				}
 				if gen < floor {
-					behind = append(behind, &innerwallv1.SetBehindFloor{SetId: id, Floor: floor, HeldGeneration: gen})
+					behind = append(behind, &nolateralv1.SetBehindFloor{SetId: id, Floor: floor, HeldGeneration: gen})
 				}
 			}
 		}
 	}
 	slices.Sort(missing)
-	slices.SortFunc(behind, func(a, b *innerwallv1.SetBehindFloor) int { return strings.Compare(a.GetSetId(), b.GetSetId()) })
+	slices.SortFunc(behind, func(a, b *nolateralv1.SetBehindFloor) int { return strings.Compare(a.GetSetId(), b.GetSetId()) })
 	return missing, behind
 }
 
@@ -378,7 +378,7 @@ func (h *Held) ruleIDs(d *Direction) []string {
 // is left out. The caller has checked that d is not waiting.
 func (h *Held) model(d *Direction, marks map[string]uint32) (*nft.Inbound, error) {
 	out := &nft.Inbound{Mode: d.Mode}
-	if d.Mode != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED && d.Mode != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION {
+	if d.Mode != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED && d.Mode != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION {
 		return out, nil
 	}
 	keys := map[string]string{}
@@ -409,7 +409,7 @@ func (h *Held) model(d *Direction, marks map[string]uint32) (*nft.Inbound, error
 				if _, ok := keys[key]; !ok {
 					keys[key] = id
 					t := nft.ElementHosts
-					if s.Element == innerwallv1.SetElementType_SET_ELEMENT_TYPE_PREFIX {
+					if s.Element == nolateralv1.SetElementType_SET_ELEMENT_TYPE_PREFIX {
 						t = nft.ElementPrefixes
 					}
 					out.Sets = append(out.Sets, nft.Set{ID: key, Type: t, Members: slices.Clone(s.Members), Generation: s.Generation})

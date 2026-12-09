@@ -11,10 +11,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/compiler"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // countingSets serves one set and counts how often it is read.
@@ -73,7 +73,7 @@ func TestSetChangeAtScale(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		sess := &session{id: id, stream: uuid.New(), ctx: ctx, cancel: cancel, send: make(chan *innerwallv1.SyncResponse, sendQueueDepth), sent: newSentState(), opened: true}
+		sess := &session{id: id, stream: uuid.New(), ctx: ctx, cancel: cancel, send: make(chan *nolateralv1.SyncResponse, sendQueueDepth), sent: newSentState(), opened: true}
 		sess.mu.Lock()
 		s.sets.sent(sess, set, 0)
 		sess.sent.sets[set.ID] = set.Generation
@@ -81,7 +81,7 @@ func TestSetChangeAtScale(t *testing.T) {
 		streams[i] = sess
 	}
 	// A stream that references another set hears nothing.
-	bystander := &session{id: streams[0].id, stream: uuid.New(), ctx: ctx, cancel: cancel, send: make(chan *innerwallv1.SyncResponse, sendQueueDepth), sent: newSentState(), opened: true}
+	bystander := &session{id: streams[0].id, stream: uuid.New(), ctx: ctx, cancel: cancel, send: make(chan *nolateralv1.SyncResponse, sendQueueDepth), sent: newSentState(), opened: true}
 
 	moved := append(append([]string{}, members[1:]...), "10.9.1.1")
 	next := *set

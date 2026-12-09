@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // The applier works on its own model of a target's inbound state: rules
@@ -57,7 +57,7 @@ type PortRange struct {
 // that hold its peers, in the order its accepts are rendered.
 type Rule struct {
 	ID       string
-	Protocol innerwallv1.Protocol
+	Protocol nolateralv1.Protocol
 	Ports    []PortRange
 	// Mark is the rule's region value, from 1, as the Allocator gives it.
 	Mark uint32
@@ -84,7 +84,7 @@ type Set struct {
 // chain evaluates them, and every set a rule references, sorted by id. A
 // visibility state holds no rules and no sets.
 type Inbound struct {
-	Mode  innerwallv1.EnforcementMode
+	Mode  nolateralv1.EnforcementMode
 	Rules []Rule
 	Sets  []Set
 }

@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
+	"github.com/nolateral/nolateral/internal/compiler"
 )
 
 // memStore is a lean in-memory render store: the inputs a test holds and

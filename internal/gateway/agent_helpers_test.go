@@ -10,13 +10,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	"github.com/innerwall-dev/innerwall/internal/agent/reconcile"
-	"github.com/innerwall-dev/innerwall/internal/agent/reconcile/reconciletest"
-	"github.com/innerwall-dev/innerwall/internal/contract"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/rendered"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	"github.com/nolateral/nolateral/internal/agent/reconcile"
+	"github.com/nolateral/nolateral/internal/agent/reconcile/reconciletest"
+	"github.com/nolateral/nolateral/internal/contract"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/rendered"
 )
 
 // testAgent is a minimal sync client: it enrolls, opens the stream, sends
@@ -27,8 +27,8 @@ type testAgent struct {
 	t      *testing.T
 	id     identity.WorkloadID
 	cred   *credential.Store
-	stream innerwallv1.AgentService_SyncClient
-	msgs   chan *innerwallv1.SyncResponse
+	stream nolateralv1.AgentService_SyncClient
+	msgs   chan *nolateralv1.SyncResponse
 	errs   chan error
 	cancel context.CancelFunc
 	h      *harness
@@ -41,10 +41,10 @@ type testAgent struct {
 
 // heldState is what one stream has sent of the target's desired state.
 type heldState struct {
-	desired  *innerwallv1.TargetDesiredState
-	segments map[string]*innerwallv1.Segment
-	sets     map[string]*innerwallv1.PeerSet
-	pieces   []*innerwallv1.DesiredUpdate
+	desired  *nolateralv1.TargetDesiredState
+	segments map[string]*nolateralv1.Segment
+	sets     map[string]*nolateralv1.PeerSet
+	pieces   []*nolateralv1.DesiredUpdate
 }
 
 func enrollAgent(t *testing.T, h *harness, token, hostname string, addrs ...string) *testAgent {
@@ -67,13 +67,13 @@ func enrollAgent(t *testing.T, h *harness, token, hostname string, addrs ...stri
 	return &testAgent{t: t, id: res.WorkloadID, cred: st, h: h}
 }
 
-func facts(hostname string, addrs ...string) *innerwallv1.HostFacts {
-	return &innerwallv1.HostFacts{Hostname: hostname, Interfaces: []*innerwallv1.NetworkInterface{{Name: "eth0", Addresses: addrs}}}
+func facts(hostname string, addrs ...string) *nolateralv1.HostFacts {
+	return &nolateralv1.HostFacts{Hostname: hostname, Interfaces: []*nolateralv1.NetworkInterface{{Name: "eth0", Addresses: addrs}}}
 }
 
 // connect opens a stream and sends Hello announcing this release's
 // contract version.
-func (a *testAgent) connect(f *innerwallv1.HostFacts) {
+func (a *testAgent) connect(f *nolateralv1.HostFacts) {
 	a.t.Helper()
 	a.connectAt(contract.Version, f)
 }
@@ -81,7 +81,7 @@ func (a *testAgent) connect(f *innerwallv1.HostFacts) {
 // connectAt opens a stream and sends Hello announcing contract version v;
 // zero is the Hello of an agent that announces none. Nothing sent on an
 // earlier stream counts as held.
-func (a *testAgent) connectAt(v uint32, f *innerwallv1.HostFacts) {
+func (a *testAgent) connectAt(v uint32, f *nolateralv1.HostFacts) {
 	a.t.Helper()
 	cred, _, err := a.cred.Load()
 	if err != nil {
@@ -90,16 +90,16 @@ func (a *testAgent) connectAt(v uint32, f *innerwallv1.HostFacts) {
 	conn := a.h.dial(a.t, &cred)
 	ctx, cancel := context.WithCancel(context.Background())
 	a.cancel = cancel
-	stream, err := innerwallv1.NewAgentServiceClient(conn).Sync(ctx)
+	stream, err := nolateralv1.NewAgentServiceClient(conn).Sync(ctx)
 	if err != nil {
 		a.t.Fatal(err)
 	}
 	a.stream = stream
 	a.held = heldState{}
 	// One reader per stream; every expectation reads from its channel.
-	a.msgs = make(chan *innerwallv1.SyncResponse, 256)
+	a.msgs = make(chan *nolateralv1.SyncResponse, 256)
 	a.errs = make(chan error, 1)
-	go func(msgs chan<- *innerwallv1.SyncResponse, errs chan<- error) {
+	go func(msgs chan<- *nolateralv1.SyncResponse, errs chan<- error) {
 		for {
 			m, err := stream.Recv()
 			if err != nil {
@@ -109,8 +109,8 @@ func (a *testAgent) connectAt(v uint32, f *innerwallv1.HostFacts) {
 			msgs <- m
 		}
 	}(a.msgs, a.errs)
-	if err := stream.Send(&innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_Hello{Hello: &innerwallv1.Hello{
-		Agent: &innerwallv1.AgentInfo{Version: "test"}, Facts: f, ContractVersion: v,
+	if err := stream.Send(&nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_Hello{Hello: &nolateralv1.Hello{
+		Agent: &nolateralv1.AgentInfo{Version: "test"}, Facts: f, ContractVersion: v,
 	}}}); err != nil && !errors.Is(err, io.EOF) {
 		// A stream the control plane refuses at its open (a retired
 		// workload's) may have ended before the Hello is sent: the send
@@ -126,7 +126,7 @@ func (a *testAgent) disconnect() {
 
 // recv returns the next message, applying any desired state it carries
 // to the model.
-func (a *testAgent) recv() *innerwallv1.SyncResponse {
+func (a *testAgent) recv() *nolateralv1.SyncResponse {
 	a.t.Helper()
 	select {
 	case m := <-a.msgs:
@@ -141,13 +141,13 @@ func (a *testAgent) recv() *innerwallv1.SyncResponse {
 	}
 }
 
-func (a *testAgent) apply(u *innerwallv1.DesiredUpdate) {
+func (a *testAgent) apply(u *nolateralv1.DesiredUpdate) {
 	if u == nil {
 		return
 	}
 	h := &a.held
 	if snap := u.GetSnapshot(); snap != nil {
-		*h = heldState{desired: snap.GetDesired(), segments: map[string]*innerwallv1.Segment{}, sets: map[string]*innerwallv1.PeerSet{}}
+		*h = heldState{desired: snap.GetDesired(), segments: map[string]*nolateralv1.Segment{}, sets: map[string]*nolateralv1.PeerSet{}}
 		for _, seg := range snap.GetSegments() {
 			h.segments[seg.GetId()] = seg
 		}
@@ -158,11 +158,11 @@ func (a *testAgent) apply(u *innerwallv1.DesiredUpdate) {
 	}
 	h.pieces = append(h.pieces, u)
 	switch p := u.GetPiece().(type) {
-	case *innerwallv1.DesiredUpdate_Segment:
+	case *nolateralv1.DesiredUpdate_Segment:
 		h.segments[p.Segment.GetId()] = p.Segment
-	case *innerwallv1.DesiredUpdate_Set:
+	case *nolateralv1.DesiredUpdate_Set:
 		h.sets[p.Set.GetSetId()] = p.Set
-	case *innerwallv1.DesiredUpdate_SetChange:
+	case *nolateralv1.DesiredUpdate_SetChange:
 		c := p.SetChange
 		old := h.sets[c.GetSetId()]
 		if old == nil || old.GetGeneration() != c.GetFromGeneration() {
@@ -171,24 +171,24 @@ func (a *testAgent) apply(u *innerwallv1.DesiredUpdate) {
 		members := slices.DeleteFunc(slices.Clone(old.GetMembers()), func(m string) bool { return slices.Contains(c.GetRemoved(), m) })
 		members = append(members, c.GetAdded()...)
 		slices.Sort(members)
-		h.sets[c.GetSetId()] = &innerwallv1.PeerSet{SetId: old.GetSetId(), ElementType: old.GetElementType(), Reach: old.GetReach(), Generation: c.GetToGeneration(), Members: members}
-	case *innerwallv1.DesiredUpdate_Desired:
+		h.sets[c.GetSetId()] = &nolateralv1.PeerSet{SetId: old.GetSetId(), ElementType: old.GetElementType(), Reach: old.GetReach(), Generation: c.GetToGeneration(), Members: members}
+	case *nolateralv1.DesiredUpdate_Desired:
 		h.desired = p.Desired
 	}
 }
 
 // joined is the held desired state as a policy: every rule with its sets'
 // members as prefixes, at a version equal to the desired revision.
-func (a *testAgent) joined() *innerwallv1.WorkloadPolicy {
+func (a *testAgent) joined() *nolateralv1.WorkloadPolicy {
 	d := a.held.desired.GetInbound()
-	p := &innerwallv1.WorkloadPolicy{Version: d.GetRevision(), Mode: d.GetMode()}
+	p := &nolateralv1.WorkloadPolicy{Version: d.GetRevision(), Mode: d.GetMode()}
 	for _, sid := range d.GetSegmentIds() {
 		for _, r := range a.held.segments[sid].GetRules() {
-			rr := &innerwallv1.ResolvedRule{RuleId: r.GetRuleId(), Protocol: r.GetProtocol(), Ports: r.GetPorts()}
+			rr := &nolateralv1.ResolvedRule{RuleId: r.GetRuleId(), Protocol: r.GetProtocol(), Ports: r.GetPorts()}
 			for _, set := range r.GetSetIds() {
 				s := a.held.sets[set]
 				for _, m := range s.GetMembers() {
-					if s.GetElementType() == innerwallv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS {
+					if s.GetElementType() == nolateralv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS {
 						if addr, err := netip.ParseAddr(m); err == nil {
 							m = rendered.HostRoute(addr)
 						}
@@ -202,7 +202,7 @@ func (a *testAgent) joined() *innerwallv1.WorkloadPolicy {
 	return rendered.Canonical(p)
 }
 
-func (a *testAgent) expectHelloAck() *innerwallv1.SyncConfig {
+func (a *testAgent) expectHelloAck() *nolateralv1.SyncConfig {
 	a.t.Helper()
 	m := a.recv()
 	if m.GetHelloAck() == nil {
@@ -213,7 +213,7 @@ func (a *testAgent) expectHelloAck() *innerwallv1.SyncConfig {
 
 // expectSnapshot reads the stream's snapshot and returns the desired state
 // it carries as a policy.
-func (a *testAgent) expectSnapshot() *innerwallv1.WorkloadPolicy {
+func (a *testAgent) expectSnapshot() *nolateralv1.WorkloadPolicy {
 	a.t.Helper()
 	m := a.recv()
 	if m.GetDesiredUpdate().GetSnapshot() == nil {
@@ -225,7 +225,7 @@ func (a *testAgent) expectSnapshot() *innerwallv1.WorkloadPolicy {
 // expectUpdate reads the pieces of desired state that arrive until the
 // stream is quiet, at least one, and returns the held desired state as a
 // policy.
-func (a *testAgent) expectUpdate() *innerwallv1.WorkloadPolicy {
+func (a *testAgent) expectUpdate() *nolateralv1.WorkloadPolicy {
 	a.t.Helper()
 	a.held.pieces = nil
 	m := a.recv()
@@ -256,21 +256,21 @@ func (a *testAgent) expectNothing(d time.Duration) {
 
 // effective is the effective state of an agent whose kernel enforces
 // revision with activation, holding the desired state it was sent.
-func (a *testAgent) effective(revision uint64, activation innerwallv1.ActivationState, reason string) *innerwallv1.EffectiveState {
+func (a *testAgent) effective(revision uint64, activation nolateralv1.ActivationState, reason string) *nolateralv1.EffectiveState {
 	d := a.held.desired.GetInbound()
-	es := &innerwallv1.EffectiveState{Target: "host", Inbound: &innerwallv1.DirectionEffective{
-		Direction: innerwallv1.Direction_DIRECTION_INBOUND, Revision: revision, Mode: d.GetMode(),
+	es := &nolateralv1.EffectiveState{Target: "host", Inbound: &nolateralv1.DirectionEffective{
+		Direction: nolateralv1.Direction_DIRECTION_INBOUND, Revision: revision, Mode: d.GetMode(),
 		Activation: activation, Reason: reason, DesiredRevision: d.GetRevision(),
 	}}
 	for id, set := range a.held.sets {
-		es.InstalledSets = append(es.InstalledSets, &innerwallv1.InstalledSet{SetId: id, Generation: set.GetGeneration()})
+		es.InstalledSets = append(es.InstalledSets, &nolateralv1.InstalledSet{SetId: id, Generation: set.GetGeneration()})
 	}
 	return es
 }
 
-func (a *testAgent) report(es *innerwallv1.EffectiveState) {
+func (a *testAgent) report(es *nolateralv1.EffectiveState) {
 	a.t.Helper()
-	a.send(&innerwallv1.SyncRequest{Msg: &innerwallv1.SyncRequest_EffectiveState{EffectiveState: es}})
+	a.send(&nolateralv1.SyncRequest{Msg: &nolateralv1.SyncRequest_EffectiveState{EffectiveState: es}})
 }
 
 // applied reports the held desired state committed, every held set
@@ -278,29 +278,29 @@ func (a *testAgent) report(es *innerwallv1.EffectiveState) {
 func (a *testAgent) applied() {
 	a.t.Helper()
 	a.active = a.held.desired.GetInbound().GetRevision()
-	a.report(a.effective(a.active, innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED, ""))
+	a.report(a.effective(a.active, nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED, ""))
 }
 
 // failed reports that activating the held desired state failed on the
 // kernel with reason: the revision last committed keeps enforcing.
 func (a *testAgent) failed(reason string) {
 	a.t.Helper()
-	a.report(a.effective(a.active, innerwallv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED, reason))
+	a.report(a.effective(a.active, nolateralv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED, reason))
 }
 
 // refuse reports the held desired state refused for the named required
 // features, which the agent does not know: nothing changed.
 func (a *testAgent) refuse(features string) {
 	a.t.Helper()
-	es := a.effective(a.active, innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED, "")
+	es := a.effective(a.active, nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED, "")
 	if a.active == 0 {
-		es.Inbound.Activation, es.Inbound.Reason = innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN, "no desired state held"
+		es.Inbound.Activation, es.Inbound.Reason = nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN, "no desired state held"
 	}
-	es.Refused = &innerwallv1.RefusedDesired{Revision: a.held.desired.GetInbound().GetRevision(), UnknownFeatures: strings.Split(features, ",")}
+	es.Refused = &nolateralv1.RefusedDesired{Revision: a.held.desired.GetInbound().GetRevision(), UnknownFeatures: strings.Split(features, ",")}
 	a.report(es)
 }
 
-func (a *testAgent) send(msg *innerwallv1.SyncRequest) {
+func (a *testAgent) send(msg *nolateralv1.SyncRequest) {
 	a.t.Helper()
 	if err := a.stream.Send(msg); err != nil {
 		a.t.Fatal(err)
@@ -308,17 +308,17 @@ func (a *testAgent) send(msg *innerwallv1.SyncRequest) {
 }
 
 // pieceKinds names each piece, in order.
-func pieceKinds(pieces []*innerwallv1.DesiredUpdate) []string {
+func pieceKinds(pieces []*nolateralv1.DesiredUpdate) []string {
 	out := make([]string, 0, len(pieces))
 	for _, u := range pieces {
 		switch u.GetPiece().(type) {
-		case *innerwallv1.DesiredUpdate_Segment:
+		case *nolateralv1.DesiredUpdate_Segment:
 			out = append(out, "segment")
-		case *innerwallv1.DesiredUpdate_Set:
+		case *nolateralv1.DesiredUpdate_Set:
 			out = append(out, "set")
-		case *innerwallv1.DesiredUpdate_SetChange:
+		case *nolateralv1.DesiredUpdate_SetChange:
 			out = append(out, "set_change")
-		case *innerwallv1.DesiredUpdate_Desired:
+		case *nolateralv1.DesiredUpdate_Desired:
 			out = append(out, "desired")
 		default:
 			out = append(out, "other")

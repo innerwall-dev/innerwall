@@ -9,12 +9,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/store"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/enroll"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/store"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // loadEffective reads the persisted structure and the inputs under the
@@ -96,8 +96,8 @@ func TestEffectiveStateRoundTrip(t *testing.T) {
 	db := enrollWorkload(t, s, enroll.Label{Key: "role", Value: "db"}, enroll.Label{Key: "env", Value: "prod"})
 	web := enrollWorkload(t, s, enroll.Label{Key: "role", Value: "web"}, enroll.Label{Key: "env", Value: "prod"})
 	enrollWorkload(t, s, enroll.Label{Key: "role", Value: "web"}, enroll.Label{Key: "env", Value: "staging"})
-	facts := func(addrs ...string) *innerwallv1.HostFacts {
-		return &innerwallv1.HostFacts{Interfaces: []*innerwallv1.NetworkInterface{{Name: "eth0", Addresses: addrs}}}
+	facts := func(addrs ...string) *nolateralv1.HostFacts {
+		return &nolateralv1.HostFacts{Interfaces: []*nolateralv1.NetworkInterface{{Name: "eth0", Addresses: addrs}}}
 	}
 	if _, err := s.RecordFacts(ctx, db, facts("10.0.0.10/24"), now); err != nil {
 		t.Fatal(err)
@@ -113,13 +113,13 @@ func TestEffectiveStateRoundTrip(t *testing.T) {
 		ID: uuid.New(), Name: "to-db", Enabled: true, CreatedAt: now, UpdatedAt: now,
 		Scope: policy.Selector{"role": {"db"}},
 		Rules: []policy.Rule{{
-			ID: uuid.New(), Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true,
+			ID: uuid.New(), Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true,
 			Peers: []policy.Peer{
 				{Kind: policy.PeerWorkloads, Workloads: policy.Selector{"role": {"web"}, "env": {"prod"}}},
 				{Kind: policy.PeerAddressGroup, AddressGroupID: grp.ID},
 				{Kind: policy.PeerCIDR, CIDR: "203.0.113.0/24"},
 			},
-			Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
+			Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 5432, End: 5432}}}},
 		}},
 	}
 	if err := s.CreateRuleset(ctx, rs); err != nil {

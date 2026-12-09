@@ -8,16 +8,16 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/ingest"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/rendered"
-	"github.com/innerwall-dev/innerwall/internal/store"
+	"github.com/nolateral/nolateral/internal/compiler"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/ingest"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/rendered"
+	"github.com/nolateral/nolateral/internal/store"
 )
 
 // An estate app is one label group of the review estate: its app label,
@@ -26,7 +26,7 @@ type estateApp struct {
 	app  string
 	tier string
 	n    int
-	mode innerwallv1.EnforcementMode
+	mode nolateralv1.EnforcementMode
 }
 
 // estateTraffic is one source-to-destination edge of the review estate:
@@ -41,9 +41,9 @@ type estateTraffic struct {
 }
 
 const (
-	visibility = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY
-	simulation = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION
-	enforced   = innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
+	visibility = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY
+	simulation = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION
+	enforced   = nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED
 )
 
 var estateApps = []estateApp{
@@ -139,7 +139,7 @@ func SeedEstate(ctx context.Context, s *store.Store, f *Fleet, extra int) error 
 
 	members := map[string][]identity.WorkloadID{}
 	addrs := map[identity.WorkloadID]netip.Addr{}
-	modeOf := map[identity.WorkloadID]innerwallv1.EnforcementMode{}
+	modeOf := map[identity.WorkloadID]nolateralv1.EnforcementMode{}
 	var degraded, skewed identity.WorkloadID
 	enrolled := f.Now.Add(-20 * 24 * time.Hour)
 	enrollOne := func(hostname string, labels []enroll.Label, addr netip.Addr) (identity.WorkloadID, error) {
@@ -151,7 +151,7 @@ func SeedEstate(ctx context.Context, s *store.Store, f *Fleet, extra int) error 
 		if err := s.CreateWorkload(ctx, w, enrolled); err != nil {
 			return id, err
 		}
-		facts := &innerwallv1.HostFacts{Hostname: hostname, Os: &innerwallv1.OsInfo{Family: "linux", Name: "debian", Version: "13", KernelVersion: "6.12", Architecture: "amd64"}, Interfaces: []*innerwallv1.NetworkInterface{{Name: "eth0", Addresses: []string{addr.String() + "/16"}}}}
+		facts := &nolateralv1.HostFacts{Hostname: hostname, Os: &nolateralv1.OsInfo{Family: "linux", Name: "debian", Version: "13", KernelVersion: "6.12", Architecture: "amd64"}, Interfaces: []*nolateralv1.NetworkInterface{{Name: "eth0", Addresses: []string{addr.String() + "/16"}}}}
 		if _, err := s.RecordFacts(ctx, id, facts, enrolled); err != nil {
 			return id, err
 		}
@@ -217,7 +217,7 @@ func SeedEstate(ctx context.Context, s *store.Store, f *Fleet, extra int) error 
 	// it rather than stating tcp/22 inline: the policy editor draws a
 	// reference apart from an inline entry. The rendered rules are the
 	// same either way.
-	ssh := policy.Service{Name: "ssh", Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 22, End: 22}}}}}
+	ssh := policy.Service{Name: "ssh", Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 22, End: 22}}}}}
 	if err := authoring.CreateService(ctx, &ssh); err != nil {
 		return err
 	}
@@ -234,7 +234,7 @@ func SeedEstate(ctx context.Context, s *store.Store, f *Fleet, extra int) error 
 		rs := policy.Ruleset{Name: dst + "-inbound", Description: "what reaches " + dst, Enabled: true, Scope: policy.Selector{"app": {dst}}}
 		for _, src := range estateAdmits[dst] {
 			r := policy.Rule{
-				Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: true, Description: src + " to " + dst,
+				Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: true, Description: src + " to " + dst,
 				Peers: []policy.Peer{peerFor(src)},
 			}
 			port := uint32(8443)
@@ -244,7 +244,7 @@ func SeedEstate(ctx context.Context, s *store.Store, f *Fleet, extra int) error 
 			if src == "bastion" {
 				r.ServiceIDs = []uuid.UUID{ssh.ID}
 			} else {
-				r.Entries = []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: port, End: port}}}}
+				r.Entries = []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: port, End: port}}}}
 			}
 			rs.Rules = append(rs.Rules, r)
 		}
@@ -252,16 +252,16 @@ func SeedEstate(ctx context.Context, s *store.Store, f *Fleet, extra int) error 
 			// Collectors scrape the checkout workloads' exporters, and the
 			// rule that would admit them was authored but left disabled.
 			rs.Rules = append(rs.Rules, policy.Rule{
-				Direction: innerwallv1.Direction_DIRECTION_INBOUND, Enabled: false, Description: "metrics-scrape",
+				Direction: nolateralv1.Direction_DIRECTION_INBOUND, Enabled: false, Description: "metrics-scrape",
 				Peers:   []policy.Peer{peerFor("metrics-collector")},
-				Entries: []policy.ServiceEntry{{Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 9100, End: 9100}}}},
+				Entries: []policy.ServiceEntry{{Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Ports: []policy.PortRange{{Start: 9100, End: 9100}}}},
 			})
 		}
 		if err := authoring.CreateRuleset(ctx, &rs); err != nil {
 			return err
 		}
 		for i, src := range estateAdmits[dst] {
-			ruleFor[[2]string{src, dst}] = rendered.RuleID(rs.Rules[i].ID.String(), innerwallv1.Protocol_PROTOCOL_TCP)
+			ruleFor[[2]string{src, dst}] = rendered.RuleID(rs.Rules[i].ID.String(), nolateralv1.Protocol_PROTOCOL_TCP)
 		}
 	}
 	if _, err := engine.Render(ctx); err != nil {
@@ -294,7 +294,7 @@ func SeedEstate(ctx context.Context, s *store.Store, f *Fleet, extra int) error 
 			if droppers[id] {
 				dropped = 212
 			}
-			if err := s.RecordHeartbeat(ctx, id, registry.Heartbeat{DroppedFlowRecords: dropped, OwnedTable: innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT}, seen); err != nil {
+			if err := s.RecordHeartbeat(ctx, id, registry.Heartbeat{DroppedFlowRecords: dropped, OwnedTable: nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT}, seen); err != nil {
 				return err
 			}
 		}
@@ -321,23 +321,23 @@ func SeedEstate(ctx context.Context, s *store.Store, f *Fleet, extra int) error 
 	}
 	// The decision follows from the destination workload's own mode, so a
 	// workload left in visibility inside a simulating scope observes.
-	decision := func(src, dst string, to identity.WorkloadID) (innerwallv1.PolicyDecision, string) {
+	decision := func(src, dst string, to identity.WorkloadID) (nolateralv1.PolicyDecision, string) {
 		rule, admitted := ruleFor[[2]string{src, dst}]
 		switch modeOf[to] {
-		case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED, visibility:
-			return innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, ""
+		case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED, visibility:
+			return nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, ""
 		case simulation:
 			if admitted {
-				return innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED, rule
+				return nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED, rule
 			}
-			return innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK, ""
+			return nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK, ""
 		case enforced:
 			if admitted {
-				return innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED, rule
+				return nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED, rule
 			}
-			return innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED, ""
+			return nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED, ""
 		default:
-			return innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, ""
+			return nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, ""
 		}
 	}
 	for _, start := range []time.Time{f.Window1, f.Window2} {
@@ -361,7 +361,7 @@ func SeedEstate(ctx context.Context, s *store.Store, f *Fleet, extra int) error 
 				conns := max(1, e.conns/uint64(min(4, len(dsts)))) //nolint:gosec // at most 4
 				byDst[dst] = append(byDst[dst], flowstore.Record{
 					Peer: index.Resolve(src), SrcAddress: src, DstAddress: addrs[dst], DstPort: e.port,
-					Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: d,
+					Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: d,
 					MatchedRuleID: rule, ConnectionCount: conns, ByteCount: conns * 900,
 					FirstSeen: start.Add(10 * time.Second), LastSeen: start.Add(f.WindowLength - 10*time.Second),
 				})
@@ -386,11 +386,11 @@ func SeedEstate(ctx context.Context, s *store.Store, f *Fleet, extra int) error 
 func seedEvidenceGaps(ctx context.Context, s *store.Store, f *Fleet) error {
 	lost := uint64(42)
 	w := flowstore.Window{WorkloadID: f.DB, Start: f.Window2, End: f.Window2.Add(f.WindowLength), Gaps: []flowstore.Gap{
-		{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN, Source: innerwallv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG, From: f.Window2.Add(90 * time.Second), To: f.Window2.Add(97 * time.Second)},
-		{Kind: innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW, From: f.Window1.Add(-30 * time.Minute), To: f.Window1.Add(-25 * time.Minute), Count: &lost},
+		{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN, Source: nolateralv1.EvidenceSource_EVIDENCE_SOURCE_NFLOG, From: f.Window2.Add(90 * time.Second), To: f.Window2.Add(97 * time.Second)},
+		{Kind: nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_BUFFER_OVERFLOW, From: f.Window1.Add(-30 * time.Minute), To: f.Window1.Add(-25 * time.Minute), Count: &lost},
 	}}
 	if _, err := s.Flows().WriteWindow(ctx, w); err != nil {
 		return err
 	}
-	return s.RecordHeartbeat(ctx, f.DB, registry.Heartbeat{DroppedFlowRecords: 42, SourceOverruns: 3, RenewalError: "renewal refused: authority unreachable", OwnedTable: innerwallv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT}, f.Now.Add(-5*time.Minute))
+	return s.RecordHeartbeat(ctx, f.DB, registry.Heartbeat{DroppedFlowRecords: 42, SourceOverruns: 3, RenewalError: "renewal refused: authority unreachable", OwnedTable: nolateralv1.OwnedTableState_OWNED_TABLE_STATE_PRESENT}, f.Now.Add(-5*time.Minute))
 }

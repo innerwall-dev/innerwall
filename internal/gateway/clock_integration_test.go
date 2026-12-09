@@ -9,13 +9,13 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/credential"
-	agentsync "github.com/innerwall-dev/innerwall/internal/agent/sync"
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/agent/credential"
+	agentsync "github.com/nolateral/nolateral/internal/agent/sync"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // TestClockSkewRecordedOnTheWorkload runs clock-skew detection over a
@@ -56,9 +56,9 @@ func TestClockSkewRecordedOnTheWorkload(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		req := &innerwallv1.ReportFlowsRequest{
+		req := &nolateralv1.ReportFlowsRequest{
 			WindowStart: timestamppb.New(end.Add(-time.Minute)), WindowEnd: timestamppb.New(end),
-			Records: []*innerwallv1.FlowRecord{{SrcAddress: "203.0.113.9", DstAddress: "10.0.0.10", DstPort: 5432, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, ConnectionCount: 1}},
+			Records: []*nolateralv1.FlowRecord{{SrcAddress: "203.0.113.9", DstAddress: "10.0.0.10", DstPort: 5432, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, ConnectionCount: 1}},
 		}
 		if sent != nil {
 			req.SentAt = timestamppb.New(*sent)
@@ -156,9 +156,9 @@ func TestRefusedWindowStillRecordsClockSkew(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := stream.Send(&innerwallv1.ReportFlowsRequest{
+	if err := stream.Send(&nolateralv1.ReportFlowsRequest{
 		WindowStart: timestamppb.New(before.Add(-time.Minute)), WindowEnd: timestamppb.New(stepped), SentAt: timestamppb.New(stepped),
-		Records: []*innerwallv1.FlowRecord{{SrcAddress: "203.0.113.9", DstAddress: "10.0.0.10", DstPort: 5432, Protocol: innerwallv1.Protocol_PROTOCOL_TCP, Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED, ConnectionCount: 1}},
+		Records: []*nolateralv1.FlowRecord{{SrcAddress: "203.0.113.9", DstAddress: "10.0.0.10", DstPort: 5432, Protocol: nolateralv1.Protocol_PROTOCOL_TCP, Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED, ConnectionCount: 1}},
 	}); err != nil {
 		t.Fatal(err)
 	}

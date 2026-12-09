@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
 )
 
 // ErrWorkloadUnknown is returned when an id is not registered.
@@ -45,7 +45,7 @@ type Label struct {
 
 // ListeningService is a service the agent reported as listening.
 type ListeningService struct {
-	Protocol    innerwallv1.Protocol
+	Protocol    nolateralv1.Protocol
 	Port        uint32
 	ProcessName string
 	ProcessPath string
@@ -63,13 +63,13 @@ type Workload struct {
 	ID         identity.WorkloadID
 	Hostname   string
 	Labels     []Label
-	Mode       innerwallv1.EnforcementMode
-	Facts      *innerwallv1.HostFacts
+	Mode       nolateralv1.EnforcementMode
+	Facts      *nolateralv1.HostFacts
 	Addresses  []netip.Addr
 	Agent      AgentInfo
 	EnrolledAt time.Time
 	LastSeenAt *time.Time
-	SyncState  innerwallv1.SyncState
+	SyncState  nolateralv1.SyncState
 	// EffectiveRevision is the inbound revision the agent last reported
 	// its kernel enforcing (ADR-0024 decision 6), zero before any report.
 	EffectiveRevision  uint64
@@ -120,7 +120,7 @@ type Workload struct {
 	// kernel, as its heartbeats last said: unspecified until a heartbeat
 	// that knows has arrived. OwnedTableAbsentSince is when the control
 	// plane first heard it was absent, nil unless it is.
-	OwnedTable            innerwallv1.OwnedTableState
+	OwnedTable            nolateralv1.OwnedTableState
 	OwnedTableAbsentSince *time.Time
 	// LastFlowReportAt is when the control plane last received a flow
 	// report from the agent; nil when none has been. Flow reports travel
@@ -186,7 +186,7 @@ type Heartbeat struct {
 	RenewalError       string
 	// OwnedTable is the owned table's state as the agent read it; an
 	// unspecified state leaves the recorded one as it was.
-	OwnedTable innerwallv1.OwnedTableState
+	OwnedTable nolateralv1.OwnedTableState
 	// Uptime is how long the agent process had run when it sent the
 	// heartbeat, on its own monotonic clock. With the receipt instant it
 	// places the process start on the control plane's clock.
@@ -284,7 +284,7 @@ func (w *Workload) LabelMap() map[string]string {
 type EffectiveReport struct {
 	// State and Detail are the derived sync state and its detail: the
 	// reason a direction is not activated, or a refusal's.
-	State  innerwallv1.SyncState
+	State  nolateralv1.SyncState
 	Detail string
 	// ApplyFailed says the report records a failed kernel apply.
 	ApplyFailed bool
@@ -296,7 +296,7 @@ type EffectiveReport struct {
 	// stands.
 	IncompatibleFeatures []string
 	// Effective is the report itself, stored as the agent sent it.
-	Effective *innerwallv1.EffectiveState
+	Effective *nolateralv1.EffectiveState
 }
 
 // Store is the persistence the registry needs, implemented with
@@ -316,12 +316,12 @@ type Store interface {
 	// SetWorkloadLabels replaces the workload's labels.
 	SetWorkloadLabels(ctx context.Context, id identity.WorkloadID, labels []Label) error
 	// SetWorkloadMode changes the enforcement mode.
-	SetWorkloadMode(ctx context.Context, id identity.WorkloadID, mode innerwallv1.EnforcementMode) error
+	SetWorkloadMode(ctx context.Context, id identity.WorkloadID, mode nolateralv1.EnforcementMode) error
 
 	// RecordFacts stores host facts and refreshes last-seen. It reports
 	// whether the set of addresses derived from the facts changed, which is
 	// a render trigger because peers resolve to those addresses.
-	RecordFacts(ctx context.Context, id identity.WorkloadID, facts *innerwallv1.HostFacts, now time.Time) (addressesChanged bool, err error)
+	RecordFacts(ctx context.Context, id identity.WorkloadID, facts *nolateralv1.HostFacts, now time.Time) (addressesChanged bool, err error)
 	// RecordListeningServices replaces the workload's listening services.
 	RecordListeningServices(ctx context.Context, id identity.WorkloadID, services []ListeningService, now time.Time) error
 	// RecordAgent stores what a Hello said: agent info; and the
@@ -333,7 +333,7 @@ type Store interface {
 	// the agent process it came from.
 	RecordHeartbeat(ctx context.Context, id identity.WorkloadID, hb Heartbeat, now time.Time) error
 	// SetSyncState records the convergence state with an optional detail.
-	SetSyncState(ctx context.Context, id identity.WorkloadID, state innerwallv1.SyncState, detail string, now time.Time) error
+	SetSyncState(ctx context.Context, id identity.WorkloadID, state nolateralv1.SyncState, detail string, now time.Time) error
 	// RecordStreamOpen records a sync stream open, once the serving
 	// replica has registered it: the workload is PENDING, and the record
 	// names stream, the random id the replica gave the stream, in the same
@@ -380,7 +380,7 @@ type Store interface {
 // duplicates. These become host routes in peers' rendered policies. An
 // address that does not parse is skipped; facts are descriptive input from
 // the host and never trusted to be well-formed.
-func AddressesFromFacts(facts *innerwallv1.HostFacts) []netip.Addr {
+func AddressesFromFacts(facts *nolateralv1.HostFacts) []netip.Addr {
 	seen := map[netip.Addr]struct{}{}
 	var out []netip.Addr
 	for _, iface := range facts.GetInterfaces() {

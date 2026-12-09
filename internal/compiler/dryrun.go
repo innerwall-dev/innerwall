@@ -10,9 +10,9 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/rendered"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/rendered"
 )
 
 // A dry run renders a hypothetical authored model against the persisted
@@ -24,14 +24,14 @@ import (
 // RuleChange is one rendered rule the dry run would change: what the
 // workload holds now and what it would hold.
 type RuleChange struct {
-	Before *innerwallv1.ResolvedRule
-	After  *innerwallv1.ResolvedRule
+	Before *nolateralv1.ResolvedRule
+	After  *nolateralv1.ResolvedRule
 }
 
 // ModeChange is a mode the dry run would change.
 type ModeChange struct {
-	From innerwallv1.EnforcementMode
-	To   innerwallv1.EnforcementMode
+	From nolateralv1.EnforcementMode
+	To   nolateralv1.EnforcementMode
 }
 
 // WorkloadDiff is what a dry run would change on one workload. Only
@@ -44,8 +44,8 @@ type WorkloadDiff struct {
 	// policy has been rendered yet.
 	Version uint64
 	Mode    *ModeChange
-	Added   []*innerwallv1.ResolvedRule
-	Removed []*innerwallv1.ResolvedRule
+	Added   []*nolateralv1.ResolvedRule
+	Removed []*nolateralv1.ResolvedRule
 	Changed []RuleChange
 	// BeforeSets and AfterSets name the sets of each reported rule, by
 	// resolved rule id, as it is now and as it would be; filled by
@@ -60,7 +60,7 @@ type WorkloadDiff struct {
 // removed and changed rules and a mode change. A rule present on both
 // sides counts as changed when its protocol, ports or peers differ.
 // Workloads are reported in id order.
-func DryRun(previous, current map[identity.WorkloadID]*innerwallv1.WorkloadPolicy) []WorkloadDiff {
+func DryRun(previous, current map[identity.WorkloadID]*nolateralv1.WorkloadPolicy) []WorkloadDiff {
 	out := make([]WorkloadDiff, 0)
 	for id, cur := range current {
 		prev, ok := previous[id]
@@ -69,7 +69,7 @@ func DryRun(previous, current map[identity.WorkloadID]*innerwallv1.WorkloadPolic
 		}
 		prev, cur = rendered.Canonical(prev), rendered.Canonical(cur)
 		before, after := indexRules(prev), indexRules(cur)
-		d := WorkloadDiff{ID: id, Version: prev.GetVersion(), Added: []*innerwallv1.ResolvedRule{}, Removed: []*innerwallv1.ResolvedRule{}, Changed: []RuleChange{}}
+		d := WorkloadDiff{ID: id, Version: prev.GetVersion(), Added: []*nolateralv1.ResolvedRule{}, Removed: []*nolateralv1.ResolvedRule{}, Changed: []RuleChange{}}
 		if prev.GetMode() != cur.GetMode() {
 			d.Mode = &ModeChange{From: prev.GetMode(), To: cur.GetMode()}
 		}
@@ -96,8 +96,8 @@ func DryRun(previous, current map[identity.WorkloadID]*innerwallv1.WorkloadPolic
 	return out
 }
 
-func indexRules(p *innerwallv1.WorkloadPolicy) map[string]*innerwallv1.ResolvedRule {
-	out := make(map[string]*innerwallv1.ResolvedRule, len(p.GetInboundRules()))
+func indexRules(p *nolateralv1.WorkloadPolicy) map[string]*nolateralv1.ResolvedRule {
+	out := make(map[string]*nolateralv1.ResolvedRule, len(p.GetInboundRules()))
 	for _, r := range p.GetInboundRules() {
 		out[r.GetRuleId()] = r
 	}

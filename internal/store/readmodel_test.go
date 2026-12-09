@@ -10,15 +10,15 @@ import (
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/ingest"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/ingest"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // TestWorkloadPage checks the fleet order, the filters, the cursor walk
@@ -39,7 +39,7 @@ func TestWorkloadPage(t *testing.T) {
 		t.Fatalf("ranks = %d %d %d", page[0].SyncRank, page[1].SyncRank, page[2].SyncRank)
 	}
 	web := page[2].Inbound
-	if web.Desired == nil || web.Desired.Revision == 0 || web.Desired.RenderedAt.IsZero() || web.Desired.Mode != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED ||
+	if web.Desired == nil || web.Desired.Revision == 0 || web.Desired.RenderedAt.IsZero() || web.Desired.Mode != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED ||
 		web.Effective == nil || web.Effective.Revision != web.Desired.Revision || web.Effective.Activation != readmodel.ActivationCommitted || web.Effective.HeldRevision != web.Desired.Revision {
 		t.Fatalf("web-1 inbound = desired %+v effective %+v", web.Desired, web.Effective)
 	}
@@ -63,23 +63,23 @@ func TestWorkloadPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantCounts := []readmodel.StatusCount{
-		{SyncState: innerwallv1.SyncState_SYNC_STATE_SYNCED, Workloads: 1},
-		{SyncState: innerwallv1.SyncState_SYNC_STATE_DEGRADED, Workloads: 1},
-		{SyncState: innerwallv1.SyncState_SYNC_STATE_OFFLINE, Workloads: 1},
+		{SyncState: nolateralv1.SyncState_SYNC_STATE_SYNCED, Workloads: 1},
+		{SyncState: nolateralv1.SyncState_SYNC_STATE_DEGRADED, Workloads: 1},
+		{SyncState: nolateralv1.SyncState_SYNC_STATE_OFFLINE, Workloads: 1},
 	}
 	if fmt.Sprint(counts) != fmt.Sprint(wantCounts) {
 		t.Fatalf("counts = %v, want %v", counts, wantCounts)
 	}
 
 	// Filters.
-	sim, err := s.ListWorkloadPage(ctx, readmodel.WorkloadPageQuery{Mode: innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, Limit: 10})
+	sim, err := s.ListWorkloadPage(ctx, readmodel.WorkloadPageQuery{Mode: nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION, Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(sim) != 1 || sim[0].ID != f.DB {
 		t.Fatalf("mode filter = %v", ids(sim))
 	}
-	off, err := s.ListWorkloadPage(ctx, readmodel.WorkloadPageQuery{SyncState: innerwallv1.SyncState_SYNC_STATE_OFFLINE, Limit: 10})
+	off, err := s.ListWorkloadPage(ctx, readmodel.WorkloadPageQuery{SyncState: nolateralv1.SyncState_SYNC_STATE_OFFLINE, Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestWorkloadPage(t *testing.T) {
 	if err := s.CreateWorkload(ctx, enroll.Workload{ID: newcomer, TokenID: f.Token.ID, Hostname: "web-2", EnrolledAt: f.Now, CredentialSerial: "web-2-1", CredentialExpiresAt: f.Now.Add(time.Hour)}, f.Now); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SetSyncState(ctx, newcomer, innerwallv1.SyncState_SYNC_STATE_PENDING, "", f.Now); err != nil {
+	if err := s.SetSyncState(ctx, newcomer, nolateralv1.SyncState_SYNC_STATE_PENDING, "", f.Now); err != nil {
 		t.Fatal(err)
 	}
 	walked := ids(first)
@@ -139,7 +139,7 @@ func TestWorkloadPage(t *testing.T) {
 	if rec.Hostname != "db-1" || rec.Inbound.Desired == nil || rec.Inbound.Desired.Revision != f.DBVersion || rec.CredentialRenewalError == "" || rec.DroppedFlowRecords != 42 || rec.LastRenewedAt != nil {
 		t.Fatalf("db-1 detail = %+v", rec)
 	}
-	if rec.SyncState != innerwallv1.SyncState_SYNC_STATE_DEGRADED || rec.SyncError == "" || rec.LastApplyFailedAt == nil {
+	if rec.SyncState != nolateralv1.SyncState_SYNC_STATE_DEGRADED || rec.SyncError == "" || rec.LastApplyFailedAt == nil {
 		t.Fatalf("db-1 sync = %v %q", rec.SyncState, rec.SyncError)
 	}
 	if len(rec.ListeningServices) != 1 || rec.ListeningServices[0].ProcessName != "postgres" {
@@ -230,7 +230,7 @@ func TestSeedEstate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(gaps) != 2 || gaps[0].Kind != innerwallv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN || gaps[0].From.Before(f.Window2) || gaps[1].Count == nil || *gaps[1].Count != 42 {
+	if len(gaps) != 2 || gaps[0].Kind != nolateralv1.EvidenceGapKind_EVIDENCE_GAP_KIND_SOURCE_OVERRUN || gaps[0].From.Before(f.Window2) || gaps[1].Count == nil || *gaps[1].Count != 42 {
 		t.Fatalf("db-1 gaps = %+v", gaps)
 	}
 	db, err := s.LookupWorkload(ctx, f.DB)
@@ -331,16 +331,16 @@ func TestLabelScopedRollup(t *testing.T) {
 	if err := s.CreateWorkload(ctx, enroll.Workload{ID: ops, TokenID: f.Token.ID, Hostname: "ops-1", Labels: []enroll.Label{{Key: "env", Value: "prod"}, {Key: "role", Value: "ops"}}, EnrolledAt: enrolled, CredentialSerial: "ops-1-1", CredentialExpiresAt: f.Now.Add(time.Hour)}, enrolled); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.RecordFacts(ctx, ops, &innerwallv1.HostFacts{Hostname: "ops-1", Interfaces: []*innerwallv1.NetworkInterface{{Name: "eth0", Addresses: []string{"10.0.0.40/24"}}}}, enrolled); err != nil {
+	if _, err := s.RecordFacts(ctx, ops, &nolateralv1.HostFacts{Hostname: "ops-1", Interfaces: []*nolateralv1.NetworkInterface{{Name: "eth0", Addresses: []string{"10.0.0.40/24"}}}}, enrolled); err != nil {
 		t.Fatal(err)
 	}
 	start := f.Window2.Add(10 * time.Minute)
 	ing := &ingest.Service{Directory: s, Flows: s.Flows()}
-	if _, err := ing.Ingest(ctx, f.Web, &innerwallv1.ReportFlowsRequest{
+	if _, err := ing.Ingest(ctx, f.Web, &nolateralv1.ReportFlowsRequest{
 		WindowStart: timestamppb.New(start), WindowEnd: timestamppb.New(start.Add(f.WindowLength)),
-		Records: []*innerwallv1.FlowRecord{{
-			SrcAddress: "10.0.0.40", DstAddress: f.WebAddr.String(), DstPort: 22, Protocol: innerwallv1.Protocol_PROTOCOL_TCP,
-			Direction: innerwallv1.Direction_DIRECTION_INBOUND, Decision: innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED, ConnectionCount: 7,
+		Records: []*nolateralv1.FlowRecord{{
+			SrcAddress: "10.0.0.40", DstAddress: f.WebAddr.String(), DstPort: 22, Protocol: nolateralv1.Protocol_PROTOCOL_TCP,
+			Direction: nolateralv1.Direction_DIRECTION_INBOUND, Decision: nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED, ConnectionCount: 7,
 		}},
 	}); err != nil {
 		t.Fatal(err)
@@ -453,13 +453,13 @@ func TestWorkloadRecordNamesTheSetsBehindTheFloor(t *testing.T) {
 	}
 	gone := "f00d0000f00d0000f00d0000f00d0000f00d0000f00d0000f00d0000f00d0000"
 	r := registry.EffectiveReport{
-		State: innerwallv1.SyncState_SYNC_STATE_PENDING, Detail: "waiting for 2 sets",
-		Effective: &innerwallv1.EffectiveState{Target: "host", Inbound: &innerwallv1.DirectionEffective{
-			Direction: innerwallv1.Direction_DIRECTION_INBOUND, Revision: 1, DesiredRevision: f.DBVersion,
-			Mode:       innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION,
-			Activation: innerwallv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED, Reason: "waiting for 2 sets",
+		State: nolateralv1.SyncState_SYNC_STATE_PENDING, Detail: "waiting for 2 sets",
+		Effective: &nolateralv1.EffectiveState{Target: "host", Inbound: &nolateralv1.DirectionEffective{
+			Direction: nolateralv1.Direction_DIRECTION_INBOUND, Revision: 1, DesiredRevision: f.DBVersion,
+			Mode:       nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION,
+			Activation: nolateralv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED, Reason: "waiting for 2 sets",
 			ActivatedAt:     timestamppb.New(f.Now.Add(-time.Hour)),
-			SetsBehindFloor: []*innerwallv1.SetBehindFloor{{SetId: setID, Floor: 9, HeldGeneration: 8}, {SetId: gone, Floor: 3}},
+			SetsBehindFloor: []*nolateralv1.SetBehindFloor{{SetId: setID, Floor: 9, HeldGeneration: 8}, {SetId: gone, Floor: 3}},
 		}},
 	}
 	if _, err := storetest.Report(ctx, s, f.DB, r, f.Now); err != nil {
@@ -480,7 +480,7 @@ func TestWorkloadRecordNamesTheSetsBehindTheFloor(t *testing.T) {
 			t.Fatal(err)
 		}
 		e := rec.Inbound.Effective
-		if rec.SyncState != innerwallv1.SyncState_SYNC_STATE_PENDING || e == nil || e.Activation != readmodel.ActivationNotActivated || e.Revision != 1 || e.HeldRevision != f.DBVersion || e.ActivatedAt == nil || len(e.SetsBehindFloor) != 2 {
+		if rec.SyncState != nolateralv1.SyncState_SYNC_STATE_PENDING || e == nil || e.Activation != readmodel.ActivationNotActivated || e.Revision != 1 || e.HeldRevision != f.DBVersion || e.ActivatedAt == nil || len(e.SetsBehindFloor) != 2 {
 			t.Fatalf("db-1 = %v %+v", rec.SyncState, e)
 		}
 		b0, b1 := e.SetsBehindFloor[0], e.SetsBehindFloor[1]

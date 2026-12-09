@@ -12,12 +12,12 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/store/db"
+	"github.com/nolateral/nolateral/internal/compiler"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/store/db"
 )
 
 // The reported effective state of each target (ADR-0024 decision 6),
@@ -68,7 +68,7 @@ type reconciliationJSON struct {
 	RevocationsFailed  uint64     `json:"revocations_failed"`
 }
 
-func reconciliationRecord(rc *innerwallv1.Reconciliation) reconciliationJSON {
+func reconciliationRecord(rc *nolateralv1.Reconciliation) reconciliationJSON {
 	j := reconciliationJSON{
 		State: int32(rc.GetState()), Revision: rc.GetRevision(), Reason: rc.GetReason(),
 		Examined: rc.GetExamined(), Retained: rc.GetRetained(), SkippedSystem: rc.GetSkippedSystem(),
@@ -87,9 +87,9 @@ func reconciliationRecord(rc *innerwallv1.Reconciliation) reconciliationJSON {
 	return j
 }
 
-func (j reconciliationJSON) proto() *innerwallv1.Reconciliation {
-	rc := &innerwallv1.Reconciliation{
-		State: innerwallv1.ReconciliationState(j.State), Revision: j.Revision, Reason: j.Reason,
+func (j reconciliationJSON) proto() *nolateralv1.Reconciliation {
+	rc := &nolateralv1.Reconciliation{
+		State: nolateralv1.ReconciliationState(j.State), Revision: j.Revision, Reason: j.Reason,
 		Examined: j.Examined, Retained: j.Retained, SkippedSystem: j.SkippedSystem,
 		SkippedAmbiguous: j.SkippedAmbiguous, Revoked: j.Revoked,
 		DeletionsAttempted: j.DeletionsAttempted, DeletionsSucceeded: j.DeletionsSucceeded, DeletionsFailed: j.DeletionsFailed,
@@ -173,7 +173,7 @@ func effectiveParams(r registry.EffectiveReport) (db.RecordTargetEffectiveStateP
 // StoredEffective is the effective state stored for one target: the
 // report as the agent sent it, the stream that reported it, and when.
 type StoredEffective struct {
-	Effective  *innerwallv1.EffectiveState
+	Effective  *nolateralv1.EffectiveState
 	Stream     uuid.UUID
 	ReportedAt time.Time
 }
@@ -188,11 +188,11 @@ func (s *Store) GetEffectiveState(ctx context.Context, id identity.WorkloadID, t
 	if err != nil {
 		return nil, fmt.Errorf("store: reading effective state: %w", err)
 	}
-	in := &innerwallv1.DirectionEffective{
-		Direction:         innerwallv1.Direction_DIRECTION_INBOUND,
+	in := &nolateralv1.DirectionEffective{
+		Direction:         nolateralv1.Direction_DIRECTION_INBOUND,
 		Revision:          uint64(row.InboundRevision), //nolint:gosec // non-negative
-		Mode:              innerwallv1.EnforcementMode(row.InboundMode),
-		Activation:        innerwallv1.ActivationState(row.InboundActivation),
+		Mode:              nolateralv1.EnforcementMode(row.InboundMode),
+		Activation:        nolateralv1.ActivationState(row.InboundActivation),
 		Reason:            row.InboundReason,
 		DesiredRevision:   uint64(row.InboundDesiredRevision), //nolint:gosec // non-negative
 		MissingSegmentIds: row.InboundMissingSegmentIds,
@@ -213,7 +213,7 @@ func (s *Store) GetEffectiveState(ctx context.Context, id identity.WorkloadID, t
 		return nil, fmt.Errorf("store: decoding refused set changes: %w", err)
 	}
 	for _, b := range behind {
-		in.SetsBehindFloor = append(in.SetsBehindFloor, &innerwallv1.SetBehindFloor{SetId: b.SetID, Floor: b.Floor, HeldGeneration: b.Held})
+		in.SetsBehindFloor = append(in.SetsBehindFloor, &nolateralv1.SetBehindFloor{SetId: b.SetID, Floor: b.Floor, HeldGeneration: b.Held})
 	}
 	if row.InboundReconciliation != nil {
 		var rc reconciliationJSON
@@ -223,24 +223,24 @@ func (s *Store) GetEffectiveState(ctx context.Context, id identity.WorkloadID, t
 		in.Reconciliation = rc.proto()
 	}
 	if row.InboundEstimateRevision.Valid && row.InboundEstimateCountedAt != nil {
-		in.PromotionEstimate = &innerwallv1.PromotionEstimate{
+		in.PromotionEstimate = &nolateralv1.PromotionEstimate{
 			Revision: uint64(row.InboundEstimateRevision.Int64), CountedAt: timestamppb.New(*row.InboundEstimateCountedAt), //nolint:gosec // non-negative
 			Revocations: uint64(row.InboundEstimateRevocations.Int64), Incomplete: row.InboundEstimateIncomplete.Bool, //nolint:gosec // non-negative
 		}
 	}
-	e := &innerwallv1.EffectiveState{Target: row.Target, Inbound: in}
+	e := &nolateralv1.EffectiveState{Target: row.Target, Inbound: in}
 	for _, i := range installed {
-		e.InstalledSets = append(e.InstalledSets, &innerwallv1.InstalledSet{SetId: i.SetID, Generation: i.Generation})
+		e.InstalledSets = append(e.InstalledSets, &nolateralv1.InstalledSet{SetId: i.SetID, Generation: i.Generation})
 	}
 	for _, c := range refusedChanges {
-		e.RefusedSetChanges = append(e.RefusedSetChanges, &innerwallv1.RefusedSetChange{SetId: c.SetID, FromGeneration: c.From, ToGeneration: c.To, HeldGeneration: c.Held})
+		e.RefusedSetChanges = append(e.RefusedSetChanges, &nolateralv1.RefusedSetChange{SetId: c.SetID, FromGeneration: c.From, ToGeneration: c.To, HeldGeneration: c.Held})
 	}
 	if row.Refused != nil {
 		var f refusedJSON
 		if err := json.Unmarshal(row.Refused, &f); err != nil {
 			return nil, fmt.Errorf("store: decoding refusal: %w", err)
 		}
-		e.Refused = &innerwallv1.RefusedDesired{Revision: f.Revision, UnknownFeatures: f.Features, Reason: f.Reason}
+		e.Refused = &nolateralv1.RefusedDesired{Revision: f.Revision, UnknownFeatures: f.Features, Reason: f.Reason}
 	}
 	return &StoredEffective{Effective: e, Stream: row.StreamID, ReportedAt: row.ReportedAt}, nil
 }
@@ -290,8 +290,8 @@ func (s *Store) inboundEffective(ctx context.Context, ids []uuid.UUID) (map[uuid
 			return nil, fmt.Errorf("store: decoding sets behind floor of %s: %w", r.WorkloadID, err)
 		}
 		e := &readmodel.EffectiveDirection{
-			ReportedAt: r.ReportedAt, Revision: uint64(r.InboundRevision), Mode: innerwallv1.EnforcementMode(r.InboundMode), //nolint:gosec // non-negative
-			ActivatedAt: r.InboundActivatedAt, Activation: readmodel.ActivationOf(innerwallv1.ActivationState(r.InboundActivation)),
+			ReportedAt: r.ReportedAt, Revision: uint64(r.InboundRevision), Mode: nolateralv1.EnforcementMode(r.InboundMode), //nolint:gosec // non-negative
+			ActivatedAt: r.InboundActivatedAt, Activation: readmodel.ActivationOf(nolateralv1.ActivationState(r.InboundActivation)),
 			Reason: r.InboundReason, HeldRevision: uint64(r.InboundDesiredRevision), //nolint:gosec // non-negative
 			SetsBehindFloor: make([]readmodel.SetBehindFloor, 0, len(behind)), MissingSegmentIDs: nonNil(r.InboundMissingSegmentIds),
 		}

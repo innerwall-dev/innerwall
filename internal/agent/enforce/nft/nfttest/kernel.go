@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // Kernel is an nft.Runner that models the owned table: it interprets
@@ -381,7 +381,7 @@ func addElements(t *Table, name, braced string) error {
 			}
 			if _, held := t.Dirs[kw[0]]; !held {
 				t.Dirs[kw[0]] = nft.DirectionRecord{
-					Revision: uint64(vw[0])<<32 | uint64(vw[1]), Mode: innerwallv1.EnforcementMode(vw[2]), //nolint:gosec // an enum number, as the applier writes it
+					Revision: uint64(vw[0])<<32 | uint64(vw[1]), Mode: nolateralv1.EnforcementMode(vw[2]), //nolint:gosec // an enum number, as the applier writes it
 					ActivatedAt: time.Unix(0, int64(uint64(vw[3])<<32|uint64(vw[4]))).UTC(), //nolint:gosec // the bits the applier wrote
 				}
 			}

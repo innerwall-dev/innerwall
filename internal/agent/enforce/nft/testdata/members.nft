@@ -1,6 +1,6 @@
-add element inet innerwall s_589e84ffaa0cb7c48623a61bd2e22974_v6 { fd01::/64 }
-delete element inet innerwall s_7291532e6ef2b1f33409da399a731143_v4 { 10.0.0.20 }
-add element inet innerwall s_7291532e6ef2b1f33409da399a731143_v4 { 10.0.0.21 }
-add element inet innerwall s_7291532e6ef2b1f33409da399a731143_v6 { fd00::21 }
-delete element inet innerwall generations { 0x589e84ff . 0xaa0cb7c4 . 0x8623a61b . 0xd2e22974, 0x7291532e . 0x6ef2b1f3 . 0x3409da39 . 0x9a731143 }
-add element inet innerwall generations { 0x589e84ff . 0xaa0cb7c4 . 0x8623a61b . 0xd2e22974 : 0x00000000 . 0x00000002, 0x7291532e . 0x6ef2b1f3 . 0x3409da39 . 0x9a731143 : 0x00000000 . 0x00000002 }
+add element inet nolateral s_5a6c608d2b1a24b06edf876c3f69ceec_v6 { fd01::/64 }
+delete element inet nolateral s_b9e387f000ed22839a221cbf89ebe7b1_v4 { 10.0.0.20 }
+add element inet nolateral s_b9e387f000ed22839a221cbf89ebe7b1_v4 { 10.0.0.21 }
+add element inet nolateral s_b9e387f000ed22839a221cbf89ebe7b1_v6 { fd00::21 }
+delete element inet nolateral generations { 0x5a6c608d . 0x2b1a24b0 . 0x6edf876c . 0x3f69ceec, 0xb9e387f0 . 0x00ed2283 . 0x9a221cbf . 0x89ebe7b1 }
+add element inet nolateral generations { 0x5a6c608d . 0x2b1a24b0 . 0x6edf876c . 0x3f69ceec : 0x00000000 . 0x00000002, 0xb9e387f0 . 0x00ed2283 . 0x9a221cbf . 0x89ebe7b1 : 0x00000000 . 0x00000002 }

@@ -11,11 +11,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/innerwall-dev/innerwall/internal/contract"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/registry"
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/contract"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/registry"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // refusedBeforeAnything waits for a's stream to end and fails the test if
@@ -74,7 +74,7 @@ func TestContractVersionMismatchRefusedExplicitly(t *testing.T) {
 			if r == nil || r.Kind != registry.RefusalContractVersion || r.AgentContract != announced || r.ControlPlaneContract != contract.Version || r.At.Before(before.Add(-time.Minute)) || len(r.Features) != 0 {
 				t.Fatalf("refusal on the workload read = %+v", r)
 			}
-			if w.Sync.State != innerwallv1.SyncState_SYNC_STATE_DEGRADED || w.Sync.Error != msg {
+			if w.Sync.State != nolateralv1.SyncState_SYNC_STATE_DEGRADED || w.Sync.Error != msg {
 				t.Fatalf("sync = %+v, want degraded with the refusal's message", w.Sync)
 			}
 			if w.Sync.LastSnapshotSentAt != nil {
@@ -89,7 +89,7 @@ func TestContractVersionMismatchRefusedExplicitly(t *testing.T) {
 			}
 			a.expectSnapshot()
 			waitFor(t, st, a.id, "refusal resolved by a matching stream", func(w *registry.Workload) bool {
-				return w.Refusal == nil && w.SyncState == innerwallv1.SyncState_SYNC_STATE_PENDING
+				return w.Refusal == nil && w.SyncState == nolateralv1.SyncState_SYNC_STATE_PENDING
 			})
 			a.disconnect()
 		})
@@ -137,9 +137,9 @@ func TestIncompatibleAckRecordedWithoutResend(t *testing.T) {
 		t.Fatalf("snapshot = %v", snap)
 	}
 	a.applied()
-	waitFor(t, st, a.id, "synced at 1", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED })
+	waitFor(t, st, a.id, "synced at 1", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED })
 
-	setMode := func(mode innerwallv1.EnforcementMode) {
+	setMode := func(mode nolateralv1.EnforcementMode) {
 		t.Helper()
 		if err := st.SetWorkloadMode(ctx, a.id, mode); err != nil {
 			t.Fatal(err)
@@ -148,7 +148,7 @@ func TestIncompatibleAckRecordedWithoutResend(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	setMode(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED)
+	setMode(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED)
 	if d := a.expectUpdate(); d.GetVersion() != 2 {
 		t.Fatalf("delta = %v", d)
 	}
@@ -157,7 +157,7 @@ func TestIncompatibleAckRecordedWithoutResend(t *testing.T) {
 	if r := w.Refusal; r.Kind != registry.RefusalIncompatible || !slices.Equal(r.Features, []string{"future-a", "future-b"}) || r.AgentContract != 0 || r.ControlPlaneContract != 0 {
 		t.Fatalf("refusal = %+v", r)
 	}
-	if w.SyncState != innerwallv1.SyncState_SYNC_STATE_DEGRADED || !strings.Contains(w.SyncError, "future-a, future-b") || w.LastApplyFailedAt != nil || w.EffectiveRevision != 1 {
+	if w.SyncState != nolateralv1.SyncState_SYNC_STATE_DEGRADED || !strings.Contains(w.SyncError, "future-a, future-b") || w.LastApplyFailedAt != nil || w.EffectiveRevision != 1 {
 		t.Fatalf("workload = %+v, want degraded with the names, no apply failure, still on 1", w)
 	}
 	detail := w.SyncError
@@ -165,7 +165,7 @@ func TestIncompatibleAckRecordedWithoutResend(t *testing.T) {
 	a.expectNothing(500 * time.Millisecond)
 
 	// A later render of the workload is not pushed on this stream.
-	setMode(innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION)
+	setMode(nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION)
 	if p, err := st.GetWorkloadPolicy(ctx, a.id); err != nil || p.GetVersion() != 3 {
 		t.Fatalf("policy = %v err=%v, want version 3", p, err)
 	}
@@ -190,7 +190,7 @@ func TestIncompatibleAckRecordedWithoutResend(t *testing.T) {
 
 	// The next stream is sent its snapshot once, at the current version.
 	a.disconnect()
-	waitFor(t, st, a.id, "offline", func(w *registry.Workload) bool { return w.SyncState == innerwallv1.SyncState_SYNC_STATE_OFFLINE })
+	waitFor(t, st, a.id, "offline", func(w *registry.Workload) bool { return w.SyncState == nolateralv1.SyncState_SYNC_STATE_OFFLINE })
 	a.connect(nil)
 	a.expectHelloAck()
 	if snap := a.expectSnapshot(); snap.GetVersion() != 3 {
@@ -202,7 +202,7 @@ func TestIncompatibleAckRecordedWithoutResend(t *testing.T) {
 	}
 	a.applied()
 	waitFor(t, st, a.id, "synced at 3, refusal resolved", func(w *registry.Workload) bool {
-		return w.SyncState == innerwallv1.SyncState_SYNC_STATE_SYNCED && w.EffectiveRevision == 3 && w.Refusal == nil && w.SyncError == ""
+		return w.SyncState == nolateralv1.SyncState_SYNC_STATE_SYNCED && w.EffectiveRevision == 3 && w.Refusal == nil && w.SyncError == ""
 	})
 	a.disconnect()
 }

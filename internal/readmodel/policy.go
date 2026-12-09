@@ -6,11 +6,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/rendered"
+	"github.com/nolateral/nolateral/internal/compiler"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/rendered"
 )
 
 // RulesetRef names the authored ruleset a rendered rule came from. It is
@@ -37,7 +37,7 @@ type RenderedRule struct {
 	// when the authored rule no longer exists.
 	CreatedAt *time.Time
 	UpdatedAt *time.Time
-	Protocol  innerwallv1.Protocol
+	Protocol  nolateralv1.Protocol
 	// Ports is empty when the rule permits every port of the protocol.
 	Ports     []policy.PortRange
 	PeerCIDRs []string
@@ -45,7 +45,7 @@ type RenderedRule struct {
 	// generation, in the order the rule names them; PeerCIDRs is their
 	// members resolved when read (ADR-0024 decision 16).
 	Sets    []RuleSet
-	Verdict innerwallv1.PolicyDecision
+	Verdict nolateralv1.PolicyDecision
 }
 
 // RuleSet is one set a rendered rule references: its id, what it holds,
@@ -110,25 +110,25 @@ func GroupNames(groups []policy.AddressGroup) map[uuid.UUID]string {
 type RenderedPolicy struct {
 	Workload        WorkloadRef
 	Version         uint64
-	Mode            innerwallv1.EnforcementMode
+	Mode            nolateralv1.EnforcementMode
 	RenderedAt      *time.Time
-	TerminalVerdict innerwallv1.PolicyDecision
+	TerminalVerdict nolateralv1.PolicyDecision
 	Rules           []RenderedRule
 }
 
 // TerminalVerdict is what traffic no rendered rule admits receives under
 // a mode: observed in visibility, would_block in simulation, blocked when
 // enforced (ADR-0020).
-func TerminalVerdict(mode innerwallv1.EnforcementMode) innerwallv1.PolicyDecision {
+func TerminalVerdict(mode nolateralv1.EnforcementMode) nolateralv1.PolicyDecision {
 	switch mode {
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION:
-		return innerwallv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED:
-		return innerwallv1.PolicyDecision_POLICY_DECISION_BLOCKED
-	case innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED:
-		return innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_SIMULATION:
+		return nolateralv1.PolicyDecision_POLICY_DECISION_WOULD_BLOCK
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_ENFORCED:
+		return nolateralv1.PolicyDecision_POLICY_DECISION_BLOCKED
+	case nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY, nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED:
+		return nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED
 	default:
-		return innerwallv1.PolicyDecision_POLICY_DECISION_OBSERVED
+		return nolateralv1.PolicyDecision_POLICY_DECISION_OBSERVED
 	}
 }
 
@@ -178,7 +178,7 @@ func (s *Reader) RenderedPolicy(ctx context.Context, id identity.WorkloadID) (*R
 	for _, rr := range p.GetInboundRules() {
 		rule := RenderedRule{
 			ID: rr.GetRuleId(), Protocol: rr.GetProtocol(), PeerCIDRs: append([]string{}, rr.GetPeerCidrs()...),
-			Ports: make([]policy.PortRange, 0, len(rr.GetPorts())), Sets: sets[rr.GetRuleId()], Verdict: innerwallv1.PolicyDecision_POLICY_DECISION_ALLOWED,
+			Ports: make([]policy.PortRange, 0, len(rr.GetPorts())), Sets: sets[rr.GetRuleId()], Verdict: nolateralv1.PolicyDecision_POLICY_DECISION_ALLOWED,
 		}
 		if rule.Sets == nil {
 			rule.Sets = []RuleSet{}
@@ -202,6 +202,6 @@ func (s *Reader) RenderedPolicy(ctx context.Context, id identity.WorkloadID) (*R
 }
 
 // provenance splits a resolved-rule id into its authored id and protocol.
-func provenance(ruleID string) (string, innerwallv1.Protocol, error) {
+func provenance(ruleID string) (string, nolateralv1.Protocol, error) {
 	return rendered.Provenance(ruleID)
 }

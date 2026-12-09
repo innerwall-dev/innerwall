@@ -7,15 +7,15 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/innerwall-dev/innerwall/internal/api"
+	"github.com/nolateral/nolateral/internal/api"
 )
 
 // consoleTree is a built console as Vite lays it out: an entry point, a
 // content-addressed script under assets/, and one plain public file.
 func consoleTree() fstest.MapFS {
 	return fstest.MapFS{
-		"index.html":                    {Data: []byte("<!doctype html><title>Innerwall</title><script type=module src=/assets/index-abc123.js></script>")},
-		"assets/index-abc123.js":        {Data: []byte("console.log('innerwall')")},
+		"index.html":                    {Data: []byte("<!doctype html><title>NoLateral</title><script type=module src=/assets/index-abc123.js></script>")},
+		"assets/index-abc123.js":        {Data: []byte("console.log('nolateral')")},
 		"assets/plex-sans-9f8e7d.woff2": {Data: []byte("woff2")},
 		"favicon.svg":                   {Data: []byte("<svg/>")},
 	}

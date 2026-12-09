@@ -4,11 +4,11 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/flowstore"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/flowstore"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // The JSON shapes of the read endpoints. Field names are snake_case and
@@ -63,7 +63,7 @@ func rule(r *readmodel.RuleRef) *ruleJSON {
 		return nil
 	}
 	out := &ruleJSON{ID: r.ID, AuthoredRuleID: r.AuthoredRuleID}
-	if r.Protocol != innerwallv1.Protocol_PROTOCOL_UNSPECIFIED {
+	if r.Protocol != nolateralv1.Protocol_PROTOCOL_UNSPECIFIED {
 		out.Protocol = policy.ProtocolName(r.Protocol)
 	}
 	return out
@@ -449,7 +449,7 @@ func directionSync(d *readmodel.DirectionSync) directionSyncJSON {
 			Activation: string(e.Activation), Reason: e.Reason, HeldRevision: e.HeldRevision,
 			SetsBehindFloor: make([]setBehindFloorJSON, 0, len(e.SetsBehindFloor)), MissingSegmentIDs: e.MissingSegmentIDs,
 		}
-		if e.Revision != 0 && e.Mode != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED {
+		if e.Revision != 0 && e.Mode != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_UNSPECIFIED {
 			m := policy.ModeName(e.Mode)
 			ej.Mode = &m
 		}

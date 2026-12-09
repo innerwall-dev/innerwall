@@ -4,8 +4,8 @@ import (
 	"context"
 	"sync"
 
-	"github.com/innerwall-dev/innerwall/internal/fleet"
-	"github.com/innerwall-dev/innerwall/internal/identity"
+	"github.com/nolateral/nolateral/internal/fleet"
+	"github.com/nolateral/nolateral/internal/identity"
 )
 
 var _ fleet.Directives = (*Directives)(nil)

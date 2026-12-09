@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/innerwall-dev/innerwall/internal/storetest"
+	"github.com/nolateral/nolateral/internal/storetest"
 )
 
 // resetKeeps names the tables of the migrated schema that storetest.Reset
@@ -21,7 +21,7 @@ var resetKeeps = map[string]string{
 // TestResetTablesAreTheMigratedSchema holds storetest.Reset's table list
 // to the tables the migrations create (issue #227): a migration that adds
 // a table and leaves it out of the reset would leave its rows behind for
-// the next test, the next seed, and `innerwall dev reset`.
+// the next test, the next seed, and `nolateral dev reset`.
 func TestResetTablesAreTheMigratedSchema(t *testing.T) {
 	storetest.Open(t) // migrates, resets, and holds the database for the test
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

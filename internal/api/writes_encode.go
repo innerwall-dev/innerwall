@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/enroll"
-	"github.com/innerwall-dev/innerwall/internal/fleet"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
-	"github.com/innerwall-dev/innerwall/internal/identity"
-	"github.com/innerwall-dev/innerwall/internal/operator"
-	"github.com/innerwall-dev/innerwall/internal/policy"
-	"github.com/innerwall-dev/innerwall/internal/readmodel"
-	"github.com/innerwall-dev/innerwall/internal/registry"
+	"github.com/nolateral/nolateral/internal/enroll"
+	"github.com/nolateral/nolateral/internal/fleet"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
+	"github.com/nolateral/nolateral/internal/identity"
+	"github.com/nolateral/nolateral/internal/operator"
+	"github.com/nolateral/nolateral/internal/policy"
+	"github.com/nolateral/nolateral/internal/readmodel"
+	"github.com/nolateral/nolateral/internal/registry"
 )
 
 // The JSON shapes of the write endpoints. Rulesets and rules travel in
@@ -205,7 +205,7 @@ type renderedRuleDeltaJSON struct {
 
 // renderedRuleDeltaJSONOf is one side of a reported rule; sets names the
 // sets of each rule on that side, by rule id.
-func renderedRuleDeltaJSONOf(r *innerwallv1.ResolvedRule, sets map[string][]readmodel.RuleSet) renderedRuleDeltaJSON {
+func renderedRuleDeltaJSONOf(r *nolateralv1.ResolvedRule, sets map[string][]readmodel.RuleSet) renderedRuleDeltaJSON {
 	out := renderedRuleDeltaJSON{ID: r.GetRuleId(), Protocol: policy.ProtocolName(r.GetProtocol()), Ports: make([]portRangeJSON, 0, len(r.GetPorts())), PeerCIDRs: append([]string{}, r.GetPeerCidrs()...), Sets: ruleSets(sets[r.GetRuleId()])}
 	for _, p := range r.GetPorts() {
 		out.Ports = append(out.Ports, portRangeJSON{Start: p.GetStart(), End: p.GetEnd()})

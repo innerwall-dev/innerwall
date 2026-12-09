@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/innerwall-dev/innerwall/internal/api"
-	"github.com/innerwall-dev/innerwall/internal/buildinfo"
-	"github.com/innerwall-dev/innerwall/internal/operator"
-	"github.com/innerwall-dev/innerwall/internal/operator/operatortest"
+	"github.com/nolateral/nolateral/internal/api"
+	"github.com/nolateral/nolateral/internal/buildinfo"
+	"github.com/nolateral/nolateral/internal/operator"
+	"github.com/nolateral/nolateral/internal/operator/operatortest"
 )
 
 const testPassword = "a perfectly fine password"
@@ -309,8 +309,8 @@ func TestMiddlewareMatrix(t *testing.T) {
 		{"no credential", nil, http.StatusUnauthorized},
 		{"malformed authorization", map[string]string{"Authorization": "Bearer"}, http.StatusUnauthorized},
 		{"wrong scheme", map[string]string{"Authorization": "Basic " + liveToken}, http.StatusUnauthorized},
-		{"malformed token", map[string]string{"Authorization": "Bearer iwo_not-a-token"}, http.StatusUnauthorized},
-		{"provisioning token", map[string]string{"Authorization": "Bearer iw_" + liveToken[4:]}, http.StatusUnauthorized},
+		{"malformed token", map[string]string{"Authorization": "Bearer nlo_not-a-token"}, http.StatusUnauthorized},
+		{"provisioning token", map[string]string{"Authorization": "Bearer nl_" + liveToken[4:]}, http.StatusUnauthorized},
 		{"unknown token", map[string]string{"Authorization": "Bearer " + operator.TokenPrefix + strings.Repeat("A", 43)}, http.StatusUnauthorized},
 		{"revoked token", map[string]string{"Authorization": "Bearer " + revokedToken}, http.StatusUnauthorized},
 		{"expired token", map[string]string{"Authorization": "Bearer " + expiredToken}, http.StatusUnauthorized},

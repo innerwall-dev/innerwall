@@ -10,8 +10,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/innerwall-dev/innerwall/internal/agent/enforce/nft/nfttest"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/agent/enforce/nft/nfttest"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // The property test drives one reconciler with a simulated control plane
@@ -66,12 +66,12 @@ type sim struct {
 	sets    map[string]*cpSet
 	rules   []cpRule
 	nextID  int
-	mode    innerwallv1.EnforcementMode
+	mode    nolateralv1.EnforcementMode
 	rev     uint64
 	barrier map[uint64]map[string]uint64 // by revision, by set id
 
 	sent    map[string]uint64 // this stream: last generation sent, by set name
-	pending []*innerwallv1.DesiredUpdate
+	pending []*nolateralv1.DesiredUpdate
 }
 
 func setName(i int) string { return fmt.Sprintf("S%d", i) }
@@ -84,8 +84,8 @@ func keyName() map[string]string {
 	return out
 }
 
-func (s *sim) segmentWire() *innerwallv1.Segment {
-	var rules []*innerwallv1.SegmentRule
+func (s *sim) segmentWire() *nolateralv1.Segment {
+	var rules []*nolateralv1.SegmentRule
 	for _, r := range s.rules {
 		rules = append(rules, tcpRule(r.id, r.port, r.sets...))
 	}
@@ -118,7 +118,7 @@ func (s *sim) bump() {
 	s.barrier[s.rev] = b
 }
 
-func (s *sim) desiredWire() *innerwallv1.TargetDesiredState {
+func (s *sim) desiredWire() *nolateralv1.TargetDesiredState {
 	b := map[string]uint64{}
 	for _, n := range s.referenced() {
 		b[n] = s.barrier[s.rev][sid(n)]
@@ -126,7 +126,7 @@ func (s *sim) desiredWire() *innerwallv1.TargetDesiredState {
 	return desired(s.rev, s.mode, []string{s.segmentWire().GetId()}, b)
 }
 
-func (s *sim) setWire(n string) *innerwallv1.PeerSet {
+func (s *sim) setWire(n string) *nolateralv1.PeerSet {
 	return addrSet(n, s.sets[n].gen, s.sets[n].members...)
 }
 
@@ -134,20 +134,20 @@ func (s *sim) member() string { return fmt.Sprintf("10.0.%d.%d", s.rng.IntN(2), 
 
 // deliver hands one piece to the agent, converges, and checks (c); a
 // refused set change is answered with the set whole, as the sender does.
-func (s *sim) deliver(u *innerwallv1.DesiredUpdate) {
+func (s *sim) deliver(u *nolateralv1.DesiredUpdate) {
 	if _, err := s.g.r.Accept(u); err != nil {
 		s.t.Fatal(err)
 	}
 	s.check(s.g.r.Converge(s.ctx))
 }
 
-func (s *sim) check(eff *innerwallv1.EffectiveState) {
+func (s *sim) check(eff *nolateralv1.EffectiveState) {
 	s.t.Helper()
 	tb := s.g.k.Snapshot()
 	in := eff.GetInbound()
 	var rec struct {
 		rev  uint64
-		mode innerwallv1.EnforcementMode
+		mode nolateralv1.EnforcementMode
 	}
 	gens := map[string]uint64{}
 	if tb != nil {
@@ -181,7 +181,7 @@ func (s *sim) check(eff *innerwallv1.EffectiveState) {
 // sendSet sends set n's current generation on the stream: a change from
 // the last generation sent, or the set whole.
 func (s *sim) sendSet(n string, from uint64, added, removed []string, later bool) {
-	var u *innerwallv1.DesiredUpdate
+	var u *nolateralv1.DesiredUpdate
 	if last, ok := s.sent[n]; ok && last == from && s.rng.IntN(4) > 0 {
 		u = pieceChange(n, from, s.sets[n].gen, added, removed)
 	} else {
@@ -194,7 +194,7 @@ func (s *sim) sendSet(n string, from uint64, added, removed []string, later bool
 // emit sends u: it is delivered now, unless later asks for the stream to
 // lag or something sent earlier is still in flight, since a stream
 // delivers in order.
-func (s *sim) emit(u *innerwallv1.DesiredUpdate, later bool) {
+func (s *sim) emit(u *nolateralv1.DesiredUpdate, later bool) {
 	if later || len(s.pending) > 0 {
 		s.pending = append(s.pending, u)
 		return
@@ -216,7 +216,7 @@ func (s *sim) reconnect() {
 	s.pending = nil
 	s.sent = map[string]uint64{}
 	s.g.r.BeginStream()
-	var sets []*innerwallv1.PeerSet
+	var sets []*nolateralv1.PeerSet
 	var withheld []string
 	for _, n := range s.referenced() {
 		if s.rng.IntN(5) == 0 {
@@ -226,7 +226,7 @@ func (s *sim) reconnect() {
 		sets = append(sets, s.setWire(n))
 		s.sent[n] = s.sets[n].gen
 	}
-	s.emit(snap(s.desiredWire(), []*innerwallv1.Segment{s.segmentWire()}, sets...), false)
+	s.emit(snap(s.desiredWire(), []*nolateralv1.Segment{s.segmentWire()}, sets...), false)
 	for _, n := range withheld {
 		s.sent[n] = s.sets[n].gen
 		s.emit(pieceSet(s.setWire(n)), true)
@@ -302,7 +302,7 @@ func (s *sim) step() {
 			s.changeStructure(func() { s.rules = slices.Delete(s.rules, 0, 1) })
 		}
 	case op < 11:
-		modes := []innerwallv1.EnforcementMode{enforced, simulation, visibility}
+		modes := []nolateralv1.EnforcementMode{enforced, simulation, visibility}
 		s.changeStructure(func() { s.mode = modes[s.rng.IntN(3)] })
 	case op < 13:
 		// Raise a floor: a referenced set moves, the revision that requires
@@ -345,9 +345,9 @@ func (s *sim) step() {
 
 // quiesce delivers everything held back, with no failure injected, until
 // the agent has nothing more to say.
-func (s *sim) quiesce() *innerwallv1.EffectiveState {
+func (s *sim) quiesce() *nolateralv1.EffectiveState {
 	s.g.k.Fail(0)
-	var eff *innerwallv1.EffectiveState
+	var eff *nolateralv1.EffectiveState
 	for range 10 {
 		s.flush(-1)
 		eff = s.g.r.Converge(s.ctx)

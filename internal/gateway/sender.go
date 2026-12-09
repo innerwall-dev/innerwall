@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/innerwall-dev/innerwall/internal/compiler"
-	innerwallv1 "github.com/innerwall-dev/innerwall/internal/gen/innerwall/v1"
+	"github.com/nolateral/nolateral/internal/compiler"
+	nolateralv1 "github.com/nolateral/nolateral/internal/gen/nolateral/v1"
 )
 
 // The sender (ADR-0024 decision 7). Every stream starts from a full
@@ -170,44 +170,44 @@ func (x *setIndex) dropSession(sess *session) {
 
 // --- wire forms ---------------------------------------------------------------
 
-func desiredMsg(update *innerwallv1.DesiredUpdate) *innerwallv1.SyncResponse {
+func desiredMsg(update *nolateralv1.DesiredUpdate) *nolateralv1.SyncResponse {
 	update.Target = hostTarget
-	return &innerwallv1.SyncResponse{Msg: &innerwallv1.SyncResponse_DesiredUpdate{DesiredUpdate: update}}
+	return &nolateralv1.SyncResponse{Msg: &nolateralv1.SyncResponse_DesiredUpdate{DesiredUpdate: update}}
 }
 
-func targetDesiredWire(d *compiler.Desired) *innerwallv1.TargetDesiredState {
+func targetDesiredWire(d *compiler.Desired) *nolateralv1.TargetDesiredState {
 	barrier := make(map[string]uint64, len(d.Barrier))
 	for k, v := range d.Barrier {
 		barrier[k] = v
 	}
-	return &innerwallv1.TargetDesiredState{
+	return &nolateralv1.TargetDesiredState{
 		Target: hostTarget,
-		Inbound: &innerwallv1.DirectionDesired{
-			Direction: innerwallv1.Direction_DIRECTION_INBOUND, Revision: d.Revision,
+		Inbound: &nolateralv1.DirectionDesired{
+			Direction: nolateralv1.Direction_DIRECTION_INBOUND, Revision: d.Revision,
 			SegmentIds: slices.Clone(d.Segments), Mode: d.Mode, Barrier: barrier,
 		},
 	}
 }
 
-func segmentWire(seg *compiler.Segment) *innerwallv1.Segment {
-	out := &innerwallv1.Segment{Id: seg.ID}
+func segmentWire(seg *compiler.Segment) *nolateralv1.Segment {
+	out := &nolateralv1.Segment{Id: seg.ID}
 	for _, r := range seg.Rules {
-		rule := &innerwallv1.SegmentRule{RuleId: r.ID, Protocol: r.Protocol, SetIds: slices.Clone(r.Sets)}
+		rule := &nolateralv1.SegmentRule{RuleId: r.ID, Protocol: r.Protocol, SetIds: slices.Clone(r.Sets)}
 		for _, p := range r.Ports {
-			rule.Ports = append(rule.Ports, &innerwallv1.PortRange{Start: p.Start, End: p.End})
+			rule.Ports = append(rule.Ports, &nolateralv1.PortRange{Start: p.Start, End: p.End})
 		}
 		out.Rules = append(out.Rules, rule)
 	}
 	return out
 }
 
-func setWire(set *compiler.PeerSet) *innerwallv1.PeerSet {
-	el := innerwallv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS
+func setWire(set *compiler.PeerSet) *nolateralv1.PeerSet {
+	el := nolateralv1.SetElementType_SET_ELEMENT_TYPE_ADDRESS
 	if set.Identity.Element == compiler.ElementPrefix {
-		el = innerwallv1.SetElementType_SET_ELEMENT_TYPE_PREFIX
+		el = nolateralv1.SetElementType_SET_ELEMENT_TYPE_PREFIX
 	}
-	return &innerwallv1.PeerSet{
-		SetId: set.ID, ElementType: el, Reach: innerwallv1.Reach(set.Identity.Reach),
+	return &nolateralv1.PeerSet{
+		SetId: set.ID, ElementType: el, Reach: nolateralv1.Reach(set.Identity.Reach),
 		Generation: set.Generation, Members: slices.Clone(set.Members),
 	}
 }
@@ -237,8 +237,8 @@ func changeBetween(old, cur []string) (added, removed []string) {
 // snapshot builds the stream's opening snapshot of t and records it as
 // sent. Nothing sent on an earlier stream counts as held. The caller
 // holds sess.mu.
-func (s *Server) snapshot(sess *session, t *compiler.Target) *innerwallv1.SyncResponse {
-	snap := &innerwallv1.DesiredSnapshot{Desired: targetDesiredWire(t.Desired)}
+func (s *Server) snapshot(sess *session, t *compiler.Target) *nolateralv1.SyncResponse {
+	snap := &nolateralv1.DesiredSnapshot{Desired: targetDesiredWire(t.Desired)}
 	sess.sent.revision = t.Desired.Revision
 	for _, sid := range t.Desired.Segments {
 		seg := t.Segments[sid]
@@ -257,7 +257,7 @@ func (s *Server) snapshot(sess *session, t *compiler.Target) *innerwallv1.SyncRe
 		s.sets.sent(sess, set, sess.sent.sets[id])
 		sess.sent.sets[id] = set.Generation
 	}
-	return desiredMsg(&innerwallv1.DesiredUpdate{Piece: &innerwallv1.DesiredUpdate_Snapshot{Snapshot: snap}})
+	return desiredMsg(&nolateralv1.DesiredUpdate{Piece: &nolateralv1.DesiredUpdate_Snapshot{Snapshot: snap}})
 }
 
 // setPiece is what brings sess from the generation of set it was last
@@ -265,24 +265,24 @@ func (s *Server) snapshot(sess *session, t *compiler.Target) *innerwallv1.SyncRe
 // change from the generation last sent when those members are known here
 // and the change is smaller than the set; otherwise the set whole. It
 // records the piece as sent. The caller holds sess.mu.
-func (s *Server) setPiece(sess *session, set *compiler.PeerSet) *innerwallv1.SyncResponse {
+func (s *Server) setPiece(sess *session, set *compiler.PeerSet) *nolateralv1.SyncResponse {
 	prev, held := sess.sent.sets[set.ID]
 	if held && prev >= set.Generation {
 		return nil
 	}
-	var msg *innerwallv1.SyncResponse
+	var msg *nolateralv1.SyncResponse
 	if held {
 		if old, ok := s.sets.membersOf(set.ID, prev); ok {
 			added, removed := changeBetween(old, set.Members)
 			if len(added)+len(removed) < len(set.Members) {
-				msg = desiredMsg(&innerwallv1.DesiredUpdate{Piece: &innerwallv1.DesiredUpdate_SetChange{SetChange: &innerwallv1.PeerSetChange{
+				msg = desiredMsg(&nolateralv1.DesiredUpdate{Piece: &nolateralv1.DesiredUpdate_SetChange{SetChange: &nolateralv1.PeerSetChange{
 					SetId: set.ID, FromGeneration: prev, ToGeneration: set.Generation, Added: added, Removed: removed,
 				}}})
 			}
 		}
 	}
 	if msg == nil {
-		msg = desiredMsg(&innerwallv1.DesiredUpdate{Piece: &innerwallv1.DesiredUpdate_Set{Set: setWire(set)}})
+		msg = desiredMsg(&nolateralv1.DesiredUpdate{Piece: &nolateralv1.DesiredUpdate_Set{Set: setWire(set)}})
 	}
 	s.sets.sent(sess, set, prev)
 	sess.sent.sets[set.ID] = set.Generation
@@ -306,7 +306,7 @@ func (s *Server) sendTarget(sess *session, t *compiler.Target) int {
 		if seg == nil {
 			continue
 		}
-		if !sess.enqueue(desiredMsg(&innerwallv1.DesiredUpdate{Piece: &innerwallv1.DesiredUpdate_Segment{Segment: segmentWire(seg)}})) {
+		if !sess.enqueue(desiredMsg(&nolateralv1.DesiredUpdate{Piece: &nolateralv1.DesiredUpdate_Segment{Segment: segmentWire(seg)}})) {
 			return queued
 		}
 		sess.sent.segments[sid] = struct{}{}
@@ -333,7 +333,7 @@ func (s *Server) sendTarget(sess *session, t *compiler.Target) int {
 		}
 	}
 	if t.Desired.Revision > sess.sent.revision {
-		if !sess.enqueue(desiredMsg(&innerwallv1.DesiredUpdate{Piece: &innerwallv1.DesiredUpdate_Desired{Desired: targetDesiredWire(t.Desired)}})) {
+		if !sess.enqueue(desiredMsg(&nolateralv1.DesiredUpdate{Piece: &nolateralv1.DesiredUpdate_Desired{Desired: targetDesiredWire(t.Desired)}})) {
 			return queued
 		}
 		sess.sent.revision = t.Desired.Revision
@@ -400,7 +400,7 @@ func (s *Server) pushSet(ctx context.Context, id string, generation uint64) {
 	for _, sess := range behind {
 		log := s.log.With("workload_id", sess.id, "stream_id", sess.stream)
 		sess.mu.Lock()
-		var msg *innerwallv1.SyncResponse
+		var msg *nolateralv1.SyncResponse
 		if _, ok := sess.sent.sets[id]; ok && !s.withheld(log, sess) {
 			msg = s.setPiece(sess, set)
 		}
@@ -415,7 +415,7 @@ func (s *Server) pushSet(ctx context.Context, id string, generation uint64) {
 // answerRefusedChange answers a set change the agent refused, because it
 // did not hold the change's base, with the set whole, once for each
 // generation sent whole.
-func (s *Server) answerRefusedChange(log *slog.Logger, sess *session, rc *innerwallv1.RefusedSetChange) {
+func (s *Server) answerRefusedChange(log *slog.Logger, sess *session, rc *nolateralv1.RefusedSetChange) {
 	id := rc.GetSetId()
 	sess.mu.Lock()
 	_, referenced := sess.sent.sets[id]
@@ -441,7 +441,7 @@ func (s *Server) answerRefusedChange(log *slog.Logger, sess *session, rc *innerw
 		s.sets.sent(sess, set, prev)
 		sess.sent.sets[id] = set.Generation
 		sess.sent.answered[id] = set.Generation
-		queued = sess.enqueue(desiredMsg(&innerwallv1.DesiredUpdate{Piece: &innerwallv1.DesiredUpdate_Set{Set: setWire(set)}}))
+		queued = sess.enqueue(desiredMsg(&nolateralv1.DesiredUpdate{Piece: &nolateralv1.DesiredUpdate_Set{Set: setWire(set)}}))
 	}
 	sess.mu.Unlock()
 	if queued {
@@ -496,30 +496,30 @@ func (s *Server) markPending(log *slog.Logger, sess *session) {
 // is not yet reported effective or a set the barrier needs has not
 // arrived; degraded for a refusal, an unknown state, or an activation
 // that failed. The caller holds sess.mu.
-func deriveSync(sess *session, es *innerwallv1.EffectiveState) (state innerwallv1.SyncState, detail string, applyFailed, committed bool) {
+func deriveSync(sess *session, es *nolateralv1.EffectiveState) (state nolateralv1.SyncState, detail string, applyFailed, committed bool) {
 	in := es.GetInbound()
 	if r := es.GetRefused(); r != nil {
 		if len(r.GetUnknownFeatures()) > 0 {
-			return innerwallv1.SyncState_SYNC_STATE_DEGRADED, incompatibleDetail(r.GetRevision(), r.GetUnknownFeatures()), false, in.GetActivation() == innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED
+			return nolateralv1.SyncState_SYNC_STATE_DEGRADED, incompatibleDetail(r.GetRevision(), r.GetUnknownFeatures()), false, in.GetActivation() == nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED
 		}
-		return innerwallv1.SyncState_SYNC_STATE_DEGRADED, "desired state refused by the agent: " + r.GetReason(), false, false
+		return nolateralv1.SyncState_SYNC_STATE_DEGRADED, "desired state refused by the agent: " + r.GetReason(), false, false
 	}
 	switch in.GetActivation() {
-	case innerwallv1.ActivationState_ACTIVATION_STATE_COMMITTED:
+	case nolateralv1.ActivationState_ACTIVATION_STATE_COMMITTED:
 		synced := in.GetRevision() == sess.sent.revision && in.GetDesiredRevision() == sess.sent.revision && len(in.GetSetsBehindFloor()) == 0
-		if synced && in.GetMode() != innerwallv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY {
+		if synced && in.GetMode() != nolateralv1.EnforcementMode_ENFORCEMENT_MODE_VISIBILITY {
 			synced = setsCaughtUp(sess.sent.sets, es.GetInstalledSets())
 		}
 		if synced {
-			return innerwallv1.SyncState_SYNC_STATE_SYNCED, "", false, true
+			return nolateralv1.SyncState_SYNC_STATE_SYNCED, "", false, true
 		}
-		return innerwallv1.SyncState_SYNC_STATE_PENDING, "", false, true
-	case innerwallv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED:
+		return nolateralv1.SyncState_SYNC_STATE_PENDING, "", false, true
+	case nolateralv1.ActivationState_ACTIVATION_STATE_NOT_ACTIVATED:
 		if len(in.GetSetsBehindFloor()) > 0 || len(in.GetMissingSegmentIds()) > 0 {
-			return innerwallv1.SyncState_SYNC_STATE_PENDING, in.GetReason(), false, false
+			return nolateralv1.SyncState_SYNC_STATE_PENDING, in.GetReason(), false, false
 		}
-		return innerwallv1.SyncState_SYNC_STATE_DEGRADED, in.GetReason(), true, false
-	case innerwallv1.ActivationState_ACTIVATION_STATE_UNKNOWN, innerwallv1.ActivationState_ACTIVATION_STATE_VALIDATING, innerwallv1.ActivationState_ACTIVATION_STATE_UNSPECIFIED:
+		return nolateralv1.SyncState_SYNC_STATE_DEGRADED, in.GetReason(), true, false
+	case nolateralv1.ActivationState_ACTIVATION_STATE_UNKNOWN, nolateralv1.ActivationState_ACTIVATION_STATE_VALIDATING, nolateralv1.ActivationState_ACTIVATION_STATE_UNSPECIFIED:
 	}
 	// Unknown, and anything this release never reports: the agent cannot
 	// say what its kernel enforces.
@@ -527,13 +527,13 @@ func deriveSync(sess *session, es *innerwallv1.EffectiveState) (state innerwallv
 	if reason == "" {
 		reason = "the agent reports its effective state unknown"
 	}
-	return innerwallv1.SyncState_SYNC_STATE_DEGRADED, reason, false, false
+	return nolateralv1.SyncState_SYNC_STATE_DEGRADED, reason, false, false
 }
 
 // setsCaughtUp says every set sent is installed at or past the generation
 // sent. An installed set is named by its full id when the agent holds it
 // and by its kernel key, the first 32 hexadecimal characters, otherwise.
-func setsCaughtUp(sent map[string]uint64, installed []*innerwallv1.InstalledSet) bool {
+func setsCaughtUp(sent map[string]uint64, installed []*nolateralv1.InstalledSet) bool {
 	have := make(map[string]uint64, len(installed))
 	for _, s := range installed {
 		have[s.GetSetId()] = s.GetGeneration()
