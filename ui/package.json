@@ -1,9 +1,9 @@
 {
-	"name": "innerwall-console",
+	"name": "nolateral-console",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
-	"description": "Innerwall operator console: a static single-page application embedded into the control-plane binary and served by the operator listener.",
+	"description": "NoLateral operator console: a static single-page application embedded into the control-plane binary and served by the operator listener.",
 	"scripts": {
 		"dev": "vite",
 		"build": "node scripts/generate-api.mjs && tsc --noEmit && vite build",

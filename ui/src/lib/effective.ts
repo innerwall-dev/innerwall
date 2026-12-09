@@ -4,7 +4,7 @@ import type { Workload } from "@/api/schema";
 // decision 16): what the control plane wants each direction to enforce
 // (desired) against what the agent read back from its kernel (effective).
 // The fleet, the workload detail and the promote dialog all speak through
-// these functions, and their words are the ones `innerwall workload
+// these functions, and their words are the ones `nolateral workload
 // status` prints: the state and activation names the surface sends,
 // "revision N", and a set named by what it holds.
 

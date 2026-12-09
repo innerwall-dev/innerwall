@@ -206,7 +206,7 @@ export function StatusCard({
 								<span className="text-tertiary">
 									{" "}
 									and run{" "}
-									<code className="type-mono-xs">innerwall-agent enroll</code>{" "}
+									<code className="type-mono-xs">nolateral-agent enroll</code>{" "}
 									on the host.
 								</span>
 							</div>

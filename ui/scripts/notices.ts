@@ -1,7 +1,7 @@
 // Third-party notices for the built console. The console bundles code
 // from its production dependency tree and the font files vendored under
-// src/fonts, and each of those is under its own license: Innerwall's Apache-2.0 covers
-// Innerwall's code, not theirs. Most of those licenses require their text
+// src/fonts, and each of those is under its own license: NoLateral's Apache-2.0 covers
+// NoLateral's code, not theirs. Most of those licenses require their text
 // to travel with every copy, and the embedded console is a copy, so the
 // build writes the texts into dist/ beside what they cover, read from the
 // installed packages at build time so they can never fall behind the
@@ -166,9 +166,9 @@ export function noticeFiles(root: string): NoticeFile[] {
 	const tree = [...productionTree(root), ...vendored];
 	const fonts = tree.filter((d) => d.license === "OFL-1.1");
 	const head = [
-		"Third-party software in the Innerwall console",
+		"Third-party software in the NoLateral console",
 		"",
-		"Innerwall's own code is licensed under Apache-2.0 (LICENSE in the",
+		"NoLateral's own code is licensed under Apache-2.0 (LICENSE in the",
 		"source repository). The built console also contains code and font",
 		"files from the packages below, the production dependency tree of",
 		"the console, and the font families vendored in its source, each",
@@ -210,7 +210,7 @@ export function noticeFiles(root: string): NoticeFile[] {
 // the production build.
 export function thirdPartyNotices(root: string): Plugin {
 	return {
-		name: "innerwall-third-party-notices",
+		name: "nolateral-third-party-notices",
 		apply: "build",
 		generateBundle() {
 			for (const f of noticeFiles(root)) {

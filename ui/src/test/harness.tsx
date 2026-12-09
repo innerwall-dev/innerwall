@@ -53,7 +53,7 @@ export function mockSurface(routes: Route[]) {
 			if (!route) {
 				return new Response(
 					JSON.stringify({
-						type: "urn:innerwall:problem:not-found",
+						type: "urn:nolateral:problem:not-found",
 						title: "Not Found",
 						status: 404,
 					}),
@@ -203,7 +203,7 @@ export function emptyRollup(query: URLSearchParams) {
 
 // A problem type named without its URN prefix, from the description's
 // closed set.
-type ProblemName = ProblemTypeURN extends `urn:innerwall:problem:${infer N}`
+type ProblemName = ProblemTypeURN extends `urn:nolateral:problem:${infer N}`
 	? N
 	: never;
 
@@ -213,7 +213,7 @@ export function problem(
 	detail?: string,
 ): Problem {
 	return {
-		type: `urn:innerwall:problem:${type}` as ProblemTypeURN,
+		type: `urn:nolateral:problem:${type}` as ProblemTypeURN,
 		title: type,
 		status,
 		detail,

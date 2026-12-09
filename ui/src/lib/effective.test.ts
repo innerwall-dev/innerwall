@@ -11,7 +11,7 @@ import {
 } from "./effective";
 
 // The phrases are the command line's (cmd/innerwall/workload_status.go),
-// so the console and `innerwall workload status` name a set alike.
+// so the console and `nolateral workload status` name a set alike.
 describe("effective-state words", () => {
 	it("names a set by what it holds", () => {
 		expect(
@@ -61,7 +61,7 @@ describe("effective-state words", () => {
 	// The reconciliation words are the command line's: the strings below
 	// are the ones TestWorkloadStatusSpeaksTheReadModelsWords and
 	// TestReconciliationWordsAreTheReadModels hold
-	// `innerwall workload status` to.
+	// `nolateral workload status` to.
 	it("words each reconciliation state the surface sends by its name", () => {
 		expect(reconciliationLabel).toEqual({
 			pending: "pending",

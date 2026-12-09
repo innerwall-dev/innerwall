@@ -51,13 +51,13 @@ const db = workload({
 			renderedAt: minutesAgo(4),
 			activation: "not-activated",
 			reason:
-				"nft: Error: Could not process rule: set innerwall_peers_r7 exceeds element limit (4096)",
+				"nft: Error: Could not process rule: set nolateral_peers_r7 exceeds element limit (4096)",
 			held_revision: 42,
 		}),
 		last_acked_at: minutesAgo(90),
 		last_apply_failed_at: minutesAgo(4),
 		error:
-			"nft: Error: Could not process rule: set innerwall_peers_r7 exceeds element limit (4096)",
+			"nft: Error: Could not process rule: set nolateral_peers_r7 exceeds element limit (4096)",
 		last_snapshot_sent_at: null,
 	},
 	health: {
@@ -445,7 +445,7 @@ describe("workload detail", () => {
 		expect(card).toHaveTextContent("last report4m ago · FAILED");
 		expect(card).toHaveTextContent("last snapshotnone recorded");
 		expect(card).toHaveTextContent(
-			"set innerwall_peers_r7 exceeds element limit (4096)",
+			"set nolateral_peers_r7 exceeds element limit (4096)",
 		);
 		// What the state means is its alert card's, above the status card.
 		expect(screen.getByTestId("alert-degraded")).toHaveTextContent(
@@ -621,7 +621,7 @@ describe("workload detail", () => {
 	});
 
 	it("shows the reconciliation pass beside the activation, in the command line's words, and stays synced", async () => {
-		// The lines are the ones `innerwall workload status` prints for the
+		// The lines are the ones `nolateral workload status` prints for the
 		// same cases (TestWorkloadStatusSpeaksTheReadModelsWords).
 		const want: Record<string, string[]> = {
 			pending: [
@@ -1909,7 +1909,7 @@ describe("credential card", () => {
 			name: "Mint a provisioning token",
 		});
 		expect(
-			within(status).getByText(/innerwall-agent enroll/),
+			within(status).getByText(/nolateral-agent enroll/),
 		).toBeInTheDocument();
 		await user.click(mint);
 		expect(

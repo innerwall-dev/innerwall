@@ -54,7 +54,7 @@ export function Wordmark({ className }: { className?: string }) {
 				className,
 			)}
 		>
-			Innerwall
+			NoLateral
 		</span>
 	);
 }
