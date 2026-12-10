@@ -131,7 +131,7 @@ Root on the host can remove enforcement at any time, without the control plane:
 sudo /usr/local/bin/nolateral-agent down
 ```
 
-It deletes the owned table, and a table named `innerwall` that v0.6 and earlier installed when the host still holds one, and nothing else, and says which tables it removed and what happens next:
+It deletes the owned table, and then a table named `innerwall` that v0.6 and earlier installed when the host still holds one that it recognizes as that release's, and nothing else, and says which tables it removed and what happens next. An `innerwall` table it does not recognize is left in place and named in one line ([an innerwall table left in place](../troubleshooting.md#an-innerwall-table-left-in-place)):
 
 ```text
 ENFORCEMENT REMOVED FROM THIS HOST.
