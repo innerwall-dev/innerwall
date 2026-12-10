@@ -37,10 +37,12 @@ type Config struct {
 	NflogGroup uint16
 	// EarlierTable is the table the product's earlier release owned
 	// (nft.EarlierTable). Once this target's owned table is installed, a
-	// table of that name is removed if the kernel holds one, so a host is
-	// left with neither an unmanaged table that drops traffic nor, while
-	// it moves, no table at all (removeEarlierTable). Nothing is removed
-	// when it is empty or names the owned table.
+	// table of that name is removed if the kernel holds one and
+	// nft.RecognizeEarlier finds it to be that release's own, so a host
+	// is left with neither an unmanaged table that drops traffic nor,
+	// while it moves, no table at all (removeEarlierTable). A table of
+	// that name that is not recognized is left in place and reported.
+	// Nothing is removed when it is empty or names the owned table.
 	EarlierTable string
 	// Features are the required features this agent implements.
 	Features []string
@@ -134,8 +136,9 @@ type Reconciler struct {
 	// restored says Load restored persisted desired state and nothing has
 	// been applied since: the first transaction is a start's.
 	restored bool
-	// earlierTableChecked says the earlier release's table has been
-	// removed, or found absent, since this process installed its own.
+	// earlierTableChecked says a table of the earlier release's name has
+	// been removed, found absent, or found not to be that release's own
+	// and left in place, since this process installed its own.
 	earlierTableChecked bool
 }
 
@@ -717,9 +720,14 @@ func (r *Reconciler) attempt(ctx context.Context) error {
 // place it would keep dropping traffic that no desired state asks to
 // drop, and nothing would ever change it again. It is removed only after
 // the owned table is in the kernel, so the host is never without either
-// while it moves. A host that never had it finds nothing to remove and
-// says nothing. A failure is logged and tried again at the next
-// convergence; the owned table enforces meanwhile.
+// while it moves, and only when nft.RecognizeEarlier finds the table of
+// that name to be the earlier release's own: other software's table of
+// the same name is never touched (ADR-0003, ADR-0025 decision 3). A
+// table that is not recognized is left in place, reported once at warn
+// level, and not read again by this process. A host that never had it
+// finds nothing to remove and says nothing. A failure to read the tables
+// or the table, or to remove it, removes nothing, is logged and is tried
+// again at the next convergence; the owned table enforces meanwhile.
 func (r *Reconciler) removeEarlierTable(ctx context.Context) {
 	name := r.cfg.EarlierTable
 	owned := r.cfg.Table
@@ -732,16 +740,20 @@ func (r *Reconciler) removeEarlierTable(ctx context.Context) {
 	if checked || name == "" || name == owned {
 		return
 	}
-	removed, err := nft.RemoveTable(ctx, r.cfg.Runner, name)
+	earlier, err := nft.RemoveEarlierTable(ctx, r.cfg.Runner, name)
 	if err != nil {
-		r.log.Warn("removing the earlier release's table failed; it is tried again at the next convergence", "table", name, "error", err)
+		r.log.Warn("removing the earlier release's table failed; nothing was removed, and it is tried again at the next convergence", "table", name, "error", err)
 		return
 	}
 	r.mu.Lock()
 	r.earlierTableChecked = true
 	r.mu.Unlock()
-	if removed {
+	switch {
+	case earlier.Removed:
 		r.log.Info("the earlier release's table is removed: the owned table is installed", "table", name, "owned_table", owned)
+	case earlier.Left != nil:
+		r.log.Warn("a table named "+name+" exists that this agent did not recognize as an earlier release's and has left in place",
+			"family", "inet", "table", name, "reason", earlier.Left)
 	}
 }
 

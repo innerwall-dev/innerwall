@@ -158,6 +158,26 @@ Connections opened after that carry byte counts; ones already open stay at zero.
 
 **Remedy.** Enroll the new agent and let it reach the control plane: its first snapshot builds the table. The new workload starts in visibility, so the host drops nothing until it is simulated and promoted ([from v0.6 to v0.7](guides/upgrading.md#from-v06-to-v07)).
 
+### An `innerwall` table left in place
+
+**Symptom.** The agent's journal has one warn line, `a table named innerwall exists that this agent did not recognize as an earlier release's and has left in place`, with a `reason`; or `nolateral-agent down` prints `The inet table "innerwall" was left in place: …` with the reason. `sudo nft list tables inet` still lists `innerwall` beside, or after `down` without, `nolateral`.
+
+**Cause.** The agent removes a table named `innerwall` only when it recognizes it as the one v0.6 and earlier wrote: sets named `r_…_v4` or `r_…_v6`, one chain, `inbound` or `observe`, on the input hook at priority `filter + 10`, whose rules all carry a comment beginning `innerwall ` (apart from `iif "lo" accept` and `ct state established,related accept`). A table of that name that holds anything else may belong to other software, so it is left exactly as it is. The reason names what did not match: a rule without the comment, another chain, a set of another name, or no chain at all, as in the empty table v0.1 left in visibility. The agent reports it once per process and does not read it again until it restarts. When the reason says the table's rules could not be read, or that its removal failed, the agent tries again at its next convergence; `down` does not retry.
+
+**Remedy.** Inspect the table:
+
+```sh
+sudo nft list table inet innerwall
+```
+
+If it belongs to other software on the host, leave it: it is not the agent's, and the agent never touches it. If it is a leftover of the earlier agent, or nothing on the host uses it, delete it by hand:
+
+```sh
+sudo nft delete table inet innerwall
+```
+
+Deleting it removes whatever it enforced; the `nolateral` table is unaffected.
+
 ### A session that policy no longer admits is still open
 
 **Symptom.** After a peer was retired, relabeled, or dropped from a rule on an enforced workload, a session that peer already had open to the workload keeps working.

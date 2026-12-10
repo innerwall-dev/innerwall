@@ -24,5 +24,7 @@
 // its state directory is not read, nothing looks for its files, and a
 // host moved from it starts with no desired state and a new allocation.
 // The earlier release's table, which is not the owned table, is removed
-// once the owned table is installed (ADR-0025 decision 3).
+// once the owned table is installed, when it is recognized as that
+// release's own; another table of its name is left in place and reported
+// (ADR-0025 decision 3).
 package reconcile

@@ -15,7 +15,9 @@ import (
 
 // runDown is the local kill switch (ADR-0011): it deletes the owned
 // nftables table, and the earlier release's table when the host still
-// holds one, and nothing else, without the control plane. Root on the
+// holds one that is recognized as that release's own, and nothing else,
+// without the control plane. The owned table goes whatever becomes of
+// the earlier one. Root on the
 // host outranks the platform, and the command says exactly what it did
 // and what happens next.
 func runDown(ctx context.Context, args []string) error {
@@ -46,10 +48,12 @@ func runDown(ctx context.Context, args []string) error {
 }
 
 // describeRemoval says which tables the kill switch removed: the owned
-// table, and the earlier release's table when the host still held one.
+// table, and the earlier release's table when the host still held one
+// that is that release's own. A table of the earlier name that was left
+// in place gets one line saying so and why.
 func describeRemoval(owned string, r nft.Removal) string {
 	if r.Unread != nil {
-		return fmt.Sprintf("The owned nftables table %q and the earlier release's table %q are deleted; which of them was in the kernel could not be read (%v).\n", owned, nft.EarlierTable, r.Unread)
+		return fmt.Sprintf("The owned nftables table %q is deleted; which tables were in the kernel could not be read (%v), so a table %q, if there is one, was left in place.\n", owned, r.Unread, nft.EarlierTable)
 	}
 	var b strings.Builder
 	if slices.Contains(r.Removed, owned) {
@@ -57,8 +61,11 @@ func describeRemoval(owned string, r nft.Removal) string {
 	} else {
 		fmt.Fprintf(&b, "The owned nftables table %q was not in the kernel.\n", owned)
 	}
-	if owned != nft.EarlierTable && slices.Contains(r.Removed, nft.EarlierTable) {
+	switch {
+	case owned != nft.EarlierTable && slices.Contains(r.Removed, nft.EarlierTable):
 		fmt.Fprintf(&b, "The earlier release's table %q was in the kernel and was deleted too.\n", nft.EarlierTable)
+	case r.EarlierLeft != nil:
+		fmt.Fprintf(&b, "The inet table %q was left in place: %v. Inspect it with `nft list table inet %s`.\n", nft.EarlierTable, r.EarlierLeft, nft.EarlierTable)
 	}
 	return b.String()
 }
