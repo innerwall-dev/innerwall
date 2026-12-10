@@ -538,6 +538,8 @@ func TestNetnsRole(t *testing.T) {
 		runLegacy(t)
 	case "earlier-table":
 		runEarlierTable(t)
+	case "earlier-recognition":
+		runEarlierRecognition(t)
 	case "desired":
 		runDesired(t)
 	case "desired-restart":
@@ -545,8 +547,9 @@ func TestNetnsRole(t *testing.T) {
 	case "down":
 		// The presence read a heartbeat carries sees the table before the
 		// kill switch and its absence after (issue #64). The host also
-		// still holds the earlier release's table, which the kill switch
-		// removes beside the owned one and names (K2).
+		// still holds the earlier release's table, as that release
+		// rendered it, which the kill switch recognizes and removes beside
+		// the owned one and names (K2).
 		ctx := context.Background()
 		if present, err := nft.TablePresent(ctx, nil, tableName); err != nil || !present {
 			t.Fatalf("table present before teardown = %v, %v", present, err)
@@ -558,7 +561,7 @@ func TestNetnsRole(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if removal.Unread != nil || len(removal.Removed) != 2 || removal.Removed[0] != tableName || removal.Removed[1] != nft.EarlierTable {
+		if removal.Unread != nil || removal.EarlierLeft != nil || len(removal.Removed) != 2 || removal.Removed[0] != tableName || removal.Removed[1] != nft.EarlierTable {
 			t.Fatalf("removal = %+v", removal)
 		}
 		for _, name := range []string{tableName, nft.EarlierTable} {
@@ -569,7 +572,7 @@ func TestNetnsRole(t *testing.T) {
 		// Run again on a host that holds neither, it removes nothing and
 		// says so.
 		removal, err = nft.TeardownWithEarlier(ctx, nil, nft.Options{Table: tableName})
-		if err != nil || removal.Unread != nil || len(removal.Removed) != 0 {
+		if err != nil || removal.Unread != nil || removal.EarlierLeft != nil || len(removal.Removed) != 0 {
 			t.Fatalf("a second teardown = %+v, %v", removal, err)
 		}
 	default:

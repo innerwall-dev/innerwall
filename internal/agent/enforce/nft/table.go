@@ -2,17 +2,9 @@ package nft
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 )
-
-// EarlierTable is the name of the table the product's earlier release
-// owned. An agent of this release removes it once its own table is
-// installed, and the local kill switch removes it beside the owned table,
-// so a host moved to this release is never left with a table nothing
-// manages.
-const EarlierTable = "innerwall"
 
 // TablePresent reports whether the owned table is in the kernel. The
 // local kill switch deletes it without the daemon (ADR-0011), so what the
@@ -42,68 +34,68 @@ func Teardown(ctx context.Context, runner Runner, opts Options) error {
 	return nil
 }
 
-// RemoveTable deletes the inet table named table if the kernel holds it,
-// in one transaction, and reports whether it did. An absent table is not
-// an error and nothing is applied. The name must be given: an empty one
-// would name the owned table.
-func RemoveTable(ctx context.Context, runner Runner, table string) (bool, error) {
-	if table == "" {
-		return false, errors.New("nft: removing a table needs its name")
-	}
-	if runner == nil {
-		runner = ExecRunner{}
-	}
-	names, err := runner.Tables(ctx)
-	if err != nil {
-		return false, err
-	}
-	if !slices.Contains(names, table) {
-		return false, nil
-	}
-	if err := runner.Apply(ctx, RenderTeardown(Options{Table: table})); err != nil {
-		return false, fmt.Errorf("removing the table %s: %w", table, err)
-	}
-	return true, nil
-}
-
 // Removal is what TeardownWithEarlier did.
 type Removal struct {
 	// Removed names the tables that were in the kernel and are gone, the
 	// owned table first.
 	Removed []string
 	// Unread is why the tables the kernel held could not be read before
-	// the transaction; the tables were deleted all the same, and Removed
-	// is empty.
+	// the owned table was deleted; the owned table was deleted all the
+	// same, Removed is empty, and no table of the earlier name was
+	// touched.
 	Unread error
+	// EarlierLeft is why a table of the earlier name is in the kernel and
+	// was left in place: its listing could not be read, RecognizeEarlier
+	// did not find it to be the earlier release's own (ErrNotEarlier), or
+	// its removal failed. Nil when there is none or it was removed.
+	EarlierLeft error
 }
 
 // TeardownWithEarlier is the local kill switch on a host that may still
-// hold the earlier release's table: one transaction deletes the owned
-// table and the table named EarlierTable, each whether or not the kernel
-// holds it, and nothing else. The tables the kernel held are read first,
-// so the caller can say which were removed; when that read fails they
-// are deleted all the same, since the kill switch must always work.
+// hold the earlier release's table. It deletes the owned table in one
+// transaction of its own, whether or not the kernel holds it, and then,
+// in a second, the table named EarlierTable when the kernel holds it and
+// RecognizeEarlier finds it to be the earlier release's own. Nothing else
+// is touched. The owned table's deletion never depends on the earlier
+// table: when the tables cannot be read, the earlier table's listing
+// cannot be read, it is not recognized, or its removal fails, the owned
+// table is deleted all the same, the earlier name is left in place, and
+// the Removal says why. Only a failure to delete the owned table is an
+// error.
 func TeardownWithEarlier(ctx context.Context, runner Runner, opts Options) (Removal, error) {
 	if runner == nil {
 		runner = ExecRunner{}
 	}
 	owned := opts.table()
 	names, listErr := runner.Tables(ctx)
-	script := RenderTeardown(opts)
-	if owned != EarlierTable {
-		script += RenderTeardown(Options{Table: EarlierTable})
+	var left error
+	recognized := false
+	if listErr == nil && owned != EarlierTable && slices.Contains(names, EarlierTable) {
+		listing, err := runner.List(ctx, EarlierTable)
+		if err != nil {
+			left = fmt.Errorf("its rules could not be read to recognize it as the earlier release's own: %w", err)
+		} else {
+			left = RecognizeEarlier(EarlierTable, listing)
+			recognized = left == nil
+		}
 	}
-	if err := runner.Apply(ctx, script); err != nil {
+	if err := runner.Apply(ctx, RenderTeardown(opts)); err != nil {
 		return Removal{}, fmt.Errorf("removing the owned table: %w", err)
 	}
 	if listErr != nil {
 		return Removal{Unread: listErr}, nil
 	}
 	var r Removal
-	for _, name := range []string{owned, EarlierTable} {
-		if slices.Contains(names, name) && !slices.Contains(r.Removed, name) {
-			r.Removed = append(r.Removed, name)
+	if slices.Contains(names, owned) {
+		r.Removed = append(r.Removed, owned)
+	}
+	if recognized {
+		if err := runner.Apply(ctx, RenderTeardown(Options{Table: EarlierTable})); err != nil {
+			left = fmt.Errorf("it is the earlier release's own, but removing it failed: %w", err)
+		} else {
+			r.Removed = append(r.Removed, EarlierTable)
 		}
 	}
+	r.EarlierLeft = left
 	return r, nil
 }

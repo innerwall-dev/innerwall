@@ -231,7 +231,8 @@ func restoreEnforcement(ctx context.Context, o daemonOptions, gaps *collect.Gaps
 		MarksPath: nft.MarksPath(o.stateDir),
 		Table:     o.table, NflogGroup: o.nflogGroup, Features: features,
 		// The earlier release's table goes once the owned table is
-		// installed, never before.
+		// installed, never before, and only when it is recognized as
+		// that release's own; another table of its name stays.
 		EarlierTable: nft.EarlierTable,
 		OnApplied:    e.presence.MarkInstalled,
 		Log:          log.With("loop", "reconcile"),

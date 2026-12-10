@@ -11,15 +11,18 @@ import (
 
 // Runner executes nft scripts. Apply hands one script to `nft -f`, which
 // commits the whole script as a single transaction: on any error the
-// kernel's ruleset is exactly what it was before. List returns the owned
-// table as nft prints it, for diagnostics and tests. Tables returns the
+// kernel's ruleset is exactly what it was before. List returns one inet
+// table as nft prints it: the owned table, for diagnostics and tests, and
+// a table of the earlier release's name, which is read only so that
+// RecognizeEarlier can decide whether it is that release's own. Tables returns the
 // names of the inet tables the kernel holds, which is how the agent tells
 // whether its own is still there. Inspect reads back what the kernel
 // holds of the owned table: whether it exists, its layout marker, its
 // chains, the generation of every set its generation map records, and the
 // revision, mode and activation instant of every direction its direction
 // map records. None
-// of the reads changes anything, and none reads another table's content.
+// of the reads changes anything, and none reads the content of any table
+// but the owned one and one of the earlier release's name.
 type Runner interface {
 	Apply(ctx context.Context, script string) error
 	List(ctx context.Context, table string) (string, error)
