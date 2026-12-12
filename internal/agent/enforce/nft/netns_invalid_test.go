@@ -112,7 +112,7 @@ func sendInvalid(t *testing.T, local string, port uint16) {
 	for sum > 0xffff {
 		sum = sum>>16 + sum&0xffff
 	}
-	binary.BigEndian.PutUint16(seg[16:18], ^uint16(sum)) //nolint:gosec // folded to sixteen bits above
+	binary.BigEndian.PutUint16(seg[16:18], ^uint16(sum))
 	if _, err := c.WriteTo(seg, &net.IPAddr{IP: net.ParseIP(targetIP)}); err != nil {
 		t.Fatalf("sending the invalid segment from %s: %v", local, err)
 	}
@@ -232,6 +232,9 @@ func runInvalid(t *testing.T) {
 			t.Fatal(err)
 		}
 		before := tcpInSegs(t)
+		obs.mu.Lock()
+		seen := len(obs.obs)
+		obs.mu.Unlock()
 		fmt.Println("READY " + phase.name)
 		waitGo()
 
@@ -245,7 +248,7 @@ func runInvalid(t *testing.T) {
 		time.Sleep(500 * time.Millisecond)
 
 		obs.mu.Lock()
-		for _, o := range obs.obs {
+		for _, o := range obs.obs[seen:] {
 			if invalid(o) {
 				t.Errorf("%s: the invalid segment from the admitted peer was recorded: %+v", phase.name, o)
 			}
