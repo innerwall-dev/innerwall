@@ -1,6 +1,6 @@
 module github.com/nolateral/nolateral
 
-go 1.26.11
+go 1.26.12
 
 tool (
 	github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway
